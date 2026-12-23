@@ -38,13 +38,7 @@ public sealed class GameServices
         Save.SaveBest(Best);
     }
 
-    /// <summary>The hat colour the player chose from their unlocks, or null for the classic red.</summary>
-    public Raylib_cs.Color? HatColour =>
-        Content.Unlocks.FirstOrDefault(u => u.Id == Progress.Hat && u.Reward == UnlockReward.Hat) is { } hat ? Views.Palette.Hex(hat.Value)
-        : Colour(Progress.Hat);
-
-    /// <summary>The scarf and sled the player chose from the shop, or null for none.</summary>
-    public Raylib_cs.Color? ScarfColour => Colour(Progress.Scarf);
+    /// <summary>The colour of the sled chosen from the shop, or null for the plain one.</summary>
     public Raylib_cs.Color? SledColour => Colour(Progress.Sled);
 
     private Raylib_cs.Color? Colour(string itemId) => Content.Winter.Item(itemId) is { Color.Length: > 0 } item ? Views.Palette.Hex(item.Color) : null;

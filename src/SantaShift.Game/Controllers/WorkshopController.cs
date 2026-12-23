@@ -40,8 +40,8 @@ public sealed class WorkshopController : IScreen
             quitToTitle: () => services.Scenes.Switch(new TitleController(services)));
         _camera = new CameraController(services.Render.ChaseCamera, services.Render.ShoulderCamera, services.World, services.Content);
         _world = new WorldView(services.Content, services.Assets, services.World);
-        _world.PlayerHat = DebugHat != null ? Views.Palette.Hex(DebugHat) : services.HatColour;
-        _world.PlayerScarf = services.ScarfColour;
+        Views.World.Wardrobe.Dress(_world.PlayerFigure, services.Content, services.Progress);
+        if (DebugHat != null) _world.PlayerHat = Views.Palette.Hex(DebugHat);
         _world.Outdoors.Has = services.Progress.Owns;
         _interaction.Helpers = _world.Helpers;
         _interaction.KnowsTheYeti = services.Progress.Count("yeti") > 0;

@@ -869,22 +869,38 @@ def village_big_tree(c):
     sphere("Pot snow", 0, 0, 0, 1.2, "snow", c, segments=14, rings=6, scale=(1, 1, 0.25))
 
 
+def bough_radius(z):
+    """How far out the big tree's branches reach at a height (see village_big_tree), so what hangs on it touches it."""
+    best = 0.12
+    for k in range(7):
+        foot, r = 0.875 + k * 0.98, 2.6 * (1 - k / 7.6)
+        if foot <= z <= foot + 1.35:
+            best = max(best, r * (1 - 0.7 * (z - foot) / 1.35))
+    return best
+
+
 def village_tree_lights(c):
-    """The big tree's string of bulbs and baubles (same origin as village_big_tree)."""
-    n = 110
+    """The big tree's string of bulbs, on its wire, and its baubles (same origin as village_big_tree). They sit on the branches."""
+    n, last = 190, None
     for k in range(n):
-        t = k / n
-        z = 1.05 + t * 6.6
-        r = 2.62 * (1 - (z - 0.95) / 7.6) + 0.06
-        a = t * TAU * 7
-        sphere(f"Bulb.{k}", math.cos(a) * r, math.sin(a) * r, z, 0.085,
-               ("bulb_yellow", "lamp_red", "bulb_blue", "lamp_green", "bulb_pink")[k % 5], c, segments=6, rings=4)
-    for k in range(26):
-        t = (k + 0.5) / 26
-        z = 1.0 + t * 5.8
-        r = 2.6 * (1 - (z - 0.95) / 7.6) + 0.1
-        a = t * TAU * 5.3 + 1
-        sphere(f"Bauble.{k}", math.cos(a) * r, math.sin(a) * r, z - 0.12, 0.16, ("berry", "gold", "silver", "gift_a")[k % 4], c, segments=9, rings=6)
+        t = k / (n - 1)
+        z, a = 1.0 + t * 6.75, t * TAU * 7
+        r = bough_radius(z) + 0.035
+        p = (math.cos(a) * r, math.sin(a) * r, z)
+        if last:
+            limb(f"Wire.{k}", last, p, 0.02, 0.02, "light_wire", c, verts=3)
+        if k % 2 == 0:
+            sphere(f"Bulb.{k}", math.cos(a) * (r + 0.05), math.sin(a) * (r + 0.05), z, 0.085,
+                   ("bulb_yellow", "lamp_red", "bulb_blue", "lamp_green", "bulb_pink")[(k // 2) % 5], c, segments=6, rings=4)
+        last = p
+    for k in range(7):  # baubles hang from the tips of the branches, tier by tier
+        foot, r = 0.875 + k * 0.98, 2.6 * (1 - k / 7.6)
+        m = max(3, 7 - k)
+        for j in range(m):
+            a = j * TAU / m + k * 0.7
+            x, y = math.cos(a) * r * 0.97, math.sin(a) * r * 0.97
+            limb(f"Loop.{k}.{j}", (x, y, foot + 0.05), (x, y, foot - 0.08), 0.012, 0.012, "gold", c, verts=4)
+            sphere(f"Bauble.{k}.{j}", x, y, foot - 0.2, 0.15, ("berry", "gold", "silver", "gift_a")[(j + k) % 4], c, segments=9, rings=6)
 
 
 def village_tree_star(c):
@@ -910,7 +926,7 @@ def village_arch(c):
         limb(f"Arch.{k}", (math.cos(a0) * 2.5, 0, 2.55 + math.sin(a0) * 0.95), (math.cos(a1) * 2.5, 0, 2.55 + math.sin(a1) * 0.95),
              0.13, 0.13, "white" if k % 2 else "berry", c, verts=10)
         if k % 2:
-            sphere(f"Bulb.{k}", math.cos(a0) * 2.68, 0, 2.55 + math.sin(a0) * 1.15, 0.07, "bulb_yellow", c, segments=6, rings=4)
+            sphere(f"Bulb.{k}", math.cos(a0) * 2.64, 0, 2.55 + math.sin(a0) * 1.1, 0.07, "bulb_yellow", c, segments=6, rings=4)
     cone("Star", 0, -0.18, 3.5, 0.34, 0.0, 0.1, "star_glow", c, verts=5, rot=(math.pi / 2, 0, 0))
 
 
@@ -949,16 +965,30 @@ def village_carol_stand(c):
         box(f"Lamp cap.{s}", s * 1.18, -0.62, 0.43, 0.2, 0.2, 0.05, "iron", c)
 
 
-def village_bunting(c):
-    """A 6 m string of coloured lights between two roofs, hanging along X from its ends at the origin's height."""
+def village_light_string(c):
+    """
+    A string of coloured lights across the lane, 6 m between two candy-striped posts of its own, 2.5 m high: it hangs from hooks, so it
+    needs no roof to hang from. Along X, standing on the ground at the origin.
+    """
+    top = 2.36
+    for s in (-1, 1):
+        for k in range(8):
+            cyl(f"Post.{s}.{k}", s * 3.05, 0, 0.155 + k * 0.31, 0.055, 0.31, "Z", "berry" if k % 2 else "white", c, verts=9)
+        cyl(f"Foot.{s}", s * 3.05, 0, -0.25, 0.055, 0.5, "Z", "white", c, verts=9)  # reaches down to uneven ground
+        sphere(f"Knob.{s}", s * 3.05, 0, 2.53, 0.085, "gold", c, segments=9, rings=6)
+        sphere(f"Heap.{s}", s * 3.05, 0, 0, 0.3, "snow", c, segments=9, rings=5, scale=(1, 1, 0.45))
+        limb(f"Arm.{s}", (s * 3.05, 0, top + 0.06), (s * 2.9, 0, top + 0.06), 0.016, 0.016, "iron", c, verts=5)
+        torus(f"Ring.{s}", s * 2.88, 0, top + 0.03, 0.028, 0.009, "iron", c, rot=(math.pi / 2, 0, 0), segments=(8, 4))
+        for d in (-1, 1):
+            box(f"Bow.{s}.{d}", s * 3.05 + d * 0.07, -0.06, 2.24, 0.12, 0.04, 0.08, "pine", c, rot=(0, d * 0.35, 0))
     n = 17
+    at = [(-2.88 + 5.76 * k / (n - 1), 0, top - 0.52 * 4 * (k / (n - 1)) * (1 - k / (n - 1))) for k in range(n)]
     for k in range(n):
-        t = k / (n - 1)
-        x, z = -3 + 6 * t, -0.55 * 4 * t * (1 - t)
-        sphere(f"Bulb.{k}", x, 0, z - 0.07, 0.075, ("bulb_yellow", "lamp_red", "bulb_blue", "lamp_green")[k % 4], c, segments=6, rings=4)
         if k < n - 1:
-            t1 = (k + 1) / (n - 1)
-            limb(f"Wire.{k}", (x, 0, z), (-3 + 6 * t1, 0, -0.55 * 4 * t1 * (1 - t1)), 0.012, 0.012, "ink", c, verts=4)
+            limb(f"Wire.{k}", at[k], at[k + 1], 0.012, 0.012, "ink", c, verts=4)
+        if 0 < k < n - 1:
+            cyl(f"Cap.{k}", at[k][0], 0, at[k][2] - 0.025, 0.022, 0.05, "Z", "iron", c, verts=6)
+            sphere(f"Bulb.{k}", at[k][0], 0, at[k][2] - 0.1, 0.07, ("bulb_yellow", "lamp_red", "bulb_blue", "lamp_green")[k % 4], c, segments=7, rings=5)
 
 
 # ================================================================ the tavern, inside
@@ -1133,7 +1163,7 @@ MODELS = {
     "village_tree_lights": (village_tree_lights, False, True), "village_tree_star": (village_tree_star, False, True),
     "village_arch": (village_arch, False, False), "village_snow_lantern": (village_snow_lantern, True, False),
     "village_ice_deer": (village_ice_deer, True, False), "village_carol_stand": (village_carol_stand, True, False),
-    "village_bunting": (village_bunting, False, True),
+    "village_light_string": (village_light_string, False, True),
     "tavern_room": (tavern_room, True, False), "tavern_table": (tavern_table, True, False), "tavern_stool": (tavern_stool, True, False),
     "elf_accordion": (tavern_details.elf_accordion, False, True), "elf_drum": (tavern_details.elf_drum, False, True),
     "elf_fiddle": (tavern_details.elf_fiddle, False, True),

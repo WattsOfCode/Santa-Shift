@@ -47,12 +47,12 @@ public sealed class TavernView
             var figure = npc != null ? Crew.Figure(npc) : new ElfFigure(assets);
             (figure.Hat, figure.Scale) = (Palette.Hex(seat.Hat), (float)seat.Size);
             string? name = null;
-            if (seat.Plays != null) figure.Worn.Add((AssetLibrary.PropFile(seat.Plays), Color.White, false));
+            if (seat.Plays != null) figure.Worn.Add((AssetLibrary.PropFile(seat.Plays), Color.White, WornOn.Chest));
             if (seat.Cameo && next < crew.Count)
             {
                 var who = crew[next++];
                 figure.Hat = HelperView.HatOf(who.Role);
-                figure.Worn.Add((HelperView.VestOf(who.Role), Color.White, false));
+                figure.Worn.Add((HelperView.VestOf(who.Role), Color.White, WornOn.Chest));
                 name = who.Name;
             }
             _patrons.Add((figure, seat, name, npc));

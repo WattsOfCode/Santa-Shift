@@ -44,7 +44,8 @@ public sealed class YardController : IScreen
     private readonly Random _random = new();
 
     private readonly CameraController _yardCamera, _tavernCamera, _hallCamera, _barnCamera;
-    private readonly YardWalk _yardWalk, _tavernWalk, _hallWalk, _barnWalk;
+    private YardWalk _yardWalk;
+    private readonly YardWalk _tavernWalk, _hallWalk, _barnWalk;
 
     private Place _place = Place.Yard;
     private Panel _panel = Panel.None;
@@ -74,7 +75,7 @@ public sealed class YardController : IScreen
         _flightView = new FlightView(services.Content, services.Assets, services.World, _yard);
         _panels = new BreakPanels(services.Content, services.Input);
         _chat = new TavernChat(_winter.Tavern, run?.LastShift ?? ShiftMemory.None, _random.Next());
-        _yardWalk = new YardWalk(_winter.Yard.Bounds, _winter.Yard.Colliders, _winter.Yard.WalkSpeed, _winter.Yard.Nooks);
+        _yardWalk = WalkTheYard();
         _tavernWalk = new YardWalk(_winter.Tavern.Bounds, _winter.Tavern.Colliders, _winter.Yard.WalkSpeed * 0.7);
         var (hall, barn) = (_winter.North.Santa, _winter.North.Quarters);
         _hallWalk = new YardWalk(hall.Bounds, hall.Colliders, _winter.Yard.WalkSpeed * 0.8);
@@ -102,11 +103,15 @@ public sealed class YardController : IScreen
         { Solid = solid.Where(c => c.W > 1.6 && c.D > 1.6).Select(c => (c, 4.4)).ToList(), Ground = ground };
     }
 
-    private void Dress()
+    /// <summary>What the elf wears, and (in the shop) what it is trying on.</summary>
+    private void Dress(ShopItem? trying = null)
     {
-        _yard.Dress(_s.HatColour, _s.ScarfColour);
-        _workshop.PlayerHat = _s.HatColour;
+        Wardrobe.Dress(_yard.PlayerFigure, _s.Content, Progress, trying);
+        if (trying == null) Wardrobe.Dress(_workshop.PlayerFigure, _s.Content, Progress);
     }
+
+    /// <summary>The yard with everything solid in it: posts of village lights only once they are up.</summary>
+    private YardWalk WalkTheYard() => new(_winter.Yard.Bounds, _winter.Yard.Colliders.Where(c => c.Needs == null || Progress.Owns(c.Needs)).ToList(), _winter.Yard.WalkSpeed, _winter.Yard.Nooks);
 
     private PlayerProgress Progress => _s.Progress;
     private bool FreePlay => _run == null;
@@ -1025,6 +1030,7 @@ public sealed class YardController : IScreen
     {
         (_panel, _selected, _closeHot) = (panel, selected, false);
         _panels.Hits.Clear();
+        if (panel == Panel.Shop) _mirrorYaw = -14;
         _s.Input.Clear();
         if (panel != Panel.Paper) _s.Audio.Play(SoundIds.UiConfirm);
     }
@@ -1037,6 +1043,7 @@ public sealed class YardController : IScreen
 
     private void ClosePanel()
     {
+        if (_panel == Panel.Shop) Dress(); // hangs back what was only tried on
         _panel = Panel.None;
         _s.Input.Clear();
     }
@@ -1055,6 +1062,12 @@ public sealed class YardController : IScreen
         bool back = input.ConsumePressed(InputAction.Back) | input.ConsumePressed(InputAction.Pause);
         if (back || (_mouse.Clicked && _closeHot)) { _s.Audio.Play(SoundIds.UiMove); ClosePanel(); return; }
 
+        if (_panel == Panel.Shop)
+        {
+            int turn = (input.ConsumePressed(InputAction.TabNext) ? 1 : 0) - (input.ConsumePressed(InputAction.TabPrev) ? 1 : 0), tabs = BreakPanels.ShopTabs.Length;
+            int to = _mouse.Clicked && hit >= BreakPanels.TabHit && hit < BreakPanels.TabHit + tabs ? hit - BreakPanels.TabHit : (_panels.ShopTab + turn + tabs) % tabs;
+            if (to != _panels.ShopTab) { (_panels.ShopTab, _selected) = (to, 0); _s.Audio.Play(SoundIds.Paper); return; }
+        }
         int count = _panel switch
         {
             Panel.Advent => _winter.Advent.Count, Panel.Shop => _panels.Shelves.Count,
@@ -1121,9 +1134,29 @@ public sealed class YardController : IScreen
             bool all = item.Slot == ShopSlot.Village && _winter.Shop.Where(i => i.Slot == ShopSlot.Village).All(i => Progress.Owns(i.Id));
             _feedback.ShowToast(all ? _d.Message("village_full") : _d.Message("shop_bought", item.Name), ToastKind.Success, 240);
         }
+        if (item.Slot == ShopSlot.Village) _yardWalk = WalkTheYard();
+        if (Progress.Wearing(item) && Progress.Outfit.GetValueOrDefault("Coat") == "coat_santa" && Progress.Outfit.GetValueOrDefault("Face") == "beard_santa")
+            _feedback.ShowToast(_d.Message("shop_santa"), ToastKind.Success, 300);
         Dress();
         _s.SaveProgress();
     }
+
+    /// <summary>
+    /// Browsing the shop: the elf turns to the camera beside the panel, as in a mirror, wearing whatever is picked out. Its back turns for
+    /// things worn there.
+    /// </summary>
+    private void Mirror(float dt)
+    {
+        var pick = _panels.Shelves[Math.Clamp(_selected, 0, _panels.Shelves.Count - 1)];
+        Dress(pick.Slot is ShopSlot.Village or ShopSlot.Sled || (Progress.Owns(pick.Id) && !Progress.Wearing(pick)) ? null : pick);
+        float goal = pick.Slot == ShopSlot.Back ? 148 : -14;
+        _mirrorYaw = _s.Settings.ReducedMotion ? goal : _mirrorYaw + (goal - _mirrorYaw) * Math.Min(1, dt * 7);
+        _elf.Yaw = _mirrorYaw;
+        var eye = _elf.At + new Vector3(-0.92f, 0.86f, 2.75f);
+        _s.World.Camera = new Camera3D { Position = eye, Target = eye + new Vector3(0, -0.09f, -2.75f), Up = Vector3.UnitY, FovY = 34, Projection = CameraProjection.Perspective };
+    }
+
+    private float _mirrorYaw;
 
     /// <summary>The Tipsy Shift: opt in (or back out) before the bell rings.</summary>
     private void Dare()
@@ -1213,6 +1246,7 @@ public sealed class YardController : IScreen
                 var camera = _place switch { Place.Tavern => _tavernCamera, Place.Santa => _hallCamera, Place.Quarters or Place.FlightDone => _barnCamera, _ => _yardCamera };
                 camera.Follow = _s.Settings.CameraFollow;
                 camera.Update(look, pixels, null, dt, facing);
+                if (_panel == Panel.Shop) Mirror(dt);
                 Sway();
                 break;
         }
@@ -1285,6 +1319,7 @@ public sealed class YardController : IScreen
                 DrawVoice(ui);
                 DrawWalkUi(ui);
                 break;
+            case Place.Yard when _panel == Panel.Shop: break; // only the elf and the shelves
             case Place.Yard:
                 _yard.DrawAdventNumbers(ui, Progress, elf);
                 _yard.DrawLabels(ui, MetYeti ? _winter.Yard.Spots : _winter.Yard.Spots.Where(s => s.Id != "yeti"), _near, elf); // no sign gives him away
@@ -1488,7 +1523,11 @@ public sealed class YardController : IScreen
             case "yeti": if (parts.Length == 1) { _at = _last = (99.6, -17.2); _legs.FaceInstantly(180); _lastFacing = 180; _yardCamera.LookAlong(180); } Use(_winter.Yard.Spot("yeti")!); break;
             case "range": StartRange(); _aimPitch = 0.12f; break;
             case "advent": Open(Panel.Advent); break;
-            case "shop": Open(Panel.Shop); break;
+            case "shop": // --outside shop:x,z:tab,item
+                if (parts.Length == 1) _at = _last = (54.85, -6.6);
+                Open(Panel.Shop);
+                if (parts.Length > 2 && parts[2].Split(',') is [var tab, var item]) (_panels.ShopTab, _selected) = (int.Parse(tab), int.Parse(item));
+                break;
             case "foam": _effect = DrinkEffect.Foam; _effectLeft = 99; Say("Ho-Ho-Whoa!", 60); break;
             case "warm": _effect = DrinkEffect.Warm; _effectLeft = 99; break;
             case "sparkle": _effect = DrinkEffect.Sparkle; _effectLeft = 99; break;

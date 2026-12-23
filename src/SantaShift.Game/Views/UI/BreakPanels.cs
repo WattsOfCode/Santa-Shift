@@ -14,14 +14,14 @@ namespace SantaShift.Game.Views.UI;
 public sealed class BreakPanels(GameContent content, IInputService input)
 {
     public UiHits Hits { get; } = new();
-    public const int CloseHit = 900, ActionHit = 901;
+    public const int CloseHit = 900, ActionHit = 901, TabHit = 910;
 
     private static readonly Color Panel = Palette.Hex("#1B232D"), Paper = Palette.Hex("#EFE3C4");
 
-    private void Frame(UiCanvas ui, float x, float y, float w, float h, string title, bool closeHot, PlayerProgress? tokens)
+    private void Frame(UiCanvas ui, float x, float y, float w, float h, string title, bool closeHot, PlayerProgress? tokens, bool dim = true)
     {
         Hits.Clear();
-        ui.Fill(0, 0, UiCanvas.Width, UiCanvas.Height, Palette.WithAlpha(Palette.Ink, 150));
+        if (dim) ui.Fill(0, 0, UiCanvas.Width, UiCanvas.Height, Palette.WithAlpha(Palette.Ink, 150));
         ui.FillRounded(x + 4, y + 7, w, h, Palette.WithAlpha(Color.Black, 90), 0.05f);
         ui.FillRounded(x, y, w, h, Panel, 0.05f);
         ui.OutlineRounded(x, y, w, h, Palette.WithAlpha(Palette.Gold, 170), 2, 0.05f);
@@ -128,18 +128,37 @@ public sealed class BreakPanels(GameContent content, IInputService input)
 
     // ================================================================ the shop
 
-    public const int ShopColumns = 3;
+    public const int ShopColumns = 2;
 
-    /// <summary>The shop's shelves in the order they are laid out: village lights first, then hats, scarves and sleds.</summary>
-    public IReadOnlyList<ShopItem> Shelves => _shelves ??= content.Winter.Shop.OrderBy(i => i.Slot switch { ShopSlot.Village => 0, ShopSlot.Hat => 1, ShopSlot.Scarf => 2, _ => 3 }).ToList();
-    private IReadOnlyList<ShopItem>? _shelves;
+    /// <summary>The shop's tabs and what is on each.</summary>
+    public static readonly (string Name, ShopSlot[] Slots)[] ShopTabs =
+    [
+        ("Village", [ShopSlot.Village]), ("Hats", [ShopSlot.Hat, ShopSlot.Topper]), ("Faces", [ShopSlot.Face, ShopSlot.Nose, ShopSlot.Glasses]),
+        ("Coats", [ShopSlot.Coat, ShopSlot.Scarf]), ("Extras", [ShopSlot.Back, ShopSlot.Sled]),
+    ];
+
+    /// <summary>The tab being looked at.</summary>
+    public int ShopTab { get; set; }
+
+    /// <summary>What is on the open tab, in the order it is laid out.</summary>
+    public IReadOnlyList<ShopItem> Shelves => (_shelves ??= ShopTabs.Select(t => (IReadOnlyList<ShopItem>)t.Slots.SelectMany(s => content.Winter.Shop.Where(i => i.Slot == s)).ToList()).ToArray())[ShopTab];
+    private IReadOnlyList<ShopItem>[]? _shelves;
 
     public void DrawShop(UiCanvas ui, PlayerProgress p, int selected, bool closeHot)
     {
-        const float x = 70, y = 22, w = 820, h = 496, cw = 252, ch = 49, gap = 6;
+        const float x = 20, y = 20, w = 600, h = 500, cw = 274, ch = 52, gap = 6;
         var d = content.Dialogue;
-        Frame(ui, x, y, w, h, d.Message("shop_title"), closeHot, p);
-        float gx = x + 25, gy = y + 54;
+        Frame(ui, x, y, w, h, d.Message("shop_title"), closeHot, p, dim: false);
+        float tw = (w - 46 - 4 * 6) / ShopTabs.Length;
+        for (int t = 0; t < ShopTabs.Length; t++)
+        {
+            float tx = x + 23 + t * (tw + 6), ty = y + 50;
+            bool open = t == ShopTab;
+            ui.FillRounded(tx, ty, tw, 28, open ? Palette.Gold : Palette.Hex("#2B3846"), 0.35f);
+            ui.Text(ShopTabs[t].Name, tx + tw / 2, ty + 5, 17, open ? Palette.Ink : Palette.Snow, Align.Center);
+            Hits.Add(TabHit + t, tx, ty, tw, 28);
+        }
+        float gx = x + 23, gy = y + 88;
         for (int i = 0; i < Shelves.Count; i++)
         {
             var item = Shelves[i];
@@ -148,16 +167,21 @@ public sealed class BreakPanels(GameContent content, IInputService input)
             bool later = !owned && p.VillageItems(content.Winter.Shop) < item.AfterVillage;
             ui.FillRounded(cx, cy, cw, ch, wearing ? Palette.Hex("#2A5C4B") : owned ? Palette.Hex("#24313D") : Palette.Hex("#2B3846"), 0.14f);
             if (on) ui.OutlineRounded(cx - 1, cy - 1, cw + 2, ch + 2, Palette.Gold, 2.5f, 0.15f);
-            Icon(ui, item, cx + 29, cy + ch / 2, later);
-            ui.Text(ui.Fit(item.Name, 16, cw - 66), cx + 58, cy + 5, 16, later ? Palette.Shade(Palette.Snow, 0.5f) : Palette.Snow);
+            Icon(ui, item, cx + 30, cy + ch / 2, later);
+            ui.Text(ui.Fit(item.Name, 17, cw - 70), cx + 62, cy + 6, 17, later ? Palette.Shade(Palette.Snow, 0.5f) : Palette.Snow);
             string status = owned ? item.Slot == ShopSlot.Village ? d.Message("shop_built") : d.Message(wearing ? "shop_take_off" : "shop_wear")
                 : later ? d.Message("shop_later", p.VillageItems(content.Winter.Shop), item.AfterVillage) : can ? d.Message("shop_buy", item.Price) : d.Message("shop_short", item.Price - p.Tokens);
-            ui.Text(status, cx + 58, cy + 26, 14, owned ? Palette.Ice : can ? Palette.Gold : Palette.Shade(Palette.Snow, 0.55f));
+            ui.Text(status, cx + 62, cy + 28, 14, owned ? Palette.Ice : can ? Palette.Gold : Palette.Shade(Palette.Snow, 0.55f));
             Hits.Add(i, cx, cy, cw, ch);
         }
         var pick = Shelves[Math.Clamp(selected, 0, Shelves.Count - 1)];
-        ui.Text(pick.Description, x + w / 2, y + h - 52, 17, Palette.Snow, Align.Center);
-        Hint(ui, x + w / 2, y + h - 27, p.Owns(pick.Id) ? "Put on / take off" : "Buy");
+        ui.Text(ui.Fit(pick.Description, 16, w - 40), x + w / 2, y + h - 58, 16, Palette.Snow, Align.Center);
+        string tabs = input.UsingGamepad ? "LB / RB" : "Tab";
+        string use = p.Owns(pick.Id) ? pick.Slot == ShopSlot.Village ? "" : $"{input.Label(InputAction.Confirm)}  Put on / take off      " : $"{input.Label(InputAction.Confirm)}  Buy      ";
+        ui.Text($"{tabs}  Next shelf      {use}{input.Label(InputAction.Back)}  Back", x + w / 2, y + h - 29, 14, Palette.Ice, Align.Center);
+        if (pick.Slot is ShopSlot.Village or ShopSlot.Sled || p.Owns(pick.Id)) return;
+        ui.FillRounded(700, 478, 186, 28, Palette.WithAlpha(Palette.Ink, 190), 0.5f);
+        ui.Text(d.Message("shop_trying"), 793, 484, 15, Palette.Gold, Align.Center);
     }
 
     private static void Icon(UiCanvas ui, ShopItem item, float cx, float cy, bool faint)
@@ -182,6 +206,79 @@ public sealed class BreakPanels(GameContent content, IInputService input)
                 ui.Line(cx - 19, cy + 13, cx + 14, cy + 13, 3, snow);
                 ui.Line(cx + 14, cy + 13, cx + 20, cy + 3, 3, snow);
                 foreach (float dx in new[] { -11f, 8f }) ui.Line(cx + dx, cy + 4, cx + dx, cy + 13, 2.5f, snow);
+                break;
+            case ShopSlot.Face when item.Id.StartsWith("beard"):
+                ui.Triangle(new(cx - 19, cy - 9), new(cx, cy + 20), new(cx + 19, cy - 9), c);
+                foreach (var (dx, dy, r) in new[] { (-14f, -7f, 7f), (14f, -7f, 7f), (-8f, 3f, 7f), (8f, 3f, 7f), (0f, 12f, 6f) }) ui.Circle(cx + dx, cy + dy, r, c);
+                foreach (int s in new[] { -1, 1 }) ui.Circle(cx + s * 6, cy - 8, 6, Palette.Shade(c, 0.85f));
+                break;
+            case ShopSlot.Face:
+                foreach (int s in new[] { -1, 1 })
+                {
+                    bool droop = item.Id.Contains("walrus");
+                    ui.Circle(cx + s * 6, cy, 7, c);
+                    ui.Circle(cx + s * 13, cy + (droop ? 5 : 0), 5, c);
+                    ui.Circle(cx + s * 18, cy + (droop ? 12 : -6), droop ? 4 : 3, c);
+                }
+                break;
+            case ShopSlot.Nose when item.Id.Contains("carrot"):
+                ui.Triangle(new(cx - 16, cy - 8), new(cx - 14, cy + 8), new(cx + 20, cy + 4), c);
+                ui.Circle(cx - 15, cy, 8, c);
+                break;
+            case ShopSlot.Nose:
+                ui.Circle(cx, cy, 13, c);
+                ui.Circle(cx - 4, cy - 5, 3.5f, snow);
+                break;
+            case ShopSlot.Glasses:
+                foreach (int s in new[] { -1, 1 }) Star(ui, cx + s * 11, cy, 12, c);
+                ui.Line(cx - 5, cy - 1, cx + 5, cy - 1, 2.5f, c);
+                break;
+            case ShopSlot.Coat:
+                foreach (int s in new[] { -1, 1 }) ui.Line(cx + s * 9, cy - 11, cx + s * 18, cy + 8, 9, c);
+                ui.FillRounded(cx - 12, cy - 16, 24, 34, c, 0.3f);
+                ui.Fill(cx - 2, cy - 12, 4, 28, snow);
+                ui.FillRounded(cx - 9, cy - 19, 18, 7, snow, 0.5f);
+                ui.Fill(cx - 12, cy + 3, 24, 4, Palette.Ink);
+                break;
+            case ShopSlot.Back when item.Id.Contains("wings"):
+                foreach (int s in new[] { -1, 1 })
+                    for (int k = 0; k < 3; k++) ui.Line(cx + s * 3, cy + 4 + k * 3, cx + s * (19 - k * 3), cy - 12 + k * 10, 7 - k, k == 1 ? Palette.Ice : c);
+                break;
+            case ShopSlot.Back when item.Id.Contains("key"):
+                foreach (int s in new[] { -1, 1 }) { ui.Circle(cx + s * 9, cy - 8, 9, c); ui.Circle(cx + s * 9, cy - 8, 4, Palette.Ink); }
+                ui.Fill(cx - 3, cy - 6, 6, 24, c);
+                break;
+            case ShopSlot.Back when item.Id.Contains("cape"):
+                ui.Triangle(new(cx - 7, cy - 16), new(cx - 18, cy + 17), new(cx + 18, cy + 17), c);
+                ui.Triangle(new(cx - 7, cy - 16), new(cx + 18, cy + 17), new(cx + 7, cy - 16), c);
+                ui.FillRounded(cx - 9, cy - 19, 18, 6, Palette.Gold, 0.5f);
+                break;
+            case ShopSlot.Back:
+                ui.Circle(cx, cy + 5, 14, c);
+                ui.FillRounded(cx - 9, cy - 16, 18, 12, c, 0.4f);
+                ui.Fill(cx - 7, cy - 9, 14, 3, Palette.Berry);
+                break;
+            case ShopSlot.Topper when item.Id.Contains("antlers"):
+                foreach (int s in new[] { -1, 1 })
+                {
+                    ui.Line(cx + s * 4, cy + 16, cx + s * 13, cy - 2, 4, c);
+                    ui.Line(cx + s * 13, cy - 2, cx + s * 12, cy - 17, 3.5f, c);
+                    ui.Line(cx + s * 12, cy, cx + s * 21, cy - 8, 3, c);
+                }
+                break;
+            case ShopSlot.Topper when item.Id.Contains("crown"):
+                for (int k = 0; k < 3; k++) { ui.Fill(cx - 13 + k * 11, cy - 8, 4, 16, snow); ui.Circle(cx - 11 + k * 11, cy - 12, 3.5f, Palette.Gold); }
+                ui.FillRounded(cx - 19, cy + 6, 38, 10, c, 0.6f);
+                foreach (float dx in new[] { -10f, 2f, 12f }) ui.Circle(cx + dx, cy + 11, 2.5f, Palette.Berry);
+                break;
+            case ShopSlot.Topper when item.Id.Contains("bow"):
+                foreach (int s in new[] { -1, 1 })
+                {
+                    ui.Triangle(new(cx, cy - 2), new(cx + s * 19, cy + 8), new(cx + s * 19, cy - 13), c);
+                    ui.Triangle(new(cx + s * 19, cy + 8), new(cx, cy - 2), new(cx + s * 19, cy - 13), c);
+                    ui.Line(cx, cy, cx + s * 9, cy + 17, 5, Palette.Shade(c, 0.8f));
+                }
+                ui.Circle(cx, cy - 2, 6, Palette.Shade(c, 0.85f));
                 break;
             default:
                 if (item.Id.Contains("star") || item.Id.Contains("firework")) { Star(ui, cx, cy, 18, c); break; }

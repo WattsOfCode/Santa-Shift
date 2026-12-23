@@ -1,3 +1,4 @@
+using SantaShift.Core.Models;
 using System.Numerics;
 using Raylib_cs;
 
@@ -45,6 +46,7 @@ public sealed class ElfAnimator
     private readonly ModelAnimation?[] _clips = new ModelAnimation?[Enum.GetValues<Clip>().Length];
     private readonly int _hand = -1;
     private readonly int _chest = -1, _head = -1;
+    private readonly int[] _wornBones;
     private readonly bool _gpu;
     private readonly int[] _carryBones = [];
     private readonly int[] _pushBones = [];
@@ -97,6 +99,7 @@ public sealed class ElfAnimator
         _drinkBones = CarryBones.Append("head").Select(b => Array.IndexOf(names, b)).Where(i => i >= 0).ToArray();
         _gestureBones = PushBones.Append("head").Append("hat").Select(b => Array.IndexOf(names, b)).Where(i => i >= 0).ToArray();
         _head = Array.IndexOf(names, "head");
+        _wornBones = new[] { "chest", "head", "hips", "upper_arm.L", "forearm.L", "upper_arm.R", "forearm.R" }.Select(b => Array.IndexOf(names, b)).ToArray(); // as WornOn
         if (_hand < 0) return;
 
         _wrist = elf.Skeleton.BindPose[_hand].Translation;
@@ -197,12 +200,12 @@ public sealed class ElfAnimator
     }
 
     /// <summary>
-    /// Where something worn goes: a model made in the elf's rest pose (a scarf on the chest, a moustache on the head) moves
+    /// Where something worn goes: a model made in the elf's rest pose (a scarf on the chest, a moustache on the head, a sleeve) moves
     /// with that bone. False when the rig isn't posed on the GPU path.
     /// </summary>
-    public unsafe bool WornTransform(Model elf, bool onHead, out Matrix4x4 local)
+    public unsafe bool WornTransform(Model elf, WornOn on, out Matrix4x4 local)
     {
-        int bone = onHead ? _head : _chest;
+        int bone = _wornBones[(int)on];
         local = default;
         if (bone < 0 || elf.BoneMatrices == null) return false;
         local = elf.BoneMatrices[bone];

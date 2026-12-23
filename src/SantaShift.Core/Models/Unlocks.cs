@@ -54,6 +54,9 @@ public sealed class PlayerProgress
     public string Scarf { get; set; } = "";
     public string Sled { get; set; } = "";
 
+    /// <summary>Everything else being worn, by slot (<see cref="ShopSlot"/> name: shop.json id): beard, nose, coat and so on.</summary>
+    public Dictionary<string, string> Outfit { get; set; } = new();
+
     /// <summary>Advent calendar doors already opened, by day.</summary>
     public List<int> AdventOpened { get; set; } = [];
 
@@ -146,12 +149,18 @@ public sealed class PlayerProgress
             case ShopSlot.Hat: Hat = Hat == item.Id ? "" : item.Id; break;
             case ShopSlot.Scarf: Scarf = Scarf == item.Id ? "" : item.Id; break;
             case ShopSlot.Sled: Sled = Sled == item.Id ? "" : item.Id; break;
+            case ShopSlot.Village: break;
+            default:
+                string slot = item.Slot.ToString();
+                if (Wearing(item)) Outfit.Remove(slot);
+                else Outfit[slot] = item.Id;
+                break;
         }
     }
 
     public bool Wearing(ShopItem item) => item.Id == item.Slot switch
     {
-        ShopSlot.Hat => Hat, ShopSlot.Scarf => Scarf, ShopSlot.Sled => Sled, _ => null,
+        ShopSlot.Hat => Hat, ShopSlot.Scarf => Scarf, ShopSlot.Sled => Sled, _ => Outfit.GetValueOrDefault(item.Slot.ToString()),
     };
 
     public bool AdventReady(AdventDoor door) => !AdventOpened.Contains(door.Day) && Count(door.Count) >= door.Target;
@@ -262,6 +271,7 @@ public sealed class PlayerProgress
         BestMedal = Math.Clamp(BestMedal, 0, 3);
         if (Scarf == null || !Owned.Contains(Scarf)) Scarf = "";
         if (Sled == null || !Owned.Contains(Sled)) Sled = "";
+        Outfit = (Outfit ?? new()).Where(o => Owned.Contains(o.Value)).ToDictionary(o => o.Key, o => o.Value);
         if (Hat != "" && !Unlocked.Contains(Hat) && !Owned.Contains(Hat)) Hat = "";
         return this;
     }

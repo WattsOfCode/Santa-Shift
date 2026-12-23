@@ -106,6 +106,7 @@ public sealed class AssetLibrary : IAssetLibrary
         foreach (var station in content.Stations) if (station.Model != null) names.Add(station.Model);
         foreach (var prop in content.Props) names.Add(PropFile(prop.Model));
         names.UnionWith(WinterModels);
+        names.UnionWith(content.Winter.Shop.SelectMany(i => i.Pieces).Select(p => PropFile(p.Model)));
         foreach (var prop in content.Winter.Yard.Props.Concat(content.Winter.Tavern.Props).Concat(content.Winter.North.Santa.Props).Concat(content.Winter.North.Quarters.Props)) names.Add(PropFile(prop.Model));
 
         foreach (var name in names)

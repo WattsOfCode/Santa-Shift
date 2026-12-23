@@ -100,6 +100,9 @@ public sealed class MetreBox
     public double Z { get; init; }
     public double W { get; init; }
     public double D { get; init; }
+
+    /// <summary>Only in the way once this village decoration has been bought (a shop.json id).</summary>
+    public string? Needs { get; init; }
 }
 
 public sealed class StationPlacement

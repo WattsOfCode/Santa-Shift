@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using SantaShift.Core.Models;
 using SantaShift.Game.Services;
 
 namespace SantaShift.Game.Views.World;
@@ -17,8 +18,8 @@ public sealed class ElfFigure(IAssetLibrary assets)
     /// <summary>The hat colour (an unlock), or null for the model's own red.</summary>
     public Color? Hat { get; set; }
 
-    /// <summary>Things worn: a model made in the elf's rest pose, its colour, and whether it goes with the head (or the chest).</summary>
-    public List<(string Model, Color Tint, bool OnHead)> Worn { get; } = [];
+    /// <summary>Things worn: a model made in the elf's rest pose, its colour, and the part of the elf it goes with.</summary>
+    public List<(string Model, Color Tint, WornOn On)> Worn { get; } = [];
 
     /// <summary>1 is an ordinary elf; some are a head shorter.</summary>
     public float Scale { get; set; } = 1;
@@ -46,8 +47,8 @@ public sealed class ElfFigure(IAssetLibrary assets)
         if (Worn.Count > 0 || InHand != null)
         {
             var world = World(at, facingDegrees);
-            foreach (var (name, tint, onHead) in Worn)
-                if (assets.TryGetModel(name, out var worn) && _animator.WornTransform(model, onHead, out var bone))
+            foreach (var (name, tint, on) in Worn)
+                if (assets.TryGetModel(name, out var worn) && _animator.WornTransform(model, on, out var bone))
                 {
                     worn.Transform = Raymath.MatrixMultiply(bone, world);
                     Raylib.DrawModel(worn, Vector3.Zero, 1f, tint);

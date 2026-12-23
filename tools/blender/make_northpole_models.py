@@ -21,6 +21,7 @@ import furniture  # noqa: E402
 import puppets  # noqa: E402
 import room_decor  # noqa: E402
 import town_decor  # noqa: E402
+import wardrobe  # noqa: E402
 
 TAU = math.pi * 2
 BULBS = ("bulb_yellow", "lamp_red", "bulb_blue", "lamp_green")
@@ -238,8 +239,10 @@ def village_santa_lights(c):
     """The extra lights for Santa's house (same origin as village_santa_house): bought at the shop. Icicle lights on every eave and
     a big lit reindeer team up the A-frame's snowy side."""
     for s in (-1, 1):
+        limb(f"Drop cord.{s}", (s * 2.8, -7.42, 3.07), (s * 11.6, -7.42, 3.07), 0.014, 0.014, "ink", c, verts=4)
         for k in range(34):
             x = s * (2.9 + k * 0.26)
+            limb(f"Drop wire.{s}.{k}", (x, -7.42, 3.07), (x, -7.42, 3.0 - ((k * 7) % 4) * 0.17), 0.008, 0.008, "ink", c, verts=3)
             for j in range(1 + (k * 7) % 4):
                 sphere(f"Drop.{s}.{k}.{j}", x, -7.42, 3.0 - j * 0.17, 0.05, "bulb_blue" if j % 2 else "white", c, segments=5, rings=4)
         for k in range(26):
@@ -248,6 +251,9 @@ def village_santa_lights(c):
             sphere(f"Eave.{s}.{k}", s * (3.6 + k * 0.42), -3.55, 3.28, 0.08, BULBS[(k + 1) % 4], c, segments=6, rings=4)
     for z in (4.2, 9.0):
         half = 5.2 * (1 - z / 11) - 0.2
+        at = [(-half + k * half / 8, -4.85, z + 0.05 - 0.25 * (1 - ((k - 8) / 8) ** 2)) for k in range(17)]
+        for k in range(16):  # the cord they hang on, from trim to trim
+            limb(f"Cord.{z}.{k}", at[k], at[k + 1], 0.018, 0.018, "ink", c, verts=4)
         for k in range(17):
             sphere(f"Swag.{z}.{k}", -half + k * half / 8, -4.85, z - 0.25 * (1 - ((k - 8) / 8) ** 2), 0.085, BULBS[k % 4], c, segments=6, rings=4)
 
@@ -890,7 +896,7 @@ MODELS = {
     "village_reindeer_quarters": (village_reindeer_quarters, True, False), "quarters_room": (quarters_room, True, False),
     "santa_hall": (santa_hall, True, False), "santa_armchair": (santa_armchair, True, False), 
     "santa_tree": (santa_tree, True, False),
-    **town_decor.MODELS, **room_decor.MODELS, **fancy_arches.MODELS, **furniture.MODELS, **puppets.MODELS,
+    **town_decor.MODELS, **room_decor.MODELS, **fancy_arches.MODELS, **furniture.MODELS, **puppets.MODELS, **wardrobe.MODELS,
 }
 
 

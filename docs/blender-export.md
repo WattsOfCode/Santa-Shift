@@ -222,6 +222,9 @@ everything outdoors and in the tavern; `make_workshop_room.py` builds `room.blen
 - Worn things (`elf_scarf`, `elf_vest_*`, `yard_moustache`) are modelled on the elf in its rest pose; the game moves them with the
   `chest` or `head` bone. The elf has four new actions: **`Sit`**, **`Cheer`** (arms only, laid over the walk), **`Throw`** and
   **`Drink`** (right arm and head).
+- The wardrobe (`wear_*`, in `wardrobe.py`) works the same way, one bone per model: a coat is a chest piece, a hips piece and, on each arm, an upper
+  sleeve, a lower sleeve and a cuff. `shop.json` lists an item's pieces and which part each one goes with. Coats are made a size up
+  (`_roomy`) so the patches on the tunic stay under them.
 - Models tinted in the game (scarf, sled, gate pennant) are near-white.
 - Budgets: buildings (`village_*`) 25,000 triangles, `tavern_room`, `santa_hall` and `quarters_room` 30,000, `yeti` 17,000.
 - `make_northpole_models.py` builds Elf Row, Santa's house, the Reindeer Quarters, the decorations and the yeti (`town_decor.py`);

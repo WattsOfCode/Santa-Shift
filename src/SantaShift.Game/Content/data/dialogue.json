@@ -239,6 +239,8 @@
     "shop_short": "{0} more tokens",
     "shop_later": "Village lights: {0} of {1}",
     "shop_bought": "{0}: yours!",
+    "shop_trying": "Just trying it on",
+    "shop_santa": "Wait. Is that... Santa?!",
     "village_full": "The whole village is lit. Merry Christmas!"
   }
 }

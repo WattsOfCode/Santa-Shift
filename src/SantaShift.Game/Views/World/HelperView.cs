@@ -46,7 +46,7 @@ public sealed class HelperView(GameContent content, IAssetLibrary assets, WorldS
     {
         if (_looks.TryGetValue(h, out var look)) return look;
         look = new Look { Figure = new ElfFigure(assets) { Hat = HatOf(h.Role) }, Last = h.Position, Now = h.Position, NextIdle = Raylib.GetTime() + 8 + _random.NextDouble() * 20 };
-        look.Figure.Worn.Add((VestOf(h.Role), Color.White, false));
+        look.Figure.Worn.Add((VestOf(h.Role), Color.White, WornOn.Chest));
         return _looks[h] = look;
     }
 

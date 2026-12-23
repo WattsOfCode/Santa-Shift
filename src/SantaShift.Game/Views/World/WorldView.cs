@@ -56,7 +56,7 @@ public sealed class WorldView
     public bool DoorsLit { get; set; }
 
     /// <summary>How the player is dressed besides the hat: a scarf's colour, or null.</summary>
-    public Color? PlayerScarf { set => _player.Scarf = value; }
+    public ElfFigure PlayerFigure => _player.Figure;
 
     /// <summary>The view out of the windows (when any is in sight), drawn after the room; then the workshop's own light again.</summary>
     private void DrawOutside()
@@ -185,7 +185,7 @@ public sealed class WorldView
     private GuideArrowView? _guide;
 
     /// <summary>The player elf's hat colour (an unlock), or null for red. The workshop elves always wear red.</summary>
-    public Color? PlayerHat { get => _player.Hat; set => _player.Hat = value; }
+    public Color? PlayerHat { set => _player.Figure.Hat = value; }
 
     /// <summary>Where toys are built on a station's top (3D world), and the direction from the elf towards it.</summary>
     public Vector3 WorkSpot(Station s) => _stations.WorkSpot(s);

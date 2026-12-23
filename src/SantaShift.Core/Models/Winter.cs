@@ -502,7 +502,21 @@ public sealed class AdventDoor
     public string Inside { get; init; } = "";
 }
 
-public enum ShopSlot { Hat, Scarf, Sled, Village }
+/// <summary>What an item is for. One of each can be worn at once; village items go up in the yard for good.</summary>
+public enum ShopSlot { Hat, Scarf, Sled, Village, Topper, Face, Nose, Glasses, Coat, Back }
+
+/// <summary>The part of the elf a worn piece moves with.</summary>
+public enum WornOn { Chest, Head, Hips, UpperArmL, ForearmL, UpperArmR, ForearmR }
+
+/// <summary>One model of something worn, made in the elf's rest pose.</summary>
+public sealed class WornPiece
+{
+    public string Model { get; init; } = "";
+    public WornOn On { get; init; }
+
+    /// <summary>"#RRGGBB" for near-white models that are coloured by the game (sleeves), or "".</summary>
+    public string Tint { get; init; } = "";
+}
 
 /// <summary>Something to buy with gift tokens: looks only. Village items brighten the yard for good.</summary>
 public sealed class ShopItem
@@ -515,6 +529,9 @@ public sealed class ShopItem
 
     /// <summary>Hats, scarves and sleds: the colour ("#RRGGBB").</summary>
     public string Color { get; init; } = "";
+
+    /// <summary>Worn items other than hats and scarves: the models they are made of.</summary>
+    public List<WornPiece> Pieces { get; init; } = [];
 
     /// <summary>Village items: only on offer once this many others have been bought.</summary>
     public int AfterVillage { get; init; }

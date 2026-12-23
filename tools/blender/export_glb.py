@@ -272,7 +272,7 @@ def main() -> int:
         warnings.append(f"{triangles} triangles is over the {budget} budget for '{name}'")
     # Wall props hang on the wall; toy parts sit on the part below them. Both float above the floor on purpose.
     wall_mounted = bool(bpy.context.scene.get("wall_mounted", False)) or bool(bpy.context.scene.get("toy_part", False))
-    hangs = name.startswith(("deco_", "arch_", "santa_", "mrs_"))  # wall and ceiling decorations are measured from the point they hang by (room_decor.py)
+    hangs = name.startswith(("deco_", "arch_", "santa_", "mrs_", "wear_"))  # wall and ceiling decorations are measured from the point they hang by (room_decor.py)
     if not is_room and not hangs and lowest_z is not None and (lowest_z < -0.01 or (lowest_z > 0.01 and not wall_mounted)):
         warnings.append(f"lowest point is at z={lowest_z:.3f} m; the origin should sit on the floor (z=0)")
 

@@ -546,6 +546,53 @@ public class WinterTests
     }
 
     [Fact]
+    public void One_of_each_sort_of_clothing_is_worn_at_once_and_it_is_all_saved()
+    {
+        var p = new PlayerProgress();
+        p.EarnTokens(1000);
+        var worn = Winter.Shop.Where(i => i.Slot is not (ShopSlot.Village or ShopSlot.Hat or ShopSlot.Scarf or ShopSlot.Sled)).ToList();
+        foreach (var item in worn) Assert.True(p.Buy(item, Winter.Shop), item.Id);
+        foreach (var slot in worn.GroupBy(i => i.Slot)) Assert.Equal(slot.Last().Id, Assert.Single(slot, p.Wearing).Id); // the newest took the last one's place
+        var coat = worn.Last(i => i.Slot == ShopSlot.Coat);
+        Assert.True(p.Clamp().Wearing(coat));
+        p.Wear(coat);
+        Assert.False(p.Wearing(coat));
+
+        p.Outfit["Face"] = "not_bought";
+        Assert.False(p.Clamp().Outfit.ContainsKey("Face"));
+        p.Outfit = null!; // an older save
+        Assert.Empty(p.Clamp().Outfit);
+    }
+
+    [Fact]
+    public void Everything_to_wear_has_its_models()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!Directory.Exists(Path.Combine(root!.FullName, "source-assets"))) root = root.Parent;
+        string models = Path.Combine(root.FullName, "src", "SantaShift.Game", "Content", "models");
+        foreach (var item in Winter.Shop.Where(i => i.Slot is not (ShopSlot.Village or ShopSlot.Hat or ShopSlot.Scarf or ShopSlot.Sled)))
+        {
+            Assert.NotEmpty(item.Pieces);
+            Assert.All(item.Pieces, piece => Assert.True(File.Exists(Path.Combine(models, piece.Model + ".glb")), piece.Model));
+        }
+    }
+
+    [Fact]
+    public void Strings_of_lights_hang_from_posts_that_are_solid_once_bought()
+    {
+        var strings = Winter.Yard.Props.Where(q => q.Model == "village_light_string").ToList();
+        var posts = Winter.Yard.Colliders.Where(c => c.Name == "light post").ToList();
+        Assert.DoesNotContain(Winter.Yard.Props, q => q.Model == "village_bunting");
+        Assert.Equal(strings.Count * 2, posts.Count);
+        foreach (var q in strings)
+            foreach (int end in new[] { -1, 1 })
+            {
+                double a = q.Yaw * Math.PI / 180, x = q.X + end * 3.05 * q.Scale * Math.Cos(a), z = q.Z - end * 3.05 * q.Scale * Math.Sin(a);
+                Assert.Contains(posts, c => c.Needs == q.Needs && Math.Abs(c.X - x) < 0.05 && Math.Abs(c.Z - z) < 0.05);
+            }
+    }
+
+    [Fact]
     public void Progress_saved_before_the_update_loads_with_everything_kept()
     {
         string dir = Path.Combine(Path.GetTempPath(), "santashift-old-" + Guid.NewGuid().ToString("N"));

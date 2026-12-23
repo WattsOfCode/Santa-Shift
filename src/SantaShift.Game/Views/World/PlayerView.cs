@@ -18,19 +18,9 @@ public sealed class PlayerView(IAssetLibrary assets, WorldSpace world, ItemView 
 
     private readonly ElfFigure _figure = new(assets);
 
-    /// <summary>The player's hat colour (an unlock), or null for the classic red.</summary>
-    public Color? Hat { get => _figure.Hat; set => _figure.Hat = value; }
+    /// <summary>The elf itself, to dress (see <see cref="Wardrobe"/>).</summary>
+    public ElfFigure Figure => _figure;
     private float? _modelTop;
-
-    /// <summary>The player's scarf colour, or null for none.</summary>
-    public Color? Scarf
-    {
-        set
-        {
-            _figure.Worn.RemoveAll(w => w.Model == AssetLibrary.ScarfModel);
-            if (value is { } c) _figure.Worn.Add((AssetLibrary.ScarfModel, c, false));
-        }
-    }
 
     /// <param name="position">Where to draw the elf (between simulation steps, for smooth motion at high frame rates).</param>
     /// <param name="facingDegrees">0 = facing +Z.</param>

@@ -54,13 +54,6 @@ public sealed class YardView
         workshop.DoorsLit = true;
     }
 
-    public void Dress(Color? hat, Color? scarf)
-    {
-        _player.Hat = hat;
-        _player.Worn.RemoveAll(w => w.Model == AssetLibrary.ScarfModel);
-        if (scarf is { } c) _player.Worn.Add((AssetLibrary.ScarfModel, c, false));
-    }
-
     // ================================================================ the yard
 
     /// <summary>The snow the player is working on: tiers stacked at a spot, and the ball being rolled.</summary>
@@ -98,7 +91,7 @@ public sealed class YardView
     {
         Raylib.DrawCylinder(elf.At + new Vector3(0, 0.035f, 0), 0.32f, 0.32f, 0.01f, 16, Palette.Shadow);
         figure.Worn.RemoveAll(w => w.Model == AssetLibrary.MoustacheModel);
-        if (elf.Effect == DrinkEffect.Foam) figure.Worn.Add((AssetLibrary.MoustacheModel, Color.White, true));
+        if (elf.Effect == DrinkEffect.Foam) figure.Worn.Add((AssetLibrary.MoustacheModel, Color.White, WornOn.Head));
         figure.InHand = elf.Mug ? AssetLibrary.MugModel : null;
         figure.Draw(elf.At, elf.Yaw, elf.Pose, Raylib.GetFrameTime());
     }

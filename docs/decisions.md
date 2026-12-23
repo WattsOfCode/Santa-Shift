@@ -615,3 +615,12 @@ Format (GDD section 28): date, decision, reason, affected systems, validation, s
   never worked. The pace now goes into the time instead.
 - **Key test:** Settings > Controls lights up what is held. Many laptop keyboards can't report some sets of three keys, and this shows it.
 - **Sled run:** the coarse hill is sunk under the run, and the hollow carried on past both ends. `RunOut` fills it.
+
+## 2026-12-23: A wardrobe at Elf Outfitters, and lights that hang from something
+- **Reason:** user request (lights over the lane floated; more for the player's elf to wear: moustaches, Santa beards, Santa's coat).
+- **Strings of lights** have two candy-striped posts of their own, standing clear of the trails, doors and stops. The posts are solid once
+  bought (`needs` on a collider). The tree's bulbs are on a wire and touch the branches, its baubles hang from the tips, and the lights on
+  Santa's house have cords. `village_bunting` is gone.
+- **Wardrobe:** 19 new things in six new slots (topper, face, nose, glasses, coat, back), one of each worn at once, and worn everywhere the
+  player's elf appears. Looks only. Saved as `outfit` in progress.json; older saves load with nothing on.
+- **Shop screen:** five tabs, with the elf beside the panel as in a mirror. Picking something out shows it on the elf before it is bought.
