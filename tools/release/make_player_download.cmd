@@ -23,6 +23,13 @@ if errorlevel 1 (
   exit /b 1
 )
 move /y "publish\_windows\SantaShift.exe" "publish\SantaShift.exe" >nul
+if errorlevel 1 (
+  echo.
+  echo Could not replace publish\SantaShift.exe: is the game open? Close it and run this again.
+  rmdir /s /q "publish\_windows"
+  pause
+  exit /b 1
+)
 rmdir /s /q "publish\_windows"
 rem Older downloads made by earlier versions of this script.
 if exist "publish\Santa Shift" rmdir /s /q "publish\Santa Shift"

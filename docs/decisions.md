@@ -603,5 +603,6 @@ Format (GDD section 28): date, decision, reason, affected systems, validation, s
   held, to spare typists. A game can't switch that off, so the round 1 card and Settings > Game say what to do (Z and C, camera on Always, or the Windows
   setting). A mouse isn't affected.
 - **Hat:** the cone swung on its own joint while the brim belonged to the head, so it opened at the front. The part in the brim is now fastened to the
-  head and the joint is at the first bend (`fix_elf_hat.py`).
+  head and the joint is at the first bend. It also stood clear of the brim at rest, because the hat leans back: its bottom edge is now level
+  (`seat_hat` in make_models.py; `fix_elf_hat.py` applies both to elf.blend).
 - **Cocoa** is drunk in three stages, and any mug raised to drink now meets the mouth and tips.

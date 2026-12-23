@@ -183,17 +183,48 @@ def elf(c):
             (0, hy + 0.25, hz + 0.3), (0, hy + 0.33, hz + 0.2), (0, hy + 0.35, hz + 0.1)]
     radii = [0.155, 0.11, 0.075, 0.05, 0.032, 0.018]
     limb("Hat.0", path[0], path[1], radii[0], radii[1], "berry", c, verts=12)
+    seat_hat(c.objects)
     box("Hat patch", 0.085, hy + 0.03, hz + 0.16, 0.05, 0.05, 0.05, "patch", c, rot=(0.3, 0, 0.4))
     rig.claim("head")
     for i in range(1, len(path) - 1):
         limb(f"Hat.{i}", path[i], path[i + 1], radii[i], radii[i + 1], "berry", c, verts=12)
         sphere(f"Hat joint.{i}", *path[i], radii[i], "berry", c, segments=10, rings=6)
     sphere("Pom-pom", path[-1][0], path[-1][1] + 0.01, path[-1][2] - 0.04, 0.05, "snow", c)
+    seat_hat(c.objects)
     rig.claim("hat")
     add_bone("hat", path[1], (0, hy + 0.2, hz + 0.32), "head")
 
     arm = build_armature(c, bones, rig.bone_of)
     animate_elf(arm)
+
+
+HAT_PATH = [(0, -0.02, 0.84), (0, 0.02, 0.97), (0, 0.11, 1.05), (0, 0.22, 1.04), (0, 0.30, 0.94), (0, 0.32, 0.84)]
+
+
+def seat_hat(objects):
+    """
+    Levels the bottom edge of the hat inside its brim. The hat leans back, so its own edge would lean too and stand clear of the brim in
+    front. The bottom of each later piece is drawn in a little, under the ball at the fold, so no dark crease shows there either.
+    Works on whichever of the pieces exist, and does nothing the second time.
+    """
+    from mathutils import Vector
+    for i in range(len(HAT_PATH) - 1):
+        ob = objects.get(f"Hat.{i}")
+        if ob is None or ob.get("seated"):
+            continue
+        a, b = Vector(HAT_PATH[i]), Vector(HAT_PATH[i + 1])
+        along, m, back = (b - a).normalized(), ob.matrix_world, ob.matrix_world.inverted()
+        for v in ob.data.vertices:
+            p = m @ v.co
+            if (p - a).dot(along) > (b - a).length / 2:
+                continue
+            if i == 0:
+                out = Vector((p.x - a.x, p.y - a.y, 0)).normalized() if (p - a).length > 0.02 else Vector((0, 0, 0))
+                p = Vector((a.x, a.y, a.z)) + out * 0.158
+            else:
+                p = a + (p - a) * 0.88
+            v.co = back @ p
+        ob["seated"] = True
 
 
 def build_armature(c, bones, bone_of):
