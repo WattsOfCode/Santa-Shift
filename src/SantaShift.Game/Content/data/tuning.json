@@ -6,10 +6,14 @@
 
   "playerSpeed": 200,
   "interactRange": 54,
-  "playerStart": { "x": 470, "y": 410 },
+  "playerStart": { "x": 488, "y": 376 },
   "playerColliderWidth": 22,
   "playerColliderHeight": 18,
-  "floor": { "left": 20, "top": 120, "right": 940, "bottom": 480 },
+  "floor": { "left": -80, "top": 20, "right": 1040, "bottom": 540 },
+
+  // After a press of use that did something, more presses are ignored for this long, and moving can't cancel the work it
+  // started: a bounced key or a last footstep must not undo it.
+  "interactDebounceSeconds": 0.15,
 
   "ribbonSeconds": 1.0,
 
@@ -83,15 +87,26 @@
   // The toy cart, built over each run: every passed round adds the next of its parts, so with three parts it works from
   // round 4. Then it holds up to `capacity` finished toys (put in and taken out one at a time at the parked cart), and
   // the elf can push it at speedMultiplier times walking speed. It starts every shift at `home` (logical pixels,
-  // between the tree and the robot bin). pushDistance: how far ahead of the elf it rolls; turnRate: how fast it swings
+  // beside the out tray). pushDistance: how far ahead of the elf it rolls; turnRate: how fast it swings
   // round (0..1 per step). Remove all parts for no cart.
   "cart": {
     "parts": ["Wheels", "Toy tray", "Push handle"],
     "capacity": 3,
     "speedMultiplier": 0.75,
-    "home": { "x": 780, "y": 172 },
+    "home": { "x": 566, "y": 226 },
     "pushDistance": 30,
     "turnRate": 0.12
+  },
+
+  // The helper elves. From firstHelperFromRound of every run a runner works for you; more come from perk cards and unlocks.
+  // They work from the out tray (trayCapacity). speed is in logical pixels a second (the player's is playerSpeed). The rests
+  // are the breather after each errand; topUpSeconds is how often the stocker fills a bin that is low but not empty. A
+  // helper's delivery counts fully for the quota and scores scoreShare of the points.
+  "helpers": {
+    "firstHelperFromRound": 2, "maxCrew": 6, "trayCapacity": 4,
+    "speed": 125, "pickUpSeconds": 0.4, "putDownSeconds": 0.35, "ribbonSeconds": 2.2, "shovelSeconds": 1.8,
+    "runnerRestSeconds": 0.8, "ribbonRestSeconds": 0.8, "stockerRestSeconds": 3, "topUpSeconds": 40,
+    "panicSeconds": 3.5, "confusedSeconds": 8, "talkRange": 60, "personalSpace": 24, "scoreShare": 0.8
   },
 
   // Perk cards offered after a passed round (perks.json), plus one more when the round beat its quota by bonusPerkMargin.

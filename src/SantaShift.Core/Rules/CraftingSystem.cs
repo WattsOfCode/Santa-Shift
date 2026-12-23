@@ -70,7 +70,8 @@ public sealed class CraftingSystem(GameContent content)
         if (item.IsCoal) { output.Add(Reject(d.Message("no_ribbon_for_coal"))); return; }
         if (item.Stage != ItemStage.Assembled) { output.Add(Reject(d.Message("assemble_first"))); return; }
         if (item.HasRibbon && item.Revision == state.FreshRibbonRevision) return; // just tied: the prompt already says so
-        if (item.HasRibbon) { output.Add(Reject(d.Message("already_ribboned"))); return; }
+        // A ribbon a helper tied in the wrong colour can be swapped; the player's own ribbons stay put.
+        if (item is { HasRibbon: true, TiedByHelper: false }) { output.Add(Reject(d.Message("already_ribboned"))); return; }
 
         // With ribbon colours, the elf first picks a spool (part keys, or a click on it); otherwise tying starts now.
         if (_t.RibbonColors.Length > 0)
@@ -222,6 +223,8 @@ public sealed class CraftingSystem(GameContent content)
         item.Revision = state.NextId();
         item.HasRibbon = true;
         item.RibbonColor = action.RibbonColor;
+        item.TiedByHelper = false;
+        state.UseRibbon(action.RibbonColor, _t);
         state.FreshRibbonRevision = item.Revision;
         output.Add(new SimEvent(SimEventType.RibbonComplete, ToyId: item.ToyId));
     }
@@ -246,6 +249,7 @@ public sealed class CraftingSystem(GameContent content)
     {
         state.Assembly = null;
         item.Stage = ItemStage.Botched;
+        state.Botched++;
         item.Revision = state.NextId();
         output.Add(new SimEvent(SimEventType.AssemblyBotched, text, ToyId: item.ToyId));
     }

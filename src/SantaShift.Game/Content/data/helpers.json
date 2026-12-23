@@ -1,0 +1,21 @@
+// The helper elves: names in hiring order for each job, and what they mutter in speech bubbles. "lines" are by occasion: a rule
+// change (by its type in events.json), "idle", "calmed" (you set one straight), "delivered".
+{
+  "names": {
+    "runner":  ["Pip", "Dash", "Skid"],
+    "ribbon":  ["Tinsel", "Bobbin", "Twill"],
+    "stocker": ["Cinder", "Barrow", "Clinker"]
+  },
+  "lines": {
+    "idle": ["Is it break yet?", "My feet have feet.", "I was told there'd be cocoa.", "Nice weather we can't go out in.", "Do we get dental?", "Hum hum hum..."],
+    "delivered": ["Whoosh!", "Next!", "Another happy customer.", "Down the chute!"],
+    "calmed": ["Oh! OH. Got it.", "Why didn't he say so?", "Right. New rules. Again.", "Thanks, boss. The nice boss.", "I knew that. I did."],
+    "rush": ["RUSH? RUSH?!", "Everybody run!", "I'm too short for this!", "Faster than WHAT?"],
+    "ribbonWindow": ["Ribbons? Now?", "Where's my scissors...", "Bows, bows, bows."],
+    "ribbonColour": ["What memo?", "It's always been this colour.", "I've got a system!", "Nobody told ME."],
+    "toyCraze": ["Those go... here? No. Here.", "I'll just keep stacking these.", "One of each, right?"],
+    "coalAudit": ["The auditors! Hide the soot!", "COAL! All hands!", "I only just washed!"],
+    "retooledBench": ["Who took the instructions?", "I had a picture for that...", "Read it? I never read it."],
+    "cocoaBreak": ["Ahhhh.", "Mmm. Marshmallows.", "This is why I stay.", "Slurp."]
+  }
+}

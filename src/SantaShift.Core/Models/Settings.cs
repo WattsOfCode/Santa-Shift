@@ -44,6 +44,12 @@ public sealed class Settings
     /// </summary>
     public bool TutorialHelpers { get; set; } = true;
 
+    /// <summary>
+    /// The break outside between rounds: the courtyard, sledding and the village. Off goes straight from the perk cards to
+    /// the next round.
+    /// </summary>
+    public bool WinterBreaks { get; set; } = true;
+
     /// <summary>Frame rate cap: one of <see cref="FrameRates"/>.</summary>
     public int FrameRate { get; set; } = DefaultFrameRate;
 

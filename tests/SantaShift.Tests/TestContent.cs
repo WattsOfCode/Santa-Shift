@@ -93,6 +93,7 @@ public static class SimExtensions
     {
         sim.PlacePlayer(sim.StationById(stationId).Interact);
         sim.DrainEvents();
+        sim.State.LastInteractTick = long.MinValue / 4; // a press of its own, not a bounce of the last one
         sim.Step(new PlayerCommand(0, 0, Interact: true));
         return sim.DrainEvents();
     }

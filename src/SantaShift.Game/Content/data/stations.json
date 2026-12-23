@@ -1,40 +1,45 @@
-// Workshop layout (GDD section 13), in logical pixels on the 960 x 540 canvas.
+// Workshop layout (GDD section 13), in logical pixels (40 = 1 metre; 480, 300 is the middle of the world).
+// room_layout.json (exported from room.blend) overrides these positions; they are kept the same here for a game without it.
 // body = solid box (centre x/y, width w, height h). interact = where the elf stands; keep it outside the body.
 {
   "stations": [
     { "id": "kits_train", "type": "dispenser", "toyId": "train", "label": "TRAIN KITS",
-      "body": { "x": 180, "y": 145, "w": 90, "h": 40 }, "interact": { "x": 180, "y": 180 }, "model": "station_bin.glb" },
+      "body": { "x": 40, "y": 44, "w": 90, "h": 40 }, "interact": { "x": 40, "y": 80 }, "model": "station_bin.glb" },
     { "id": "kits_bear", "type": "dispenser", "toyId": "bear", "label": "BEAR KITS",
-      "body": { "x": 500, "y": 145, "w": 90, "h": 40 }, "interact": { "x": 500, "y": 180 }, "model": "station_bin.glb" },
+      "body": { "x": 320, "y": 44, "w": 90, "h": 40 }, "interact": { "x": 320, "y": 80 }, "model": "station_bin.glb" },
     { "id": "kits_robot", "type": "dispenser", "toyId": "robot", "label": "ROBOT KITS",
-      "body": { "x": 660, "y": 145, "w": 90, "h": 40 }, "interact": { "x": 660, "y": 180 }, "model": "station_bin.glb" },
+      "body": { "x": 460, "y": 44, "w": 90, "h": 40 }, "interact": { "x": 460, "y": 80 }, "model": "station_bin.glb" },
     // Boats join the line in round 5 (toys.json fromRound); the bin gives no kits until then. Between the train and
-    // bear bins: the four bins are evenly spaced, 160 px (4 m) apart.
+    // bear bins: the four bins are evenly spaced, 3.5 m apart.
     { "id": "kits_boat", "type": "dispenser", "toyId": "boat", "label": "BOAT KITS",
-      "body": { "x": 340, "y": 145, "w": 90, "h": 40 }, "interact": { "x": 340, "y": 180 }, "model": "station_bin.glb" },
+      "body": { "x": 180, "y": 44, "w": 90, "h": 40 }, "interact": { "x": 180, "y": 80 }, "model": "station_bin.glb" },
 
     { "id": "bench", "type": "bench", "label": "ASSEMBLY BENCH",
-      "body": { "x": 300, "y": 255, "w": 120, "h": 40 }, "interact": { "x": 300, "y": 285 }, "model": "station_bench.glb" },
+      "body": { "x": 336, "y": 220, "w": 120, "h": 40 }, "interact": { "x": 336, "y": 250 }, "model": "station_bench.glb" },
+    // The out tray, beside the bench: put finished toys and coal down here and a runner elf ships them. Optional: without
+    // it there are no helpers.
+    { "id": "tray", "type": "tray", "label": "OUT TRAY",
+      "body": { "x": 456, "y": 220, "w": 68, "h": 36 }, "interact": { "x": 456, "y": 252 }, "model": "station_tray.glb" },
     { "id": "ribbon", "type": "ribbon", "label": "RIBBON STATION",
-      "body": { "x": 610, "y": 255, "w": 100, "h": 40 }, "interact": { "x": 610, "y": 285 }, "model": "station_ribbon.glb" },
+      "body": { "x": 660, "y": 72, "w": 100, "h": 40 }, "interact": { "x": 660, "y": 104 }, "model": "station_ribbon.glb" },
 
     { "id": "recycle", "type": "recycle", "label": "RECYCLE",
-      "body": { "x": 120, "y": 420, "w": 50, "h": 50 }, "interact": { "x": 165, "y": 420 }, "model": "station_recycle.glb" },
+      "body": { "x": 144, "y": 276, "w": 50, "h": 50 }, "interact": { "x": 190, "y": 276 }, "model": "station_recycle.glb" },
     { "id": "shipping", "type": "shipping", "label": "SHIPPING",
-      "body": { "x": 830, "y": 420, "w": 70, "h": 60 }, "interact": { "x": 780, "y": 420 }, "model": "station_shipping.glb" },
+      "body": { "x": 864, "y": 436, "w": 70, "h": 60 }, "interact": { "x": 814, "y": 436 }, "model": "station_shipping.glb" },
 
     // Coal scuttle on the fireplace hearth: coal for children on the naughty list. Optional: without it, nobody is naughty.
     { "id": "coal", "type": "coal", "label": "COAL",
-      "body": { "x": 66, "y": 300, "w": 24, "h": 24 }, "interact": { "x": 104, "y": 300 }, "model": "station_coal.glb" },
+      "body": { "x": -34, "y": 364, "w": 24, "h": 24 }, "interact": { "x": 4, "y": 364 }, "model": "station_coal.glb" },
 
-    // Supply sled against the right wall: crates of spare kits. With it in the room, kit bins are filled once per shift with
+    // Supply sled against the west wall, in the kit loft: crates of spare kits. With it in the room, kit bins are filled once per shift with
     // the kits its letters need, and an empty bin is restocked with a crate from here. Optional: without it, bins never run out.
-    { "id": "supply", "type": "supply", "label": "SUPPLY SLED", "yaw": -90,
-      "body": { "x": 904, "y": 280, "w": 48, "h": 80 }, "interact": { "x": 858, "y": 280 }, "model": "station_supply.glb" },
+    { "id": "supply", "type": "supply", "label": "SUPPLY SLED", "yaw": 90,
+      "body": { "x": -44, "y": 164, "w": 48, "h": 80 }, "interact": { "x": 2, "y": 164 }, "model": "station_supply.glb" },
 
-    // Punch clock on the left wall, beside the workshop door: punch your card (use twice) to end the shift early.
+    // Punch clock on the east wall, beside the courtyard doors: punch your card (use twice) to end the shift early.
     // Optional: without it, every shift runs its full time.
-    { "id": "clock", "type": "clock", "label": "PUNCH CLOCK", "yaw": 90,
-      "body": { "x": 29, "y": 164, "w": 18, "h": 40 }, "interact": { "x": 62, "y": 164 }, "model": "station_clock.glb" }
+    { "id": "clock", "type": "clock", "label": "PUNCH CLOCK", "yaw": -90,
+      "body": { "x": 1030, "y": 376, "w": 18, "h": 40 }, "interact": { "x": 998, "y": 376 }, "model": "station_clock.glb" }
   ]
 }

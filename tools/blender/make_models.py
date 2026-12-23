@@ -299,6 +299,39 @@ ELF_ACTIONS = {
         20: {"upper_arm.L": (35, 0, 0), "upper_arm.R": (35, 0, 0), "forearm.L": (5, 0, 0), "forearm.R": (5, 0, 0),
              "hand.L": (-20, 0, 0), "hand.R": (-20, 0, 0)},
     },
+    # Winter update. Sitting (on a stool or a sled): thighs level, one hand nursing a mug, a slow sway. Loops every 2 s.
+    "Sit": {
+        0: {"leg.L": (80, 0, 6), "leg.R": (80, 0, -6), "foot.L": (-50, 0, 0), "foot.R": (-50, 0, 0), "chest": (-4, 0, 0),
+            "upper_arm.R": (45, 0, 0), "forearm.R": (45, 0, 0), "upper_arm.L": (30, 0, 0), "forearm.L": (25, 0, 0)},
+        30: {"leg.L": (80, 0, 6), "leg.R": (80, 0, -6), "foot.L": (-42, 0, 0), "foot.R": (-55, 0, 0), "chest": (2, 0, 4),
+             "head": (-4, 0, -6), "hat": (-8, 0, 5), "upper_arm.R": (50, 0, 0), "forearm.R": (52, 0, 0),
+             "upper_arm.L": (32, 0, 0), "forearm.L": (28, 0, 0)},
+        60: {"leg.L": (80, 0, 6), "leg.R": (80, 0, -6), "foot.L": (-50, 0, 0), "foot.R": (-50, 0, 0), "chest": (-4, 0, 0),
+             "upper_arm.R": (45, 0, 0), "forearm.R": (45, 0, 0), "upper_arm.L": (30, 0, 0), "forearm.L": (25, 0, 0)},
+    },
+    # Both arms up and waving, bouncing: cheering, or running about in a panic (over Walk). Loops every 0.5 s.
+    "Cheer": {
+        0: {"upper_arm.L": (150, -20, 0), "upper_arm.R": (165, 20, 0), "forearm.L": (20, 0, 0), "forearm.R": (10, 0, 0),
+            "chest": (-6, 0, 5), "head": (-10, 0, 0), "hat": (-14, 0, 0)},
+        8: {"upper_arm.L": (168, -12, 0), "upper_arm.R": (148, 12, 0), "forearm.L": (6, 0, 0), "forearm.R": (24, 0, 0),
+            "chest": (-6, 0, -5), "head": (-6, 0, 0), "hat": (10, 0, 0), "root.z": 0.05},
+        15: {"upper_arm.L": (150, -20, 0), "upper_arm.R": (165, 20, 0), "forearm.L": (20, 0, 0), "forearm.R": (10, 0, 0),
+             "chest": (-6, 0, 5), "head": (-10, 0, 0), "hat": (-14, 0, 0)},
+    },
+    # Throwing a snowball overarm, 0.5 s. Frame 0 is the aim: arm cocked back.
+    "Throw": {
+        0: {"upper_arm.R": (150, 25, 0), "forearm.R": (60, 0, 0), "upper_arm.L": (60, 0, 0), "chest": (-8, 0, -12)},
+        5: {"upper_arm.R": (95, 5, 0), "forearm.R": (5, 0, 0), "upper_arm.L": (20, 0, 0), "chest": (14, 0, 14), "hat": (-20, 0, 0)},
+        9: {"upper_arm.R": (45, 0, 0), "forearm.R": (10, 0, 0), "upper_arm.L": (0, 0, 0), "chest": (20, 0, 16), "hat": (-10, 0, 0)},
+        15: {"upper_arm.R": (150, 25, 0), "forearm.R": (60, 0, 0), "upper_arm.L": (60, 0, 0), "chest": (-8, 0, -12)},
+    },
+    # A long pull at a mug held in the right hand, 1.4 s.
+    "Drink": {
+        0: {"upper_arm.R": (45, 0, 0), "forearm.R": (45, 0, 0)},
+        10: {"upper_arm.R": (75, 0, 0), "forearm.R": (85, 0, 0), "head": (-12, 0, 0), "chest": (-6, 0, 0), "hat": (12, 0, 0)},
+        32: {"upper_arm.R": (85, 0, 0), "forearm.R": (88, 0, 0), "head": (-22, 0, 0), "chest": (-10, 0, 0), "hat": (20, 0, 0)},
+        42: {"upper_arm.R": (45, 0, 0), "forearm.R": (45, 0, 0)},
+    },
 }
 
 

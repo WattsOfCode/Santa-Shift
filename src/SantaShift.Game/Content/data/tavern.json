@@ -1,0 +1,228 @@
+// The Tipsy Reindeer: the room (metres, its own origin: z south, the door at z 4), who sits where, the drinks, and everything
+// anybody says. Chat lists are by trade; each line is heard once before any repeats. "gossip" lines need something to have
+// happened on the shift just worked: a rule change (its type in events.json), or rushShift, botched, manyBotched, missed, coal,
+// helpers, calmed, bigMargin, scraped, punchedOut, perfect.
+{
+  "name": "The Tipsy Reindeer",
+  "bounds": { "minX": -5.35, "minZ": -3.3, "maxX": 5.35, "maxZ": 3.85 },
+  "start": { "x": 0, "z": 3.1 },
+
+  // Seconds between speech bubbles (at least, at most), and the same just after the bell rings or you walk in from a shift.
+  "chatSeconds": [6, 12], "busyChatSeconds": [1.2, 3], "bubbleSeconds": 5,
+
+  "spots": [
+    {"id": "door", "x": 0, "z": 3.55, "reach": 0.95, "label": "OUTSIDE", "prompt": "[use]  Go outside", "labelHeight": 2.3},
+    {"id": "bar", "x": 1.2, "z": -1.45, "reach": 0.95, "label": "THE BAR", "prompt": "[use]  Order a drink", "labelHeight": 1.7},
+    {"id": "counter_bell", "x": -0.1, "z": -1.5, "reach": 0.85, "label": "BELL", "prompt": "[use]  Ring if Santa changed the ribbon rule again", "labelHeight": 1.35},
+    {"id": "notices", "x": 4.7, "z": 0.6, "reach": 1.3, "label": "NOTICES", "prompt": "[use]  Read the notice board", "labelHeight": 2.6}
+  ],
+  "props": [
+    {"model": "tavern_table", "x": -3.3, "z": 0.1},
+    {"model": "tavern_table", "x": -2.9, "z": 2.7},
+    {"model": "tavern_table", "x": 2.8, "z": 1.2},
+    {"model": "tavern_table", "x": 4.3, "z": 3.0},
+    {"model": "tavern_stool", "x": -4.07, "z": -0.28},
+    {"model": "tavern_stool", "x": -2.55, "z": 0.51},
+    {"model": "tavern_stool", "x": -3.64, "z": 3.14},
+    {"model": "tavern_stool", "x": -2.23, "z": 2.16},
+    {"model": "tavern_stool", "x": 2.17, "z": 1.78},
+    {"model": "tavern_stool", "x": 3.6, "z": 0.88},
+    {"model": "tavern_stool", "x": 3.45, "z": 2.86},
+    {"model": "tavern_stool", "x": 4.54, "z": 2.18},
+    {"model": "tavern_stool", "x": 2.3, "z": -1.45},
+    {"model": "tavern_stool", "x": 3.4, "z": -1.45},
+    {"model": "tavern_stool", "x": 4.5, "z": -1.45}
+  ],
+  "colliders": [
+    {"name": "bar", "x": 2.3, "z": -2.3, "w": 6.0, "d": 0.9},
+    {"name": "hearth", "x": -3.4, "z": -3.4, "w": 2.5, "d": 1.5},
+    {"name": "table 0", "x": -3.3, "z": 0.1, "w": 1.0, "d": 1.0},
+    {"name": "table 1", "x": -2.9, "z": 2.7, "w": 1.0, "d": 1.0},
+    {"name": "table 2", "x": 2.8, "z": 1.2, "w": 1.0, "d": 1.0},
+    {"name": "table 3", "x": 4.3, "z": 3.0, "w": 1.0, "d": 1.0},
+    {"name": "stool 0", "x": -4.07, "z": -0.28, "w": 0.3, "d": 0.3},
+    {"name": "stool 1", "x": -2.55, "z": 0.51, "w": 0.3, "d": 0.3},
+    {"name": "stool 2", "x": -3.64, "z": 3.14, "w": 0.3, "d": 0.3},
+    {"name": "stool 3", "x": -2.23, "z": 2.16, "w": 0.3, "d": 0.3},
+    {"name": "stool 4", "x": 2.17, "z": 1.78, "w": 0.3, "d": 0.3},
+    {"name": "stool 5", "x": 3.6, "z": 0.88, "w": 0.3, "d": 0.3},
+    {"name": "stool 6", "x": 3.45, "z": 2.86, "w": 0.3, "d": 0.3},
+    {"name": "stool 7", "x": 4.54, "z": 2.18, "w": 0.3, "d": 0.3},
+    {"name": "stool 8", "x": 2.3, "z": -1.45, "w": 0.3, "d": 0.3},
+    {"name": "stool 9", "x": 3.4, "z": -1.45, "w": 0.3, "d": 0.3},
+    {"name": "stool 10", "x": 4.5, "z": -1.45, "w": 0.3, "d": 0.3}
+  ],
+  "lights": [
+    {"name": "hearth", "x": -3.4, "y": 0.7, "z": -2.3, "color": [1, 0.55, 0.25], "intensity": 3.0, "radius": 7.5, "flicker": 0.35},
+    {"name": "bar", "x": 2.2, "y": 2.4, "z": -2.4, "color": [1.0, 0.74, 0.42], "intensity": 1.5, "radius": 6, "flicker": 0.03},
+    {"name": "middle", "x": 0, "y": 2.5, "z": 1.0, "color": [1.0, 0.74, 0.42], "intensity": 1.3, "radius": 7, "flicker": 0.03},
+    {"name": "candle 0", "x": -3.3, "y": 1.0, "z": 0.1, "color": [1.0, 0.62, 0.28], "intensity": 0.7, "radius": 3, "flicker": 0.25},
+    {"name": "candle 1", "x": -2.9, "y": 1.0, "z": 2.7, "color": [1.0, 0.62, 0.28], "intensity": 0.7, "radius": 3, "flicker": 0.25},
+    {"name": "candle 2", "x": 2.8, "y": 1.0, "z": 1.2, "color": [1.0, 0.62, 0.28], "intensity": 0.7, "radius": 3, "flicker": 0.25},
+    {"name": "candle 3", "x": 4.3, "y": 1.0, "z": 3.0, "color": [1.0, 0.62, 0.28], "intensity": 0.7, "radius": 3, "flicker": 0.25},
+    {"name": "window west", "x": -3.2, "y": 1.8, "z": 3.4, "color": [0.5, 0.62, 0.98], "intensity": 0.5, "radius": 3.5, "flicker": 0.0},
+    {"name": "window east", "x": 3.2, "y": 1.8, "z": 3.4, "color": [0.5, 0.62, 0.98], "intensity": 0.5, "radius": 3.5, "flicker": 0.0}
+  ],
+
+  // cameo: one of your own helpers sits here once you have any. standing: behind the bar.
+  "seats": [
+    {"x": -4.07, "z": -0.28, "yaw": 63.7, "topic": "cookies", "hat": "#F4F0DC"},
+    {"x": -2.55, "z": 0.51, "yaw": -118.6, "topic": "cookies", "hat": "#E89AB0"},
+    {"x": -3.64, "z": 3.14, "yaw": 121.0, "topic": "coal", "hat": "#3B3F6B"},
+    {"x": -2.23, "z": 2.16, "yaw": -50.9, "topic": "coal", "hat": "#5A5A60", "cameo": true},
+    {"x": 2.17, "z": 1.78, "yaw": 132.5, "topic": "wrapping", "hat": "#C8323A"},
+    {"x": 3.6, "z": 0.88, "yaw": -68.0, "topic": "wrapping", "hat": "#2F8A52", "cameo": true},
+    {"x": 3.45, "z": 2.86, "yaw": 80.9, "topic": "assembly", "hat": "#E8BB57"},
+    {"x": 4.54, "z": 2.18, "yaw": -16.5, "topic": "assembly", "hat": "#8EC9CF"},
+    {"x": 2.3, "z": -1.45, "yaw": 180, "topic": "banter", "hat": "#8C6043"},
+    {"x": 3.4, "z": -1.45, "yaw": 180, "topic": "banter", "hat": "#3F7FB5", "cameo": true},
+    {"x": 4.5, "z": -1.45, "yaw": 180, "topic": "assembly", "hat": "#BA2D33"},
+    {"x": 1.6, "z": -2.95, "yaw": 0, "topic": "barkeep", "hat": "#225E4C", "standing": true}
+  ],
+
+  // effect: wobble (weave about, giggles), foam (a moustache), warm (rosy cheeks and steam), sparkle. All harmless, all brief.
+  "drinks": [
+    {"id": "eggnog", "name": "Spiked-Enough Eggnog", "description": "Thick, sweet and dusted with nutmeg. The floor gets ideas.", "effect": "wobble", "seconds": 16, "color": "#F7E6B2", "lines": ["Hee hee hee!", "Who's moving the floor?", "I love you, stool.", "Hic!", "I can feel my ears!"]},
+    {"id": "ale", "name": "Jingle Ale", "description": "An oversized mug with an oversized head. Wear it proudly.", "effect": "foam", "seconds": 30, "color": "#DB8C29", "lines": ["BUUURP! Ho-Ho-Whoa!", "How do I look? Distinguished?", "Ho. Ho. Hup!", "Is there something on my face?"]},
+    {"id": "stout", "name": "Gingerbread Stout", "description": "Dark, warm and a little bit biscuit. Cheeks like stoves.", "effect": "warm", "seconds": 30, "color": "#3D1F12", "lines": ["Ahhh. Toasty.", "I could melt a snowman.", "That's the stuff.", "Warm right down to the bells."]},
+    {"id": "cider", "name": "Peppermint \"Shift-Cope\" Cider", "description": "Nothing stronger than mint. Everything sparkles anyway.", "effect": "sparkle", "seconds": 16, "color": "#CC5238", "lines": ["Ooh! Tingly!", "I can hear colours!", "ZING!", "Let's do paperwork! No. Let's run!"]}
+  ],
+
+  "chat": {
+    "cookies": [
+      "Twelve dozen gingerbread men and one bit me.",
+      "If I smell cinnamon one more time, I'm moving to the South Pole.",
+      "Who put frosting on the coal conveyor?",
+      "I iced a reindeer. By accident. Mostly.",
+      "The recipe says 'a pinch'. Whose pinch? Santa's got hands like shovels.",
+      "We're out of sprinkles. This is not a drill.",
+      "I've been a baker 300 years and I still can't do shoelaces out of liquorice.",
+      "Quality control ate the whole tray. I'm quality control."
+    ],
+    "wrapping": [
+      "Santa said 'all red ribbons' AFTER I tied 40 green ones.",
+      "I accidentally taped my own ears to a wooden train.",
+      "One more circular present and I'm calling HR (Head Reindeer).",
+      "The end of the tape. It's never where you left it.",
+      "I wrapped a trampoline today. We don't talk about it.",
+      "A bow is just a knot with ambition.",
+      "I dream in wrapping paper.",
+      "He asked for 'festive but serious'. It's a DUCK."
+    ],
+    "assembly": [
+      "Engineering moved part #2 again while I wasn't looking.",
+      "My thumb is 90% bandage and 10% holiday spirit.",
+      "The bear goes body, arms, head. Ask me how I know.",
+      "There's always one screw left over. Always.",
+      "I built a robot that asked for a raise. It got one.",
+      "Measure twice, hammer once, blame the train.",
+      "Rocket packs. On toys. Who signed that off?",
+      "They want BIG wheels now. The big wheels don't fit on the shelf."
+    ],
+    "coal": [
+      "Timmy asked for a pony. He got twelve pounds of soot.",
+      "At least coal doesn't need a bow.",
+      "My good shirt is the black one. They're all the black one.",
+      "Naughty list's up 4%. Business is good.",
+      "I sneezed at work and lost my whole face.",
+      "A lump of coal is just a diamond that isn't trying.",
+      "One kid wrote back to say thank you. Best barbecue ever, he says.",
+      "I washed on Tuesday."
+    ],
+    "banter": [
+      "Pour me another Jingle Ale, I've got a 5-minute shift in two minutes.",
+      "Tell Santa the rush order can wait till I finish this eggnog.",
+      "Is it still Christmas if you're in it every day?",
+      "I asked for a day off. He laughed. Ho, ho, and also ho.",
+      "Retirement's in 600 years. Not that I'm counting.",
+      "They named a perk after my boots. I got no boots out of it.",
+      "The sled run's fast tonight. Mind the drift on the last bend.",
+      "Somebody's carved 'PIP WOZ ERE' on the reindeer.",
+      "He sees you when you're sleeping. He should see somebody about that.",
+      "My New Year's resolution is July."
+    ],
+    "barkeep": [
+      "Same again?",
+      "Last orders is never.",
+      "That's not foam, that's fresh snow. Roof leaks.",
+      "Tips go in the jar. The jar goes to the reindeer.",
+      "House rule: ring the bell, buy the gossip."
+    ],
+    "carols": [
+      "Deck the halls with overtime...",
+      "Fa la la la LAAA!",
+      "...and a part-time in a pear tree!",
+      "We wish you a merry shift-end!",
+      "Silent night... we wish.",
+      "Jingle all the way! ...ALL the way? Fine."
+    ]
+  },
+  "gossip": [
+    {"needs": "ribbonColour", "line": "He changed the ribbon colour. Mid-shift. I've got forty of the wrong one in my HAT."},
+    {"needs": "ribbonColour", "line": "Which colour is it now? Don't tell me. I'll cry."},
+    {"needs": "ribbonWindow", "line": "Bows on everything for thirty seconds. Why thirty? Nobody knows."},
+    {"needs": "rush", "line": "'Faster is festive.' I want that on my tombstone."},
+    {"needs": "rush", "line": "I ran so hard in that rush my bells fell off."},
+    {"needs": "rushShift", "line": "The WHOLE shift was a rush. That's not a rush, that's a lifestyle."},
+    {"needs": "rushShift", "line": "I've had breaks shorter than... no, wait, I haven't had breaks."},
+    {"needs": "toyCraze", "line": "Everyone wants the same toy at once. It's like they talk to each other."},
+    {"needs": "coalAudit", "line": "An audit! I hid in the scuttle. Good hiding, bad breathing."},
+    {"needs": "retooledBench", "line": "They took the instructions away. I built a chair. We don't make chairs."},
+    {"needs": "cocoaBreak", "line": "Twelve seconds of cocoa. I burned my tongue for eleven."},
+    {"needs": "botched", "line": "Did you see that bear? The one with... the arm... there?"},
+    {"needs": "manyBotched", "line": "The scrap barrel asked for its own union."},
+    {"needs": "missed", "line": "A letter ran out on us. Poor kid's getting socks."},
+    {"needs": "coal", "line": "So much coal today. What are they DOING out there?"},
+    {"needs": "helpers", "line": "The interns shipped half of it! I taught them everything they know. Oh no."},
+    {"needs": "calmed", "line": "Somebody finally read the interns the memo. Bless you."},
+    {"needs": "bigMargin", "line": "Over quota by a mile. Now he'll want it every day. Well done. Thanks."},
+    {"needs": "scraped", "line": "Bang on quota. Not one toy more. That's an artist, that is."},
+    {"needs": "punchedOut", "line": "Clocked off early AND made quota? Teach me."},
+    {"needs": "perfect", "line": "Not one botched, not one late. I'm not crying, it's the onions. We don't have onions."}
+  ],
+  "bellLines": [
+    "AGAIN?!",
+    "What colour NOW?",
+    "Boooo!",
+    "Put it on the tab! Santa's tab!",
+    "I just finished the green ones!",
+    "Drink!",
+    "Every. Single. Time.",
+    "To ribbons! May they rot!"
+  ],
+  // The notice board. {0}: shifts since Santa last changed the ribbon rule.
+  "notices": [
+    "{0} DAYS WITHOUT A RIBBON POLICY CHANGE",
+    "SAFETY FIRST. Then speed. Then speed again. - S.C.",
+    "LOST: one thumb. Sentimental value. See Bobbin.",
+    "REMINDER: the reindeer are colleagues, not furniture.",
+    "WANTED: elf with own ladder. Must be tall. (Ha.)",
+    "HAMMER AWARENESS WEEK. Be aware of hammers.",
+    "KARAOKE FRIDAY. No 'Rudolph'. He's still upset.",
+    "SUGGESTION BOX has been moved to the fireplace.",
+    "EMPLOYEE OF THE MONTH: Santa (412th month running)",
+    "FREE to good home: 40 green ribbons, tied"
+  ],
+  "postLetters": [
+    "Dear Santa, I have been good. Ask anyone except my sister. - Max",
+    "Dear Santa, how do you get in? We have a flat. Please advise. - Priya, 6",
+    "Dear Santa, last year I asked for a dog. The hat was nice too. - Ben",
+    "Dear Santa, please could the elves have a day off. They look tired on the cards. - Rosie, 7",
+    "Dear Santa, I want nothing. This is a test. - Oscar",
+    "Dear Santa, one (1) dragon. I have read the rules and can't find anything against it. - Lily",
+    "Dear Santa, my brother is writing to you as well. Don't believe a word of it. - Tom",
+    "Dear Santa, is Rudolph all right? I worry. - Hana, 5",
+    "Dear Santa, thank you for the coal. I drew a face on it. His name is Keith. - Jack",
+    "Dear Elves, I know it's really you. Thank you. - Grace, 8",
+    "Dear Santa, please bring snow. We only have the wet kind. - Samir",
+    "Dear Santa, enclosed is a biscuit. Sorry it's half. - Molly"
+  ],
+  "reindeerLines": [
+    "It looks at you with great respect.",
+    "It ate your sleeve as well.",
+    "Snrrrk... it's asleep again already.",
+    "It would like to file a complaint about the carrot.",
+    "Its nose glowed. Just a bit. Don't tell anyone.",
+    "It burped. Festively."
+  ]
+}

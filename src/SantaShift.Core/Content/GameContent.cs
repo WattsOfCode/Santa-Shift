@@ -12,6 +12,26 @@ public sealed class GameContent
     public required IReadOnlyList<SantaEvent> Events { get; init; }
     public required DialogueBook Dialogue { get; init; }
 
+    /// <summary>The memos Santa may draw instead of a usual rule change from the second round (events.json > memos).</summary>
+    public IReadOnlyList<SantaEvent> Memos { get; init; } = [];
+
+    /// <summary>The spots helpers walk between (waypoints.json).</summary>
+    public IReadOnlyList<Waypoint> Waypoints { get; init; } = [];
+
+    private Rules.WaypointGraph? _graph;
+
+    /// <summary>The helpers' map, worked out once.</summary>
+    public Rules.WaypointGraph WaypointGraph => _graph ??= new Rules.WaypointGraph(this);
+
+    /// <summary>The names helpers go by, in the order they are hired (helpers.json).</summary>
+    public HelperBook Helpers { get; init; } = new();
+
+    /// <summary>True when there is an out tray, so helpers have work to do.</summary>
+    public bool HasTray => Stations.Any(s => s.Type == StationType.Tray);
+
+    /// <summary>Everything about breaks: the yard, the sled run, the tavern, the shop and the advent calendar.</summary>
+    public WinterContent Winter { get; init; } = new();
+
     /// <summary>The walkable area: from room_layout.json if present, otherwise tuning.json.</summary>
     public required FloorBounds Floor { get; init; }
 

@@ -17,6 +17,12 @@ public enum PerkEffect
     Deadlines,
     /// <summary>More points per delivery: +Amount as a fraction.</summary>
     ScoreBonus,
+    /// <summary>A new helper joins the crew: the first job nobody has yet, then a second runner and so on.</summary>
+    HireHelper,
+    /// <summary>Helpers walk faster: +Amount as a fraction.</summary>
+    HelperSpeed,
+    /// <summary>A second helper for the job the crew does most (another runner, then ribbon elf, then stocker).</summary>
+    DoubleShift,
 }
 
 /// <summary>An upgrade Santa offers between rounds (perks.json). Picked ones last for the rest of the run.</summary>
@@ -27,6 +33,9 @@ public sealed class Perk
     public string Description { get; init; } = "";
     public PerkEffect Effect { get; init; }
     public double Amount { get; init; }
+
+    /// <summary>Only worth offering once the crew has somebody in it.</summary>
+    public bool NeedsHelper => Effect is PerkEffect.HelperSpeed or PerkEffect.DoubleShift;
 
     /// <summary>How many times it can be picked in one run.</summary>
     public int MaxStacks { get; init; } = 3;
@@ -44,6 +53,10 @@ public sealed record RunModifiers
     public int ExtraSupplyKits { get; init; }
     public double DeadlineMultiplier { get; init; } = 1;
     public double ScoreMultiplier { get; init; } = 1;
+    public double HelperSpeedMultiplier { get; init; } = 1;
+
+    /// <summary>Tipsy shift (a dare from the tavern): the elf weaves as it walks. 0 = sober, 1 = the full wobble.</summary>
+    public double Wobble { get; init; }
 
     public static RunModifiers From(IEnumerable<Perk> perks)
     {
@@ -59,6 +72,7 @@ public sealed record RunModifiers
                 PerkEffect.SupplyKits => m with { ExtraSupplyKits = m.ExtraSupplyKits + (int)Math.Round(p.Amount) },
                 PerkEffect.Deadlines => m with { DeadlineMultiplier = m.DeadlineMultiplier + p.Amount },
                 PerkEffect.ScoreBonus => m with { ScoreMultiplier = m.ScoreMultiplier + p.Amount },
+                PerkEffect.HelperSpeed => m with { HelperSpeedMultiplier = m.HelperSpeedMultiplier + p.Amount },
                 _ => m,
             };
         }

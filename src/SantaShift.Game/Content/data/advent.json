@@ -1,0 +1,30 @@
+// The advent calendar in the courtyard: 24 doors. Reach a goal, open its door at the calendar, get its gift tokens. Progress is
+// kept between runs. count: what is counted (toys, coal, rounds, runs, best_round, sled_medal 1-3, village, or any tally the yard keeps).
+{
+  "doors": [
+    {"day": 1, "goal": "Ring the punch-in bell", "count": "bell", "target": 1, "tokens": 2, "inside": "A chocolate star. It's a bit melted. So are you."},
+    {"day": 2, "goal": "Have a hot cocoa", "count": "cocoa", "target": 1, "tokens": 2, "inside": "A tiny marshmallow with a tiny hat."},
+    {"day": 3, "goal": "Finish a sled run", "count": "sled_runs", "target": 1, "tokens": 3, "inside": "A pair of goggles. For a mouse."},
+    {"day": 4, "goal": "Deliver 25 toys", "count": "toys", "target": 25, "tokens": 3, "inside": "A wooden train, one inch long. It still runs late."},
+    {"day": 5, "goal": "Hit 5 snowball targets", "count": "snow_hits", "target": 5, "tokens": 3, "inside": "A very small towel."},
+    {"day": 6, "goal": "Build a snowman", "count": "snowmen", "target": 1, "tokens": 3, "inside": "A spare carrot. You'll know when."},
+    {"day": 7, "goal": "Visit the Tipsy Reindeer", "count": "tavern", "target": 1, "tokens": 2, "inside": "A coaster. It says 'NOT A BISCUIT'."},
+    {"day": 8, "goal": "Set a muddled helper straight 3 times", "count": "calmed", "target": 3, "tokens": 4, "inside": "A medal: World's Second-Best Boss."},
+    {"day": 9, "goal": "Deliver 15 coal", "count": "coal", "target": 15, "tokens": 3, "inside": "A lump of coal with a bow. Classy."},
+    {"day": 10, "goal": "Give 3 carrots to the reindeer", "count": "deer_fed", "target": 3, "tokens": 2, "inside": "A thank-you card signed with a hoof."},
+    {"day": 11, "goal": "Pick up 10 tokens on one sled run", "count": "sled_tokens_best", "target": 10, "tokens": 4, "inside": "A map of the hill. Every line says 'down'."},
+    {"day": 12, "goal": "Have your crew ship 15 orders", "count": "helper_deliveries", "target": 15, "tokens": 4, "inside": "A team photo. Everyone blinked."},
+    {"day": 13, "goal": "Clear 10 rounds in all", "count": "rounds", "target": 10, "tokens": 4, "inside": "A calendar. Inside the calendar. How deep does it go?"},
+    {"day": 14, "goal": "Try all four drinks", "count": "drinks_tried", "target": 4, "tokens": 3, "inside": "A sensible glass of water."},
+    {"day": 15, "goal": "Do 3 spins off the sled ramps", "count": "tricks", "target": 3, "tokens": 4, "inside": "A sticker: 'I went round.'"},
+    {"day": 16, "goal": "Score 250 at the snowball range", "count": "snowball_best", "target": 250, "tokens": 5, "inside": "A snowball. Keep it somewhere cold."},
+    {"day": 17, "goal": "Read 5 letters from the pile", "count": "letters_read", "target": 5, "tokens": 2, "inside": "A stamp with your face on it. Well. Your ears."},
+    {"day": 18, "goal": "Ring the tavern bell 3 times", "count": "tavern_bell", "target": 3, "tokens": 2, "inside": "Earplugs. From everyone."},
+    {"day": 19, "goal": "Finish a shift with nothing late or botched", "count": "perfect_shifts", "target": 1, "tokens": 6, "inside": "A gold star. An actual one. Where did he get it?"},
+    {"day": 20, "goal": "Sled through every gate in one run", "count": "sled_clean", "target": 1, "tokens": 6, "inside": "Two tiny flags, crossed. Very dignified."},
+    {"day": 21, "goal": "Clear a rush shift", "count": "rush_shifts", "target": 1, "tokens": 6, "inside": "A nap voucher. Expired."},
+    {"day": 22, "goal": "Put up 4 village lights", "count": "village", "target": 4, "tokens": 5, "inside": "A box of spare bulbs. One of them's the broken one."},
+    {"day": 23, "goal": "Win a gold medal on the sled run", "count": "sled_medal", "target": 3, "tokens": 8, "inside": "A photograph of you, very blurred, very happy."},
+    {"day": 24, "goal": "Reach round 6", "count": "best_round", "target": 6, "tokens": 12, "inside": "A note in big loopy writing: 'Couldn't do it without you. Don't tell the others. - S.'"}
+  ]
+}

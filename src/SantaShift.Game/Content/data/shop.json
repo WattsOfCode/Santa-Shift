@@ -1,0 +1,25 @@
+// Elf Outfitters: what gift tokens buy. Looks only, nothing here changes a shift. Slots: hat, scarf, sled (color) and village:
+// things that brighten the yard for good (yard.json props with a matching "needs"; fireworks are drawn by the game).
+// afterVillage: how many other village items must be up first.
+{
+  "items": [
+    {"id": "tree_lights", "name": "Tree Lights", "description": "A hundred bulbs and two dozen baubles for the big tree.", "slot": "village", "price": 8},
+    {"id": "string_lights", "name": "Lights Over the Lane", "description": "Strings of colour from roof to roof.", "slot": "village", "price": 10},
+    {"id": "snow_lanterns", "name": "Snow Lanterns", "description": "Little glowing pyramids all along the path.", "slot": "village", "price": 12, "afterVillage": 1},
+    {"id": "candy_arch", "name": "Candy-Cane Arch", "description": "A grand way into the village.", "slot": "village", "price": 14, "afterVillage": 2},
+    {"id": "carollers", "name": "The Carollers", "description": "Three elves, one songbook, endless enthusiasm.", "slot": "village", "price": 16, "afterVillage": 3},
+    {"id": "ice_deer", "name": "Ice Reindeer", "description": "Two sculptures, carved with a spoon.", "slot": "village", "price": 18, "afterVillage": 4},
+    {"id": "tree_star", "name": "The Great Star", "description": "For the very top of the tree.", "slot": "village", "price": 22, "afterVillage": 5},
+    {"id": "fireworks", "name": "Fireworks", "description": "Over the hill, every single night.", "slot": "village", "price": 26, "afterVillage": 6},
+    {"id": "hat_candy", "name": "Peppermint Hat", "description": "Pink as a sweet.", "slot": "hat", "price": 6, "color": "#E86A8A"},
+    {"id": "hat_snow", "name": "Snowdrift Hat", "description": "White. For now.", "slot": "hat", "price": 8, "color": "#F4F0EC"},
+    {"id": "hat_plum", "name": "Sugarplum Hat", "description": "A dancing sort of purple.", "slot": "hat", "price": 10, "color": "#7A3F8C"},
+    {"id": "hat_coal", "name": "Sooty Hat", "description": "Hides everything.", "slot": "hat", "price": 10, "color": "#2A2A30"},
+    {"id": "scarf_red", "name": "Berry Scarf", "description": "Knitted by somebody's gran.", "slot": "scarf", "price": 5, "color": "#C8323A"},
+    {"id": "scarf_green", "name": "Holly Scarf", "description": "Only slightly prickly.", "slot": "scarf", "price": 5, "color": "#2F8A52"},
+    {"id": "scarf_gold", "name": "Golden Scarf", "description": "Warm and insufferable.", "slot": "scarf", "price": 12, "color": "#E8BB57"},
+    {"id": "sled_red", "name": "The Red Comet", "description": "Red ones go faster. (They don't.)", "slot": "sled", "price": 8, "color": "#C8323A"},
+    {"id": "sled_blue", "name": "Blue Norther", "description": "Cool under pressure.", "slot": "sled", "price": 8, "color": "#3F7FB5"},
+    {"id": "sled_gold", "name": "The Gilded Runner", "description": "Somebody has to look this good.", "slot": "sled", "price": 20, "color": "#E8BB57"}
+  ]
+}

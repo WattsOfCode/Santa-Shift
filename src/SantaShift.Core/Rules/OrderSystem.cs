@@ -138,7 +138,9 @@ public sealed class OrderSystem(GameContent content)
             ? state.OrderPlan[state.OrdersCreated]
             : PlanOrder(state, state.OrdersCreated + 1, ToysFor(state.Round)[state.OrdersCreated % ToysFor(state.Round).Length]);
         var (toyId, letter, naughty, variant) = (plan.ToyId, plan.Letter, plan.Naughty, plan.Variant);
-        bool ribbon = state.Events.RibbonActive(state.Tick);
+        ApplyMemos(state, ref toyId, ref letter, ref naughty, ref variant);
+        bool decreed = state.Events.MemoActive(SantaEventType.RibbonColour, state.Tick);
+        bool ribbon = decreed || state.Events.RibbonActive(state.Tick);
         bool rush = state.RushShift || state.Events.RushActive(state.Tick) || state.Events.PendingRush;
         state.Events.PendingRush = false;
 
@@ -164,7 +166,7 @@ public sealed class OrderSystem(GameContent content)
             Variant = naughty ? null : variant,
             RequiresRibbon = ribbon,
             // Colours take turns, shifted each round so the pattern isn't the same every shift.
-            RibbonColor = ribbon && _t.RibbonColors.Length > 0
+            RibbonColor = ribbon && decreed ? state.Events.DecreedColour : ribbon && _t.RibbonColors.Length > 0
                 ? _t.RibbonColors[(state.OrdersCreated + state.Round) % _t.RibbonColors.Length].Id : null,
             IsRush = rush,
             Naughty = naughty,
@@ -177,6 +179,29 @@ public sealed class OrderSystem(GameContent content)
         state.LiveOrders.Add(order);
         if (guided) state.TutorialOrderIds.Add(order.Id);
         return order; // no kits arrive with it: the bins were stocked for the whole shift in PlanShift
+    }
+
+    /// <summary>
+    /// A toy craze or a coal audit changes what the next letter asks for. Kits follow: the bin of the toy it no longer
+    /// wants gives one up and the craze toy's bin gains one, so Santa's sack still adds up.
+    /// </summary>
+    private void ApplyMemos(RunState state, ref string toyId, ref ChildLetter? letter, ref bool naughty, ref string? variant)
+    {
+        if (state.Events.CoalOrdersLeft > 0 && content.HasCoal)
+        {
+            state.Events.CoalOrdersLeft--;
+            (naughty, variant) = (true, null);
+            return;
+        }
+        if (naughty || !state.Events.MemoActive(SantaEventType.ToyCraze, state.Tick) || state.Events.CrazeToy is not { } craze || craze == toyId) return;
+        if (state.LimitedKits)
+        {
+            state.KitStock[toyId] = Math.Max(0, state.KitStock.GetValueOrDefault(toyId) - 1);
+            state.KitStock[craze] = state.KitStock.GetValueOrDefault(craze) + 1;
+        }
+        (toyId, variant) = (craze, null);
+        letter = NextLetter(state, craze);
+        for (int tries = 0; tries < 8 && letter != null && state.NaughtyChildren.Contains(letter.Child); tries++) letter = NextLetter(state, craze);
     }
 
     /// <summary>
@@ -240,20 +265,29 @@ public sealed class OrderSystem(GameContent content)
             return;
         }
 
+        state.CarriedItem = null;
+        Complete(state, item, order, output);
+    }
+
+    /// <summary>Fills an order with an item, scores it and announces it. Helpers' deliveries score a little less.</summary>
+    /// <param name="helper">The helper who carried it, or null for the player.</param>
+    public void Complete(RunState state, Item item, Order order, List<SimEvent> output, string? helper = null)
+    {
+        var d = content.Dialogue;
         state.Streak++;
         state.BestStreak = Math.Max(state.BestStreak, state.Streak);
         double jolly = _t.Spirit.Enabled && state.Spirit >= _t.Spirit.JollyAt ? 1 + _t.Spirit.JollyBonus : 1;
-        int points = (int)Math.Round(Scoring.Points(order, state.Tick, state.Streak, _t.Score) * state.Modifiers.ScoreMultiplier * jolly);
+        int points = (int)Math.Round(Scoring.Points(order, state.Tick, state.Streak, _t.Score) * state.Modifiers.ScoreMultiplier * jolly
+            * (helper != null ? _t.Helpers.ScoreShare : 1));
         state.Score += points;
         state.Delivered++;
         if (item.IsCoal) state.CoalDelivered++;
         Close(state, order, OrderStatus.Delivered);
-        state.CarriedItem = null;
 
         string text = item.IsCoal
             ? d.Message("coal_delivered", order.Letter?.Child ?? "", points)
             : d.Message("delivered", content.Toy(item.ToyId).NameOf(item.Variant), points);
-        output.Add(new SimEvent(SimEventType.Delivered, text, ToyId: item.ToyId, OrderId: order.Id, Points: points));
+        output.Add(new SimEvent(SimEventType.Delivered, text, ToyId: item.ToyId, OrderId: order.Id, Points: points, Helper: helper));
 
         if (!state.QuotaMetAnnounced && state.Delivered >= _t.QuotaFor(state.Mode, state.Round))
         {

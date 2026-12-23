@@ -26,6 +26,15 @@ public sealed class Tuning
     /// <summary>Time to shovel a lump of coal out of the scuttle by the fireplace.</summary>
     public double ShovelSeconds { get; init; } = 0.8;
 
+    /// <summary>
+    /// After a press of use that did something, further presses are ignored for this long, and the work it started can't be
+    /// cancelled by moving: a bounced key or a step not quite finished must not undo it. 0 = off.
+    /// </summary>
+    public double InteractDebounceSeconds { get; init; }
+
+    /// <summary>The helper elves (see <see cref="HelperTuning"/>).</summary>
+    public HelperTuning Helpers { get; init; } = new();
+
     /// <summary>The bench minigame: time limit, when toy variants start and when the combinations stop being listed.</summary>
     public AssemblyTuning Assembly { get; init; } = new();
 
@@ -314,6 +323,44 @@ public sealed class FlowTuning
     public int ReserveLetters { get; init; } = 6;
 
     public bool On(int round) => FromRound > 0 && round >= FromRound;
+}
+
+/// <summary>The helper elves: who joins when, how quick they are and how much Santa's memos upset them.</summary>
+public sealed class HelperTuning
+{
+    /// <summary>From this round of every run the first helper (a runner) is on the crew for nothing. 0 = never.</summary>
+    public int FirstHelperFromRound { get; init; } = 2;
+
+    public int MaxCrew { get; init; } = 6;
+
+    /// <summary>How many things the out tray holds.</summary>
+    public int TrayCapacity { get; init; } = 4;
+
+    /// <summary>Walking speed in pixels per second (the player's is <see cref="Tuning.PlayerSpeed"/>).</summary>
+    public double Speed { get; init; } = 125;
+
+    public double PickUpSeconds { get; init; } = 0.4;
+    public double PutDownSeconds { get; init; } = 0.35;
+    public double RibbonSeconds { get; init; } = 2.2;
+    public double ShovelSeconds { get; init; } = 1.8;
+
+    /// <summary>A breather after each errand, by job. The stocker's is long: a steady pace, not a flood.</summary>
+    public double RunnerRestSeconds { get; init; } = 0.8;
+    public double RibbonRestSeconds { get; init; } = 0.8;
+    public double StockerRestSeconds { get; init; } = 3;
+
+    /// <summary>A bin that is low but not empty gets topped up at most this often.</summary>
+    public double TopUpSeconds { get; init; } = 40;
+
+    public double PanicSeconds { get; init; } = 3.5;
+    public double ConfusedSeconds { get; init; } = 8;
+
+    /// <summary>How near the player must be to set a helper straight, and how much room helpers keep (pixels).</summary>
+    public double TalkRange { get; init; } = 60;
+    public double PersonalSpace { get; init; } = 24;
+
+    /// <summary>A helper's delivery scores this share of the points (it counts fully towards the quota).</summary>
+    public double ScoreShare { get; init; } = 0.8;
 }
 
 public sealed class FloorBounds

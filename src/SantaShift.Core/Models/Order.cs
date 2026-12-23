@@ -19,7 +19,9 @@ public sealed class Order
     /// <summary>The child is on the naughty list: they get a lump of coal instead of the toy they asked for.</summary>
     public bool Naughty { get; init; }
     public long CreatedTick { get; init; }
-    public long DeadlineTick { get; init; }
+
+    /// <summary>The last tick it can be delivered on. Only a cocoa break moves it (every waiting letter pauses together).</summary>
+    public long DeadlineTick { get; set; }
     public long AllowedDurationTicks { get; init; }
     public OrderStatus Status { get; set; } = OrderStatus.Live;
 

@@ -7,6 +7,7 @@ public enum SimEventType
     Delivered, Rejected, RecyclePrompt, Recycled, PunchPrompt,
     OrderCreated, OrderExpired, PolicyWarning, PolicyStarted, QuotaMet, ShiftEnded,
     CartLoaded, CartTaken, CartGrabbed, CartParked, CartPickOpened,
+    TrayPlaced, TrayTaken, HelperTied, HelperRestocked, HelperPlaced, HelperUpset, HelperCalmed, MemoEnded,
 }
 
 /// <summary>
@@ -15,13 +16,15 @@ public enum SimEventType
 /// </summary>
 /// <param name="Text">Plain mechanical message for the player, if any.</param>
 /// <param name="SantaLine">Optional flavour line from Santa.</param>
+/// <param name="Helper">The helper elf who did it, or null when it was the player.</param>
 public sealed record SimEvent(
     SimEventType Type,
     string? Text = null,
     string? SantaLine = null,
     string? ToyId = null,
     int OrderId = 0,
-    int Points = 0);
+    int Points = 0,
+    string? Helper = null);
 
 /// <summary>The player's input for one simulation step.</summary>
 /// <param name="MoveX">-1..1, already normalized with MoveY.</param>

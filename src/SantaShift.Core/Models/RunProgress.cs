@@ -40,6 +40,90 @@ public sealed class RunProgress(GameMode mode, NaughtyNiceList? list = null)
     public double SpiritForNextRound(SpiritTuning t) =>
         _spirit is { } s ? Math.Min(t.Max, s + t.BetweenRounds) : t.Start;
 
+    // ---------------------------------------------------------------- helpers and breaks
+
+    /// <summary>Helpers this player always has (earned across runs), set when the run starts.</summary>
+    public IReadOnlyList<HelperRole> PermanentHelpers { get; init; } = [];
+
+    /// <summary>Decides Santa's memos for every shift of this run.</summary>
+    public int Seed { get; init; }
+
+    /// <summary>What happened on the last shift, for the tavern.</summary>
+    public ShiftMemory LastShift { get; private set; } = ShiftMemory.None;
+
+    /// <summary>
+    /// The crew for a round: the player's permanent helpers, the runner everybody gets from the second round, then whoever
+    /// the perk cards brought in. Jobs nobody does yet are filled first.
+    /// </summary>
+    public IReadOnlyList<HelperSpec> Crew(GameContent content, int? forRound = null)
+    {
+        if (!content.HasTray) return [];
+        var t = content.Tuning.Helpers;
+        var roles = PermanentHelpers.ToList();
+        if (t.FirstHelperFromRound > 0 && (forRound ?? Round) >= t.FirstHelperFromRound && !roles.Contains(HelperRole.Runner)) roles.Add(HelperRole.Runner);
+        foreach (var perk in _perks)
+            if (perk.Effect == PerkEffect.HireHelper) roles.Add(NextHire(roles));
+            else if (perk.Effect == PerkEffect.DoubleShift) roles.Add(NextDouble(roles));
+        return Named(roles.Take(t.MaxCrew), content);
+    }
+
+    /// <summary>Who a perk card would bring in now, or null if it isn't that kind of card.</summary>
+    public HelperSpec? WouldHire(Perk perk, GameContent content)
+    {
+        var crew = Crew(content, Round + 1).Select(h => h.Role).ToList();
+        HelperRole? role = perk.Effect switch
+        {
+            PerkEffect.HireHelper => NextHire(crew),
+            PerkEffect.DoubleShift => NextDouble(crew),
+            _ => null,
+        };
+        return role is { } r ? Named(crew.Append(r), content)[^1] : null;
+    }
+
+    private static HelperRole NextHire(List<HelperRole> crew) =>
+        Enum.GetValues<HelperRole>().OrderBy(r => crew.Count(c => c == r)).ThenBy(r => r).First();
+
+    /// <summary>The first job with only one elf on it (a second runner before anything else).</summary>
+    private static HelperRole NextDouble(List<HelperRole> crew) =>
+        Enum.GetValues<HelperRole>().Where(crew.Contains).OrderBy(r => crew.Count(c => c == r)).ThenBy(r => r).FirstOrDefault();
+
+    private static List<HelperSpec> Named(IEnumerable<HelperRole> roles, GameContent content)
+    {
+        var seen = new Dictionary<HelperRole, int>();
+        var list = new List<HelperSpec>();
+        foreach (var role in roles)
+        {
+            int n = seen.GetValueOrDefault(role);
+            seen[role] = n + 1;
+            list.Add(new HelperSpec(content.Helpers.NameFor(role, n), role));
+        }
+        return list;
+    }
+
+    private RunModifiers _nextShift = RunModifiers.None;
+
+    /// <summary>Something from the yard that lasts for the next shift only (warm mittens, a tipsy dare).</summary>
+    public void BoostNextShift(Func<RunModifiers, RunModifiers> change) => _nextShift = change(_nextShift);
+
+    public bool HasMittens => _nextShift.RibbonTimeMultiplier < 1;
+    public bool Tipsy => _nextShift.Wobble > 0;
+
+    /// <summary>The run's perks together with anything picked up on the last break.</summary>
+    public RunModifiers ShiftModifiers
+    {
+        get
+        {
+            var m = Modifiers;
+            return m with
+            {
+                RibbonTimeMultiplier = m.RibbonTimeMultiplier * _nextShift.RibbonTimeMultiplier,
+                ShovelTimeMultiplier = m.ShovelTimeMultiplier * _nextShift.ShovelTimeMultiplier,
+                ScoreMultiplier = m.ScoreMultiplier + _nextShift.ScoreMultiplier - 1,
+                Wobble = _nextShift.Wobble,
+            };
+        }
+    }
+
     public int Stacks(string perkId) => _perks.Count(p => p.Id == perkId);
 
     public void AddPerk(Perk perk)
@@ -52,11 +136,13 @@ public sealed class RunProgress(GameMode mode, NaughtyNiceList? list = null)
     /// The perk cards Santa offers after a passed round: different perks, none already at its limit, drawn with
     /// <paramref name="seed"/>. One extra card when the round beat the quota by <paramref name="bonusMargin"/> or more.
     /// </summary>
-    public IReadOnlyList<Perk> OfferPerks(IReadOnlyList<Perk> pool, int cards, int bonusMargin, int seed)
+    /// <param name="crew">How many helpers the next round will have (cards for helpers need one; hiring stops at the limit).</param>
+    public IReadOnlyList<Perk> OfferPerks(IReadOnlyList<Perk> pool, int cards, int bonusMargin, int seed, int crew = 0, int maxCrew = 0)
     {
         int count = cards + (LastMargin >= bonusMargin ? 1 : 0);
         var random = new Random(seed);
-        return pool.Where(p => Stacks(p.Id) < p.MaxStacks).OrderBy(_ => random.Next()).Take(count).ToList();
+        return pool.Where(p => Stacks(p.Id) < p.MaxStacks && (!p.NeedsHelper || crew > 0)
+                && (p.Effect is not (PerkEffect.HireHelper or PerkEffect.DoubleShift) || crew < maxCrew)).OrderBy(_ => random.Next()).Take(count).ToList();
     }
 
     /// <summary>Toy cart parts built so far this run: one more for each passed round (see <see cref="CartTuning"/>).</summary>
@@ -78,6 +164,8 @@ public sealed class RunProgress(GameMode mode, NaughtyNiceList? list = null)
     {
         if (IsOver) throw new InvalidOperationException("The run is already over.");
         TotalScore += round.Score;
+        LastShift = ShiftMemory.From(round, quota);
+        _nextShift = RunModifiers.None; // used up
         TotalDelivered += round.Delivered;
 
         bool passed = round.Delivered >= quota && !round.SpiritOut;

@@ -18,7 +18,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 # Triangle budgets from docs/blender-export.md, picked by file name.
-BUDGETS = [("elf", 10_000), ("toy_", 2_000), ("room", 30_000), ("", 5_000)]
+BUDGETS = [("elf", 10_000), ("toy_", 2_000), ("room", 30_000), ("tavern_room", 30_000), ("village_", 25_000), ("", 5_000)]
 EXPECTED_ACTIONS = {"Idle", "Walk", "Work"}
 
 # Layout markers in room.blend. They are read for room_layout.json and never drawn in the game.
@@ -106,7 +106,8 @@ def build_layout(source_name, warnings):
             continue
         station_id = ob.name[3:]
         entry = box_entry(ob)
-        entry["yaw"] = round(math.degrees(ob.matrix_world.to_euler().z), 2)
+        # A marker may carry its model's turn as a "yaw" property (then its box stays square to the room).
+        entry["yaw"] = round(float(ob.get("yaw", math.degrees(ob.matrix_world.to_euler().z))), 2)
         ip = objects.get("ip_" + station_id)
         if ip is None:
             warnings.append(f"station '{station_id}' has no 'ip_{station_id}' marker; it was skipped")

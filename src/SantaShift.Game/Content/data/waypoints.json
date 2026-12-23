@@ -1,0 +1,27 @@
+// The helpers' map: spots along the workshop's aisles, in game-world metres (x right, z towards the player's start), and the
+// spots each one links to (a link works both ways, so it only needs naming once). Helpers walk these lines and nothing else, so
+// keep every link clear of furniture: WaypointTests checks the shipped ones. If you move things in room.blend, move these too.
+{
+  "waypoints": [
+    {"id": "loft_1", "x": -11, "z": -4.6, "links": ["loft_2", "sled"]},
+    {"id": "loft_2", "x": -7.5, "z": -4.6, "links": ["loft_3", "bench_west"]},
+    {"id": "loft_3", "x": -4, "z": -4.6, "links": ["loft_4", "tray_north"]},
+    {"id": "loft_4", "x": -0.5, "z": -4.6, "links": ["middle_north", "tray_north"]},
+    {"id": "tray_north", "x": -0.6, "z": -3.3, "links": ["middle_north"]},
+    {"id": "middle_north", "x": 1.6, "z": -4.0, "links": ["wrap", "tray_east"]},
+    {"id": "wrap", "x": 4.5, "z": -4.0, "links": ["north_east", "aisle_3"]},
+    {"id": "north_east", "x": 9.0, "z": -4.0, "links": ["east"]},
+    {"id": "sled", "x": -11.3, "z": -3.4, "links": ["west"]},
+    {"id": "west", "x": -10.4, "z": -1.6, "links": ["bench_west", "furnace"]},
+    {"id": "bench_west", "x": -6.3, "z": -2.0, "links": ["aisle_1"]},
+    {"id": "tray_east", "x": 1.3, "z": -2.0, "links": ["aisle_2"]},
+    {"id": "furnace", "x": -10.4, "z": 1.6, "links": ["scrap"]},
+    {"id": "scrap", "x": -8.4, "z": 1.6, "links": ["aisle_1"]},
+    {"id": "aisle_1", "x": -6.2, "z": 0.4, "links": ["aisle_mid"]},
+    {"id": "aisle_mid", "x": -1.8, "z": 0.4, "links": ["aisle_2"]},
+    {"id": "aisle_2", "x": 1.5, "z": 0.4, "links": ["aisle_3"]},
+    {"id": "aisle_3", "x": 5.0, "z": 0.4, "links": ["east"]},
+    {"id": "east", "x": 8.0, "z": 0.6, "links": ["chute"]},
+    {"id": "chute", "x": 7.4, "z": 3.0, "links": []}
+  ]
+}

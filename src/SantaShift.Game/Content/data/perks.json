@@ -1,6 +1,8 @@
 // Perks Santa offers after each passed round (pick one; it lasts for the rest of the run).
 // effect: walkSpeed (+fraction), benchTime (+seconds), ribbonSpeed (time x (1 - amount)), shovelSpeed (same),
-//         supplyKits (+kits per crate), deadlines (+fraction), scoreBonus (+fraction of points).
+//         supplyKits (+kits per crate), deadlines (+fraction), scoreBonus (+fraction of points),
+//         hireHelper (a helper for the first job nobody does yet), helperSpeed (+fraction), doubleShift (a second one for a job).
+//         helperSpeed and doubleShift are only offered once there is somebody on the crew.
 // maxStacks: how many times it can be picked in one run.
 {
   "perks": [
@@ -17,6 +19,12 @@
     { "id": "reindeer",  "name": "Express Reindeer",   "effect": "deadlines",   "amount": 0.1,  "maxStacks": 3,
       "description": "Orders wait 10% longer." },
     { "id": "favour",    "name": "Santa's Favour",     "effect": "scoreBonus",  "amount": 0.15, "maxStacks": 3,
-      "description": "15% more points for every delivery." }
+      "description": "15% more points for every delivery." },
+    { "id": "intern",    "name": "Hire an Intern",     "effect": "hireHelper",  "amount": 1,    "maxStacks": 3,
+      "description": "A new helper elf joins your crew." },
+    { "id": "bootlaces", "name": "Speedy Bootlaces",   "effect": "helperSpeed", "amount": 0.25, "maxStacks": 2,
+      "description": "Your helpers walk 25% faster." },
+    { "id": "double",    "name": "Double Shift",       "effect": "doubleShift", "amount": 1,    "maxStacks": 2,
+      "description": "A second pair of hands for a job your crew already does." }
   ]
 }

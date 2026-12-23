@@ -23,6 +23,9 @@ public sealed class Item
     /// <summary>The colour of its ribbon (a <see cref="RibbonColor"/> id), or null for a plain ribbon / none.</summary>
     public string? RibbonColor { get; set; }
 
+    /// <summary>A helper tied this ribbon. If the colour is wrong it can be tied again (by a helper or at the ribbon station).</summary>
+    public bool TiedByHelper { get; set; }
+
     /// <summary>How many parts are on the toy so far while it is being built (0 for a fresh kit).</summary>
     public int PartsPlaced { get; set; }
 

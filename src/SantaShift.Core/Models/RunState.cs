@@ -32,6 +32,50 @@ public sealed class RunState
     /// <summary>The toy cart (built over the run; it only works once every part is on).</summary>
     public ToyCart Cart { get; init; } = new();
 
+    // The winter update: helpers, the out tray and Santa's memos
+    /// <summary>The helper elves on this shift.</summary>
+    public List<Helper> Helpers { get; } = [];
+
+    /// <summary>Finished toys and coal waiting on the out tray, oldest first.</summary>
+    public List<Item> Tray { get; } = [];
+
+    /// <summary>The stocker tops up a low (not empty) bin no sooner than this.</summary>
+    public long NextTopUpTick { get; set; }
+
+    public int HelperDelivered { get; set; }
+    public int HelpersCalmed { get; set; }
+    public int Botched { get; set; }
+
+    /// <summary>This shift's rule changes in time order: the usual four, some swapped for memos from the second round.</summary>
+    public List<SantaEvent> EventPlan { get; } = [];
+
+    /// <summary>The rule changes that have started this shift, for the tavern's gossip.</summary>
+    public List<SantaEventType> RuleShifts { get; } = [];
+
+    /// <summary>The last press of use that did something (see <see cref="Content.Tuning.InteractDebounceSeconds"/>).</summary>
+    public long LastInteractTick { get; set; } = long.MinValue / 4;
+
+    /// <summary>
+    /// The move keys were already held when the elf started its work here, so they don't count as walking off until they
+    /// are let go (or the start of the work would cancel it).
+    /// </summary>
+    public bool MoveLocked { get; set; }
+
+    /// <summary>Ribbon taken from each colour's spare spools lately, for the rack (it restocks itself; ribbon never runs out).</summary>
+    public Dictionary<string, double> RibbonUsed { get; } = new();
+
+    public const int RibbonRackSpools = 6;
+
+    /// <summary>Spare spools of a colour still on the rack, 1 to <see cref="RibbonRackSpools"/>.</summary>
+    public int RibbonSpools(string colour) =>
+        Math.Clamp(RibbonRackSpools - (int)Math.Ceiling(RibbonUsed.GetValueOrDefault(colour) - 0.001), 1, RibbonRackSpools);
+
+    public void UseRibbon(string? colour, Content.Tuning t)
+    {
+        if (colour != null && t.FindRibbon(colour) != null)
+            RibbonUsed[colour] = Math.Min(RibbonRackSpools - 1, RibbonUsed.GetValueOrDefault(colour) + 1);
+    }
+
     /// <summary>True while the elf is busy at a station (building, choosing or tying a ribbon, shovelling).</summary>
     public bool IsWorking => CraftingAction != null || Assembly != null || RibbonPick != null;
 

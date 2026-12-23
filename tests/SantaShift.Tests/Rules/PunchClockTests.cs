@@ -119,14 +119,14 @@ public class PunchClockTests
     }
 
     [Fact]
-    public void The_shipped_room_has_a_punch_clock_and_a_solid_door()
+    public void The_shipped_room_has_a_punch_clock_beside_the_shut_courtyard_doors()
     {
         var content = ContentLoader.LoadFromDirectory(Path.Combine(AppContext.BaseDirectory, "data"));
         var clock = Assert.Single(content.Stations, s => s.Type == StationType.Clock);
-        Assert.Contains(content.Props, p => p.Model == "prop_door");
-        // The door blocks the elf: there is an obstacle where it stands on the back wall.
-        var door = content.Props.First(p => p.Model == "prop_door").Position;
-        Assert.Contains(content.Colliders, c => Math.Abs(c.X - door.X) < 1 && c.Bottom >= content.Floor.Top);
+        // The doors are shut during a shift: there is an obstacle where they stand, in the east wall next to the clock.
+        var door = Assert.Single(content.Props, p => p.Model == "prop_double_door").Position;
+        Assert.Contains(content.Colliders, c => Math.Abs(c.Y - door.Y) < 4 && c.Right >= content.Floor.Right && c.H > 80);
+        Assert.True(clock.Interact.DistanceTo(door) < 160);
         Assert.DoesNotContain(content.Warnings, w => w.Contains(clock.Id));
     }
 

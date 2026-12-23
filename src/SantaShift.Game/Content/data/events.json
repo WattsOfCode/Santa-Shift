@@ -2,6 +2,15 @@
 // ribbonWindow: orders created from startAt (included) to endAt (excluded) need ribbons.
 // rush: orders created from startAt (included) to endAt (excluded) are RUSH. Without endAt, only the next order is.
 // Cue names refer to entries in dialogue.json.
+//
+// memos: from round 2 Santa swaps two of the four events above (three from round 5) for memos drawn from this pool, never the
+// same one twice in a shift. One ribbon event and one rush always stay. The first shift, and the lesson, never change.
+//   ribbonColour   every new order needs a ribbon of ONE colour (picked at random; {0} in its cue is the colour)
+//   toyCraze       every new order wants one toy ({0}); its bin gets the kits
+//   coalAudit      the next two new orders are coal, whoever wrote them
+//   retooledBench  the bench stops listing the build combinations
+//   cocoaBreak     waiting orders' deadlines stand still
+// seconds: how long it lasts (left out: as long as the event it replaces). fromRound / toRound: when it can be drawn.
 {
   "events": [
     { "id": "presentation", "type": "ribbonWindow", "warnAt": 55,  "startAt": 60,  "endAt": 90,
@@ -12,5 +21,13 @@
       "warningCue": "ribbon_warning", "startCue": "ribbon_second" },
     { "id": "last_minute",  "type": "rush",         "warnAt": 235, "startAt": 240, "endAt": 270,
       "warningCue": "final_rush", "startCue": "rush_final" }
+  ],
+
+  "memos": [
+    { "id": "brand_refresh",  "type": "ribbonColour",  "fromRound": 2, "seconds": 35, "warningCue": "memo_colour_warning",  "startCue": "memo_colour" },
+    { "id": "toy_craze",      "type": "toyCraze",      "fromRound": 2, "seconds": 35, "warningCue": "memo_craze_warning",   "startCue": "memo_craze" },
+    { "id": "cocoa_break",    "type": "cocoaBreak",    "fromRound": 2, "seconds": 12, "warningCue": "memo_cocoa_warning",   "startCue": "memo_cocoa" },
+    { "id": "coal_audit",     "type": "coalAudit",     "fromRound": 3, "seconds": 35, "warningCue": "memo_coal_warning",    "startCue": "memo_coal" },
+    { "id": "retooled_bench", "type": "retooledBench", "fromRound": 3, "toRound": 5, "seconds": 35, "warningCue": "memo_bench_warning", "startCue": "memo_bench" }
   ]
 }

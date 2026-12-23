@@ -27,7 +27,7 @@ public class RoomLayoutTests : IDisposable
         var content = ContentLoader.LoadFromDirectory(_dir);
         Assert.False(content.HasRoomLayout);
         Assert.Empty(content.Colliders);
-        Assert.Equal(new Point2(300, 285), content.Stations.Single(s => s.Id == "bench").Interact);
+        Assert.Equal(new Point2(336, 250), content.Stations.Single(s => s.Id == "bench").Interact);
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public class RoomLayoutTests : IDisposable
         Assert.Equal(new Box2(800, 180, 40, 40), Assert.Single(content.Colliders));
 
         // Stations the layout doesn't mention keep their stations.json positions.
-        Assert.Equal(new Point2(610, 285), content.Stations.Single(s => s.Id == "ribbon").Interact);
+        Assert.Equal(new Point2(660, 104), content.Stations.Single(s => s.Id == "ribbon").Interact);
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public class RoomLayoutTests : IDisposable
     [Fact]
     public void An_interaction_point_inside_an_obstacle_is_reported()
     {
-        WriteLayout("""{ "colliders": [ { "name": "blocker", "x": -4.5, "z": -0.375, "w": 1, "d": 1 } ] }"""); // covers bench interact (300, 285)
+        WriteLayout("""{ "colliders": [ { "name": "blocker", "x": -3.6, "z": -1.25, "w": 1, "d": 1 } ] }"""); // covers bench interact (336, 250)
         var content = ContentLoader.LoadFromDirectory(_dir);
         Assert.Contains(content.Warnings, w => w.Contains("bench") && w.Contains("obstacle"));
     }

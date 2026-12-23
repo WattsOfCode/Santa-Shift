@@ -19,9 +19,13 @@ public class ControlBindingsTests : IDisposable
         var d = ControlBindings.Defaults();
         Assert.All(ControlBindings.Actions, a => Assert.NotEqual("", d.KeyAt(a, 0)));
         Assert.All(ControlBindings.Actions, a => Assert.NotEqual("", d.PadFor(a)));
-        var keys = d.Keys.Values.SelectMany(k => k).Where(k => k != "").ToList();
-        Assert.Equal(keys.Count, keys.Distinct().Count());
-        Assert.Equal(d.Pad.Values.Count(), d.Pad.Values.Distinct().Count());
+        // No two actions that can be wanted at the same time share a key or a button (the bench keys and the outdoor ones may).
+        foreach (var a in ControlBindings.Actions)
+            foreach (var b in ControlBindings.Actions.Where(b => a != b && ControlBindings.Clash(a, b)))
+            {
+                Assert.Empty(d.Keys[a].Intersect(d.Keys[b]).Where(k => k != ""));
+                Assert.NotEqual(d.PadFor(a), d.PadFor(b));
+            }
     }
 
     [Fact]

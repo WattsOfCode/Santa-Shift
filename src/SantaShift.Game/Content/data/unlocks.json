@@ -1,7 +1,8 @@
 // Unlocks earned across runs (kept in progress.json in the save folder).
 // stat: toysDelivered, coalDelivered, bestRound (furthest round reached), roundsCleared, runsPlayed.
 // reward: perk (value = a perks.json id, which Santa won't offer until it is unlocked),
-//         hat (value = the elf's hat colour), headStart (pick a perk before round 1 of every run).
+//         hat (value = the elf's hat colour), headStart (pick a perk before round 1 of every run),
+//         helper (value = runner, ribbon or stocker: that helper elf is on your crew from round 1 of every run).
 {
   "unlocks": [
     { "id": "perk_crates",   "name": "Bigger Crates",    "stat": "toysDelivered", "target": 25, "reward": "perk", "value": "crates",
@@ -19,6 +20,12 @@
     { "id": "head_start",    "name": "Head Start",       "stat": "bestRound",     "target": 4,  "reward": "headStart",
       "description": "Pick a perk before round 1 of every run." },
     { "id": "hat_night",     "name": "Night Shift Hat",  "stat": "runsPlayed",    "target": 10, "reward": "hat",  "value": "#3B3F6B",
-      "description": "A midnight-blue hat for a veteran elf." }
+      "description": "A midnight-blue hat for a veteran elf." },
+    { "id": "crew_runner",   "name": "Pip Stays On",     "stat": "toysDelivered", "target": 100, "reward": "helper", "value": "runner",
+      "description": "Pip the runner is on your crew from round 1." },
+    { "id": "crew_ribbon",   "name": "Tinsel Signs Up",  "stat": "roundsCleared", "target": 20,  "reward": "helper", "value": "ribbon",
+      "description": "Tinsel the ribbon elf is on your crew from round 1." },
+    { "id": "crew_stocker",  "name": "Cinder Clocks In", "stat": "coalDelivered", "target": 60,  "reward": "helper", "value": "stocker",
+      "description": "Cinder the stocker is on your crew from round 1." }
   ]
 }

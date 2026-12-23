@@ -13,7 +13,11 @@ public static class ContentLoader
     private sealed class ToyFile { public List<Toy> Toys { get; init; } = []; }
     private sealed class LetterFile { public int SchemaVersion { get; init; } = 1; public List<ChildLetter> Letters { get; init; } = []; }
     private sealed class StationFile { public List<Station> Stations { get; init; } = []; }
-    private sealed class EventFile { public List<SantaEvent> Events { get; init; } = []; }
+    private sealed class EventFile { public List<SantaEvent> Events { get; init; } = []; public List<SantaEvent> Memos { get; init; } = []; }
+    private sealed class WaypointFile { public List<Waypoint> Waypoints { get; init; } = []; }
+    private sealed class YardFile { public YardLayout Yard { get; init; } = new(); public SledData Sled { get; init; } = new(); public RangeData Range { get; init; } = new(); }
+    private sealed class AdventFile { public List<AdventDoor> Doors { get; init; } = []; }
+    private sealed class ShopFile { public List<ShopItem> Items { get; init; } = []; }
     private sealed class PerkFile { public List<Perk> Perks { get; init; } = []; }
     private sealed class UnlockFile { public List<Unlock> Unlocks { get; init; } = []; }
 
@@ -24,7 +28,8 @@ public static class ContentLoader
         var tuning = ReadOptional<Tuning>(dataDirectory, "tuning.json", warnings) ?? new Tuning();
         var toys = ReadRequired<ToyFile>(dataDirectory, "toys.json").Toys;
         var stations = ReadRequired<StationFile>(dataDirectory, "stations.json").Stations;
-        var events = ReadOptional<EventFile>(dataDirectory, "events.json", warnings)?.Events ?? [];
+        var eventFile = ReadOptional<EventFile>(dataDirectory, "events.json", warnings) ?? new EventFile();
+        var events = eventFile.Events;
         var dialogue = ReadOptional<DialogueBook>(dataDirectory, "dialogue.json", warnings) ?? new DialogueBook();
         var letters = ReadOptional<LetterFile>(dataDirectory, "letters.json", warnings)?.Letters ?? [];
         var perks = ReadOptional<PerkFile>(dataDirectory, "perks.json", warnings)?.Perks ?? [];
@@ -35,8 +40,23 @@ public static class ContentLoader
             room = ReadOptional<RoomLayout>(dataDirectory, RoomLayoutFile, warnings);
         var credits = ReadOptional<CreditsBook>(dataDirectory, "credits.json", warnings) ?? new CreditsBook();
 
-        return Build(tuning, toys, stations, events, dialogue, letters, warnings, room, perks, unlocks, credits);
+        // The winter update's files. Without them there is simply no break, no memos and no crew: the game still runs.
+        var waypoints = ReadIfThere<WaypointFile>(dataDirectory, "waypoints.json", warnings)?.Waypoints;
+        var helpers = ReadIfThere<HelperBook>(dataDirectory, "helpers.json", warnings);
+        var yard = ReadIfThere<YardFile>(dataDirectory, "yard.json", warnings);
+        var winter = new WinterContent
+        {
+            Yard = yard?.Yard ?? new(), Sled = yard?.Sled ?? new(), Range = yard?.Range ?? new(),
+            Tavern = ReadIfThere<TavernBook>(dataDirectory, "tavern.json", warnings) ?? new(),
+            Advent = ReadIfThere<AdventFile>(dataDirectory, "advent.json", warnings)?.Doors.OrderBy(d => d.Day).ToList() ?? [],
+            Shop = ReadIfThere<ShopFile>(dataDirectory, "shop.json", warnings)?.Items ?? [],
+        };
+        return Build(tuning, toys, stations, events, dialogue, letters, warnings, room, perks, unlocks, credits,
+            eventFile.Memos, waypoints, helpers, winter);
     }
+
+    private static T? ReadIfThere<T>(string dir, string file, List<string> warnings) where T : class =>
+        File.Exists(Path.Combine(dir, file)) ? ReadOptional<T>(dir, file, warnings) : null;
 
     public const string RoomLayoutFile = "room_layout.json";
 
@@ -44,7 +64,8 @@ public static class ContentLoader
     public static GameContent Build(
         Tuning tuning, List<Toy> toys, List<Station> stations, List<SantaEvent> events,
         DialogueBook dialogue, List<ChildLetter> letters, List<string>? warnings = null, RoomLayout? room = null,
-        List<Perk>? perks = null, List<Unlock>? unlocks = null, CreditsBook? credits = null)
+        List<Perk>? perks = null, List<Unlock>? unlocks = null, CreditsBook? credits = null,
+        List<SantaEvent>? memos = null, List<Waypoint>? waypoints = null, HelperBook? helpers = null, WinterContent? winter = null)
     {
         warnings ??= [];
         var floor = tuning.Floor;
@@ -112,6 +133,14 @@ public static class ContentLoader
             goodPerks.Add(p);
         }
         RequireUniqueIds(tuning.RibbonColors.Select(r => r.Id), "ribbon colour");
+        RequireUniqueIds((waypoints ?? []).Select(w => w.Id), "waypoint");
+        foreach (var w in waypoints ?? [])
+            foreach (var link in w.Links.Where(l => waypoints!.All(o => o.Id != l)))
+                warnings.Add($"waypoints.json: '{w.Id}' links to '{link}', which doesn't exist; the link was ignored.");
+        winter ??= new WinterContent();
+        RequireUniqueIds(winter.Shop.Select(i => i.Id), "shop item");
+        RequireUniqueIds(winter.Advent.Select(d => d.Day.ToString()), "advent door");
+        RequireUniqueIds(winter.Yard.Spots.Select(s => s.Id), "yard spot");
         if (tuning.RibbonColors.Length > 9) throw new ContentException("tuning.json has more than 9 ribbon colours (they sit on keys 1-9).");
 
         return new GameContent
@@ -121,6 +150,7 @@ public static class ContentLoader
             Unlocks = (unlocks ?? []).Where(u => !string.IsNullOrWhiteSpace(u.Id)).GroupBy(u => u.Id).Select(g => g.First()).ToList(),
             Tuning = tuning, Toys = toys, Stations = stations, Events = events,
             Dialogue = dialogue, Letters = goodLetters, Warnings = warnings,
+            Memos = memos ?? [], Waypoints = waypoints ?? [], Helpers = helpers ?? new HelperBook(), Winter = winter,
             Floor = floor, Colliders = colliders, HasRoomLayout = room != null, PlayerStart = start,
             Lights = room?.Lights.Where(l => l.Radius > 0 && l.Intensity > 0 && l.Color.Length >= 3).ToList() ?? [],
             Glows = room?.Glows.Where(g => g.Size > 0 && g.Color.Length >= 3).ToList() ?? [],

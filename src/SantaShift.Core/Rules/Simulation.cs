@@ -18,13 +18,17 @@ public sealed class Simulation
     private readonly CartSystem _cart;
     private readonly OrderSystem _orders;
     private readonly EventSystem _events;
+    private readonly HelperSystem _helpers;
     private readonly List<SimEvent> _pending = new();
 
     /// <param name="naughty">Children on the run's naughty list: their orders want coal from the fireplace.</param>
     /// <param name="modifiers">The run's perks, combined (see <see cref="RunProgress.Modifiers"/>).</param>
     /// <param name="cartParts">Toy cart parts built so far this run (see <see cref="RunProgress.CartParts"/>); the cart works with all of them.</param>
+    /// <param name="crew">The helper elves on this shift (see <see cref="RunProgress.Crew"/>).</param>
+    /// <param name="seed">Decides which memos Santa draws from the second round on.</param>
     public Simulation(GameContent content, GameMode mode, int round = 1, IEnumerable<string>? naughty = null,
-        RunModifiers? modifiers = null, double? spirit = null, bool tutorial = false, int cartParts = 0)
+        RunModifiers? modifiers = null, double? spirit = null, bool tutorial = false, int cartParts = 0,
+        IEnumerable<HelperSpec>? crew = null, int seed = 0)
     {
         Content = content;
         State = new RunState
@@ -43,7 +47,10 @@ public sealed class Simulation
         _cart = new CartSystem(content);
         _orders = new OrderSystem(content);
         _events = new EventSystem(content);
+        _helpers = new HelperSystem(content, _orders);
         _orders.PlanShift(State); // Santa's sack for the shift: decides the letters and fills the kit bins once
+        _events.PlanEvents(State, seed);
+        _helpers.Muster(State, crew ?? []);
     }
 
     public Tuning Tuning => Content.Tuning;
@@ -63,8 +70,11 @@ public sealed class Simulation
         if (State.Tick >= Tuning.ShiftTicks) { EndShift(); return; }
         int firstEvent = _pending.Count;
 
+        int shifts = State.RuleShifts.Count;
         _events.Update(State, _pending);
+        for (int i = shifts; i < State.RuleShifts.Count; i++) _helpers.OnRuleShift(State, State.RuleShifts[i], _pending);
         _orders.SpawnScheduled(State, _pending);
+        cmd = Settle(cmd);
 
         _motion.Move(State, cmd.MoveX, cmd.MoveY);
         _crafting.Update(State, cmd.IsMoving, cmd.PartKey, _pending);
@@ -74,13 +84,56 @@ public sealed class Simulation
             State.FreshRibbonRevision = null;
         if (cmd.IsMoving || cmd.Cancel) State.RecyclePromptOpen = State.PunchPromptOpen = false;
 
-        if (cmd.Interact) Interact();
+        if (cmd.Interact)
+        {
+            int before = _pending.Count;
+            Interact();
+            if (_pending.Count > before) State.LastInteractTick = State.Tick;
+            if (Busy && _walking) State.MoveLocked = true; // still walking as it set to work: that isn't walking off
+        }
         if (State.Phase != RunPhase.Playing) return; // punched out: the shift is over
 
+        _helpers.Update(State, _pending);
+        if (State.Events.CocoaActive(State.Tick)) // a cocoa break: every waiting letter waits a little longer
+            foreach (var order in State.LiveOrders) order.DeadlineTick++;
+        foreach (var colour in State.RibbonUsed.Keys) // the ribbon rack fills itself back up, a spool every 12 seconds
+            State.RibbonUsed[colour] = Math.Max(0, State.RibbonUsed[colour] - 1.0 / (12 * Tuning.TicksPerSecond));
         _orders.Expire(State, _pending);
         State.Tick++;
         if (UpdateSpirit(firstEvent)) EndShift(spiritOut: true);
     }
+
+    /// <summary>The elf is in the middle of something that walking away would cancel.</summary>
+    private bool Busy => State.IsWorking || State.RecyclePromptOpen || State.PunchPromptOpen || State.Cart.PickOpen;
+
+    private bool _walking;
+
+    /// <summary>
+    /// Settles the raw input before the rules see it. A second press of use straight after one that did something is a
+    /// bounce, not a choice. And if the elf was still walking when it set to work, the keys held then don't cancel the work:
+    /// only letting go and moving again (or moving after a short moment) does.
+    /// </summary>
+    private PlayerCommand Settle(PlayerCommand cmd)
+    {
+        long lockTicks = Tuning.Ticks(Tuning.InteractDebounceSeconds);
+        bool fresh = State.Tick - State.LastInteractTick < lockTicks;
+        if (cmd.Interact && fresh) cmd = cmd with { Interact = false };
+        _walking = cmd.IsMoving;
+        if (!cmd.IsMoving || !Busy) State.MoveLocked = false;
+        if (Busy && cmd.IsMoving && (State.MoveLocked || fresh)) cmd = cmd with { MoveX = 0, MoveY = 0 };
+        return cmd;
+    }
+
+    /// <summary>The helper elf in reach who needs setting straight, when it is nearer than any station; else null.</summary>
+    public Helper? SelectedHelper()
+    {
+        if (State.IsWorking || State.Cart.Pushing || _helpers.InReach(State) is not { } h) return null;
+        double d = h.Position.DistanceTo(State.PlayerPosition);
+        return d < NearestStation().Distance && !(_cart.Reach(State) is { } cart && cart < d) ? h : null;
+    }
+
+    /// <summary>Whether the bench lists the build combinations now (not in later rounds, nor while a memo hides them).</summary>
+    public bool ShowRecipes => Tuning.Assembly.ShowRecipes(State.Mode, State.Round) && State.Tick >= State.Events.BenchHiddenEndTick;
 
     /// <summary>Returns and clears everything that happened since the last call.</summary>
     public IReadOnlyList<SimEvent> DrainEvents()
@@ -160,6 +213,7 @@ public sealed class Simulation
         if (State.RecyclePromptOpen) return d.Message("prompt_recycle_confirm", ItemName(item));
         if (State.PunchPromptOpen)
             return State.Delivered >= Quota ? d.Message("prompt_punch_confirm") : d.Message("prompt_punch_confirm_short", State.Delivered, Quota);
+        if (SelectedHelper() is { } helper) return d.Message(helper.StuckOn != null ? "prompt_helper_teach" : "prompt_helper_calm", helper.Name);
         if (station == null) return null;
         bool botched = item is { Stage: ItemStage.Botched };
         if (botched && station.Type is StationType.Bench or StationType.Ribbon or StationType.Shipping)
@@ -181,10 +235,14 @@ public sealed class Simulation
             StationType.Bench => item is { Stage: ItemStage.Kit }
                 ? d.Message("prompt_assemble", ToyName(item))
                 : d.Message(item == null ? "bench_needs_kit" : "already_assembled"),
-            StationType.Ribbon => item is { Stage: ItemStage.Assembled, HasRibbon: false }
+            StationType.Ribbon => item is { Stage: ItemStage.Assembled } and ({ HasRibbon: false } or { TiedByHelper: true })
                 ? d.Message("prompt_ribbon", ToyName(item))
                 : item is { HasRibbon: true } && item.Revision == State.FreshRibbonRevision ? RibbonApplied(item)
                 : d.Message(item == null ? "ribbon_needs_toy" : item.HasRibbon ? "already_ribboned" : "assemble_first"),
+            StationType.Tray => item is { Stage: ItemStage.Assembled or ItemStage.Coal }
+                ? State.Tray.Count >= Tuning.Helpers.TrayCapacity ? d.Message("tray_full") : d.Message("prompt_tray_place", ItemName(item))
+                : item != null ? d.Message("tray_finished_only")
+                : State.Tray.Count > 0 ? d.Message("prompt_tray_take", ItemName(State.Tray[^1])) : d.Message("tray_empty"),
             StationType.Coal => item == null ? d.Message("prompt_coal") : d.Message("hands_full"),
             StationType.Clock => State.Delivered >= Quota ? d.Message("prompt_punch_out")
                 : d.Message("prompt_punch_out_short", State.Delivered, Quota),
@@ -231,6 +289,7 @@ public sealed class Simulation
     private void Interact()
     {
         if (State.IsWorking) return; // already busy; ignore extra presses
+        if (SelectedHelper() is { } helper) { _helpers.SetStraight(helper, State, _pending); return; }
         if (_cart.TryInteract(State, CartSelected(), _pending)) return;
         var station = SelectedStation();
         if (station == null) return;
@@ -246,6 +305,10 @@ public sealed class Simulation
                 if (State.CarriedItem != null) { _pending.Add(new SimEvent(SimEventType.Rejected, d.Message("hands_full"))); break; }
                 State.CarriedItem = Item.Supply(State.NextId());
                 _pending.Add(new SimEvent(SimEventType.SupplyTaken));
+                break;
+
+            case StationType.Tray:
+                UseTray();
                 break;
 
             case StationType.Coal:
@@ -284,6 +347,26 @@ public sealed class Simulation
                 _pending.Add(new SimEvent(SimEventType.Recycled, d.Message("recycled")));
                 break;
         }
+    }
+
+    /// <summary>The out tray: a finished toy or coal goes down on it; empty hands take back the last thing put there.</summary>
+    private void UseTray()
+    {
+        var d = Content.Dialogue;
+        var item = State.CarriedItem;
+        if (item == null)
+        {
+            if (State.Tray.Count == 0) { _pending.Add(new SimEvent(SimEventType.Rejected, d.Message("tray_empty"))); return; }
+            State.CarriedItem = State.Tray[^1];
+            State.Tray.RemoveAt(State.Tray.Count - 1);
+            _pending.Add(new SimEvent(SimEventType.TrayTaken, ToyId: State.CarriedItem.ToyId));
+            return;
+        }
+        if (item.Stage is not (ItemStage.Assembled or ItemStage.Coal)) { _pending.Add(new SimEvent(SimEventType.Rejected, d.Message("tray_finished_only"))); return; }
+        if (State.Tray.Count >= Tuning.Helpers.TrayCapacity) { _pending.Add(new SimEvent(SimEventType.Rejected, d.Message("tray_full"))); return; }
+        State.Tray.Add(item);
+        State.CarriedItem = null;
+        _pending.Add(new SimEvent(SimEventType.TrayPlaced, ToyId: item.ToyId));
     }
 
     /// <summary>
