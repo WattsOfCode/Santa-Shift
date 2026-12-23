@@ -18,7 +18,7 @@ namespace SantaShift.Game.Controllers;
 /// </summary>
 public sealed class YardController : IScreen
 {
-    private enum Place { Yard, Sled, SledDone, Range, RangeDone, Tavern }
+    private enum Place { Yard, Sled, SledDone, Range, RangeDone, Tavern, Santa, Quarters, Flight, FlightDone, Baking, BakingDone }
     private enum Panel { None, Advent, Shop, Drinks, Paper, Pause }
 
     private const float Dt = 1f / 60;
@@ -35,14 +35,16 @@ public sealed class YardController : IScreen
     private readonly YardView _yard;
     private readonly SledView _sledView;
     private readonly TavernView _tavern;
+    private readonly RoomView _rooms;
+    private readonly FlightView _flightView;
     private readonly BreakPanels _panels;
     private readonly PromptView _prompt = new();
     private readonly SantaPanelView _santa = new();
     private readonly TavernChat _chat;
     private readonly Random _random = new();
 
-    private readonly CameraController _yardCamera, _tavernCamera;
-    private readonly YardWalk _yardWalk, _tavernWalk;
+    private readonly CameraController _yardCamera, _tavernCamera, _hallCamera, _barnCamera;
+    private readonly YardWalk _yardWalk, _tavernWalk, _hallWalk, _barnWalk;
 
     private Place _place = Place.Yard;
     private Panel _panel = Panel.None;
@@ -62,32 +64,42 @@ public sealed class YardController : IScreen
         _mouse = new MenuMouse(services.Input);
         _settings = new SettingsMenu(services);
         _workshop = new WorldView(services.Content, services.Assets, services.World);
-        _workshop.Outdoors.Has = services.Progress.Owns;
+        _workshop.Outdoors.Has = id => id == "met:yeti" ? MetYeti : services.Progress.Owns(id);
         _yard = new YardView(services.Content, services.Assets, services.World, _workshop);
         _sledView = new SledView(services.Assets, services.World, _yard);
         var crew = run?.Crew(services.Content) ?? new RunProgress(GameMode.Relaxed)
             { PermanentHelpers = services.Progress.PermanentHelpers(services.Content.Unlocks).ToList() }.Crew(services.Content, 2);
         _tavern = new TavernView(services.Content, services.Assets, services.World, _yard, crew);
+        _rooms = new RoomView(services.Content, services.Assets, services.World, _yard);
+        _flightView = new FlightView(services.Content, services.Assets, services.World, _yard);
         _panels = new BreakPanels(services.Content, services.Input);
         _chat = new TavernChat(_winter.Tavern, run?.LastShift ?? ShiftMemory.None, _random.Next());
-        _yardWalk = new YardWalk(_winter.Yard.Bounds, _winter.Yard.Colliders, _winter.Yard.WalkSpeed);
+        _yardWalk = new YardWalk(_winter.Yard.Bounds, _winter.Yard.Colliders, _winter.Yard.WalkSpeed, _winter.Yard.Nooks);
         _tavernWalk = new YardWalk(_winter.Tavern.Bounds, _winter.Tavern.Colliders, _winter.Yard.WalkSpeed * 0.7);
-        _yardCamera = Camera(_winter.Yard.Bounds, 6, 9f, _winter.Yard.Colliders);
+        var (hall, barn) = (_winter.North.Santa, _winter.North.Quarters);
+        _hallWalk = new YardWalk(hall.Bounds, hall.Colliders, _winter.Yard.WalkSpeed * 0.8);
+        _barnWalk = new YardWalk(barn.Bounds, barn.Colliders, _winter.Yard.WalkSpeed * 0.8);
+        var all = _winter.Yard.Nooks.Append(_winter.Yard.Bounds).ToList(); // the camera follows into the hollow too
+        _yardCamera = Camera(new MetreRect { MinX = all.Min(r => r.MinX), MinZ = all.Min(r => r.MinZ), MaxX = all.Max(r => r.MaxX), MaxZ = all.Max(r => r.MaxZ) }, 6, 9f,
+            _winter.Yard.Colliders, ground: (x, z) => (float)_yard.Outdoors.Ground.Height(x, z));
         _tavernCamera = Camera(_winter.Tavern.Bounds, -0.1, 2.75f, []);
+        _hallCamera = Camera(hall.Bounds, -0.1, (float)hall.Ceiling, hall.Colliders.Where(c => c.Name is "tree" or "hearth"));
+        _barnCamera = Camera(barn.Bounds, -0.1, (float)barn.Ceiling, barn.Colliders); // never in among the reindeer
+        _presentWaiting = run is { LastShift.Round: > 0 };
         Dress();
         _at = _last = (_winter.Yard.Start.X, _winter.Yard.Start.Z);
         _legs.FaceInstantly(90); // out of the doors, towards the village
         _yardCamera.LookAlong(90);
     }
 
-    private CameraController Camera(MetreRect r, double room, float maxHeight, List<MetreBox> solid)
+    private CameraController Camera(MetreRect r, double room, float maxHeight, IEnumerable<MetreBox> solid, Func<float, float, float>? ground = null)
     {
         var t = _s.Content.Tuning;
         var a = t.MetresToPixels(r.MinX - room, r.MinZ - room);
         var b = t.MetresToPixels(r.MaxX + room, r.MaxZ + room);
         return new CameraController(_s.Render.ChaseCamera, _s.Render.ShoulderCamera, _s.World,
             new FloorBounds { Left = a.X, Top = a.Y, Right = b.X, Bottom = b.Y }, maxHeight)
-        { Solid = solid.Where(c => c.W > 1.6 && c.D > 1.6).Select(c => (c, 4.4)).ToList() };
+        { Solid = solid.Where(c => c.W > 1.6 && c.D > 1.6).Select(c => (c, 4.4)).ToList(), Ground = ground };
     }
 
     private void Dress()
@@ -101,7 +113,12 @@ public sealed class YardController : IScreen
 
     // ================================================================ sound and light
 
-    public string? Music => _place == Place.Tavern ? MusicIds.Tavern : MusicIds.Yard;
+    public string? Music => _place switch
+    {
+        Place.Tavern => MusicIds.Tavern,
+        Place.Santa or Place.Baking or Place.BakingDone => MusicIds.Menu,
+        _ => MusicIds.Yard,
+    };
 
     /// <summary>
     /// What can be heard besides the music: wind outside, the workshop's own tune muffled through its doors when near them, the
@@ -115,6 +132,9 @@ public sealed class YardController : IScreen
             if (_place == Place.Tavern) return new Ambience(Wind: 0.06f, Crowd: 0.8f, Fire: Math.Clamp(1.1f - (float)Math.Sqrt((_at.X + 3.4) * (_at.X + 3.4) + (_at.Z + 2.6) * (_at.Z + 2.6)) / 7, 0.2f, 1));
             if (_place is Place.Sled && _sled is { } run)
                 return new Ambience(Wind: (float)Math.Clamp(run.Speed / 24, 0.2, 1), Slide: run.InAir ? 0 : (float)Math.Clamp(run.Speed / 20, 0.15, 1) * (run.Drifting ? 1 : 0.6f));
+            if (_place is Place.Santa or Place.Baking or Place.BakingDone) return new Ambience(Wind: 0.05f, Fire: Math.Max(0.3f, Near(0, -4.6, 9)));
+            if (_place is Place.Quarters or Place.FlightDone) return new Ambience(Wind: 0.14f);
+            if (_place == Place.Flight) return new Ambience(Wind: 0.65f);
             float doors = Near(14, -1, 13);
             return new Ambience(Wind: 0.35f + 0.4f * WorldView.Weather.Storm, Crowd: 0.4f * Near(41.5, -8.3, 9), Fire: doors * 0.5f, Workshop: doors * doors, Muffled: 1);
         }
@@ -161,9 +181,13 @@ public sealed class YardController : IScreen
         {
             case Place.Yard: UpdateWalking(_yardWalk, _yardCamera, _winter.Yard.Spots); break;
             case Place.Tavern: UpdateWalking(_tavernWalk, _tavernCamera, _winter.Tavern.Spots); break;
+            case Place.Santa: UpdateWalking(_hallWalk, _hallCamera, _winter.North.Santa.Spots); break;
+            case Place.Quarters: UpdateWalking(_barnWalk, _barnCamera, _winter.North.Quarters.Spots); break;
             case Place.Sled: UpdateSled(); break;
             case Place.Range: UpdateRange(); break;
-            case Place.SledDone or Place.RangeDone: UpdateResult(); break;
+            case Place.Flight: UpdateFlight(); break;
+            case Place.Baking: UpdateBaking(); break;
+            default: UpdateResult(); break;
         }
     }
 
@@ -216,7 +240,7 @@ public sealed class YardController : IScreen
         _strideLeft -= metres;
         if (_strideLeft > 0) return;
         _strideLeft = 1.5;
-        var set = _place == Place.Tavern ? SoundIds.Footsteps : SoundIds.SnowSteps;
+        var set = _place == Place.Yard ? SoundIds.SnowSteps : SoundIds.Footsteps;
         _lastStep = (_lastStep + 1 + _random.Next(set.Length - 1)) % set.Length;
         // Left and right feet sound from slightly either side.
         _s.Audio.Play(set[_lastStep], 0.93f + 0.14f * (float)_random.NextDouble(), pan: _lastStep % 2 == 0 ? 0.42f : 0.58f);
@@ -225,6 +249,7 @@ public sealed class YardController : IScreen
     private void Use(YardSpot spot)
     {
         var winter = _winter.Tavern;
+        if (UseNorth(spot)) return;
         switch (spot.Id)
         {
             case "bell":
@@ -259,11 +284,6 @@ public sealed class YardController : IScreen
                 Tally("letters_read");
                 _s.Audio.Play(SoundIds.Paper);
                 Read("FROM THE PILE", [winter.PostLetters[Deal(ref _letters, winter.PostLetters.Length)]]);
-                break;
-            case "deer":
-                Tally("deer_fed");
-                _s.Audio.Play(SoundIds.Deer);
-                _feedback.ShowToast(_d.Message("deer_fed", winter.ReindeerLines[Deal(ref _deerLines, winter.ReindeerLines.Length)]), ToastKind.Success, 220);
                 break;
 
             // Inside the tavern
@@ -303,7 +323,7 @@ public sealed class YardController : IScreen
         return pack.Dequeue();
     }
 
-    private Queue<int>? _letters, _deerLines;
+    private Queue<int>? _letters, _santaLines, _cookieLines, _globeLines, _yetiLines;
 
     private void PunchIn() => GoTo(() => _s.Scenes.Switch(_run != null ? new WorkshopController(_s, _run) : new TitleController(_s)));
 
@@ -608,10 +628,327 @@ public sealed class YardController : IScreen
         bool again = go && !back && _selected == 0;
         bool sled = _place == Place.SledDone;
         _result = null;
+        if (_place == Place.FlightDone) { if (again) GoTo(StartFlight); else _place = Place.Quarters; return; }
+        if (_place == Place.BakingDone) { if (again) StartBaking(); else { _baking = null; _place = Place.Santa; } return; }
         if (again && sled) GoTo(StartSled);
         else if (again) StartRange();
         else if (sled) _place = Place.Yard;
         else LeaveRange();
+    }
+
+    // ================================================================ Santa's house, the Reindeer Quarters, Elf Row
+
+    private bool Afoot => _place is Place.Yard or Place.Tavern or Place.Santa or Place.Quarters;
+    private bool MetYeti => Progress.Count("yeti") > 0;
+    private int TeamSize => _winter.North.Quarters.Team.Count;
+    private int TeamMet => Progress.Count("team_met");
+
+    /// <summary>A present waits under the tree after each shift.</summary>
+    private bool _presentWaiting;
+
+    /// <summary>Who has been visited on this break: a heart each, once.</summary>
+    private readonly HashSet<string> _visited = [];
+    private readonly Dictionary<string, int> _knocks = new();
+    private int _yetiFirst;
+    private bool _askedAboutShift;
+
+    /// <summary>Somebody else's words: who, where their head is, and when.</summary>
+    private (string Who, string Text, Vector3 Head, double Start, double Seconds)? _voice;
+
+    private string? Speaking => _voice is { } v && _time >= v.Start && _time < v.Start + Math.Min(v.Seconds, 1 + v.Text.Length * 0.045) ? v.Who : null;
+
+    private void Speak(string who, string text, Vector3 head, double delay = 0) => _voice = (who, text, head, _time + delay, 2.6 + text.Length * 0.05);
+
+    private void DrawVoice(UiCanvas ui)
+    {
+        if (_voice is not { } v || _time < v.Start) return;
+        double age = _time - v.Start;
+        if (age > v.Seconds) { _voice = null; return; }
+        if (!_s.World.InFront(v.Head)) return;
+        var p = _s.World.ToUi(v.Head);
+        // Kept on the screen and clear of the prompt, however near the speaker stands.
+        SpeechBubble.Draw(ui, v.Text, Math.Clamp(p.X, 150, 810), Math.Clamp(p.Y, 150, 440), (float)TavernChat.Scale(new TavernChat.Bubble(0, "", 0, v.Seconds), age), 16);
+    }
+
+    private void EnterRoom(Place place, InteriorLayout room)
+    {
+        _place = place;
+        _voice = null;
+        _at = (room.Start.X, room.Start.Z);
+        _legs.FaceInstantly(180);
+        (place == Place.Santa ? _hallCamera : _barnCamera).LookAlong(180);
+    }
+
+    /// <summary>Back out of a door in the yard, facing away from it.</summary>
+    private void StepOut(string spot, float yaw)
+    {
+        _place = Place.Yard;
+        _voice = null;
+        var at = _winter.Yard.Spot(spot)!;
+        _at = (at.X, at.Z);
+        _legs.FaceInstantly(yaw);
+        _yardCamera.LookAlong(yaw);
+        if (_effect == DrinkEffect.Wobble) _faceplantIn = 2.2f;
+    }
+
+    /// <summary>Uses a spot in the northern half of the village or in its two rooms. False if it is somewhere else's.</summary>
+    private bool UseNorth(YardSpot spot)
+    {
+        var (home, barn) = (_winter.North.Santa, _winter.North.Quarters);
+        Vector3 Over(MetrePoint p, float height) => new((float)p.X, height, (float)p.Z);
+        if (spot.Id.StartsWith("knock_")) { Knock(spot); return true; }
+        if (spot.Id.StartsWith("deer:")) { Visit(barn.Team.Find(d => d.Name == spot.Id[5..])!); return true; }
+        switch (spot.Id)
+        {
+            case "santa":
+                _s.Audio.Play(SoundIds.DoorCreak);
+                GoTo(() => { EnterRoom(Place.Santa, home); Tally("santa_visits"); });
+                return true;
+            case "quarters":
+                _s.Audio.Play(SoundIds.DoorCreak);
+                GoTo(() => EnterRoom(Place.Quarters, barn));
+                return true;
+            case "out":
+                _s.Audio.Play(SoundIds.DoorCreak);
+                bool hall = _place == Place.Santa;
+                GoTo(() => StepOut(hall ? "santa" : "quarters", hall ? -90 : 180));
+                return true;
+            case "yeti": MeetYeti(); return true;
+
+            case "santa_talk":
+                // First what he made of the last shift, then whatever is on his mind.
+                var about = _askedAboutShift || _run == null ? [] : home.About.Where(l => _run.LastShift.Matches(l.Needs)).ToList();
+                _askedAboutShift = true;
+                Speak("santa", about.Count > 0 ? about[_random.Next(about.Count)].Line : home.Lines[Deal(ref _santaLines, home.Lines.Length)], Over(home.SantaAt, 2.0f) + new Vector3(1.75f, 0, 0));
+                _s.Audio.Play(SoundIds.HoHo, 0.96f + 0.08f * (float)_random.NextDouble());
+                return true;
+            case "cookies":
+                Speak("mrs", home.CookieLines[Deal(ref _cookieLines, home.CookieLines.Length)], Over(home.MrsClausAt, 1.95f));
+                Tally("cookies_eaten");
+                _s.Audio.Play(SoundIds.Sip, 1.2f);
+                _drinking = 0;
+                return true;
+            case "bake": StartBaking(); return true;
+            case "list":
+                Tally("list_read");
+                string naughty = _run is { List.NaughtyChildren.Count: > 0 } ? string.Join(", ", _run.List.NaughtyChildren.Order()) : "nobody at all, so far";
+                _s.Audio.Play(SoundIds.Paper);
+                Read("THE LIST", home.ListNotes.Select(n => n.Replace("{0}", naughty)).ToArray());
+                return true;
+            case "globe":
+                _s.Audio.Play(SoundIds.SnowRoll, 1.5f);
+                _feedback.ShowToast(home.GlobeLines[Deal(ref _globeLines, home.GlobeLines.Length)], ToastKind.Info, 230);
+                return true;
+            case "present":
+                if (!_presentWaiting) { _s.Audio.Play(SoundIds.ActionRejected); return true; }
+                _presentWaiting = false;
+                _s.Audio.Play(SoundIds.PerkPick);
+                Tally("presents");
+                Earn(home.PresentTokens);
+                _feedback.ShowToast(_d.Message("present_opened"), ToastKind.Success, 260);
+                _s.SaveProgress();
+                return true;
+
+            case "map":
+                _s.Audio.Play(SoundIds.Paper);
+                Read("THE ROUTE", barn.MapNotes);
+                return true;
+            case "ride":
+                if (TeamMet < TeamSize) _s.Audio.Play(SoundIds.ActionRejected);
+                else { _s.Audio.Play(SoundIds.SleighBells); GoTo(StartFlight); }
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>A knock, a moment's shuffling, and an answer through the door.</summary>
+    private void Knock(YardSpot spot)
+    {
+        var door = _winter.North.Homes.Find(h => h.Spot == spot.Id);
+        if (door is not { Lines.Length: > 0 }) return;
+        int n = _knocks.GetValueOrDefault(spot.Id, _random.Next(door.Lines.Length));
+        _knocks[spot.Id] = n + 1;
+        _s.Audio.Play(SoundIds.Knock);
+        Watch(() => Progress.TallyOnce("knock:" + spot.Id, "knocks_different"));
+        Speak(spot.Id, door.Lines[n % door.Lines.Length], new Vector3((float)spot.X, 2.0f, (float)spot.Z + (spot.Z > 0 ? 1 : -1)), 0.75);
+    }
+
+    private void Visit(TeamDeer deer)
+    {
+        Tally("deer_fed");
+        _s.Audio.Play(SoundIds.Deer, (float)(1.15 - (deer.Size - 0.9) * 0.9));
+        _rooms.Hop(deer.Name);
+        Speak(deer.Name, deer.Lines[_random.Next(deer.Lines.Length)], new Vector3((float)deer.X, 1.95f, (float)deer.Z * 0.75f));
+        if (!_visited.Add(deer.Name)) return;
+        int before = Progress.Hearts(deer.Name), hearts = before;
+        Watch(() => hearts = Progress.Befriend(deer.Name));
+        if (hearts == before) return;
+        _s.Audio.Play(SoundIds.Sparkle);
+        bool best = hearts == DeerQuarters.MaxHearts;
+        _feedback.ShowToast(hearts == 1 ? $"{deer.Name}. {deer.About}" : best ? _d.Message("deer_best", deer.Name) : _d.Message("deer_heart", deer.Name, hearts, DeerQuarters.MaxHearts), ToastKind.Success, 240);
+        Earn(best ? 5 : hearts == 3 ? 2 : 0);
+        _s.SaveProgress();
+    }
+
+    /// <summary>He is shy the first time and takes a while to get to the point; after that he has plenty to say.</summary>
+    private void MeetYeti()
+    {
+        var den = _winter.North.Yeti;
+        var head = new Vector3((float)den.At.X + 1.75f, 2.0f, (float)den.At.Z); // beside his face, not over it
+        _s.Audio.Play(SoundIds.Yeti, 0.94f + 0.12f * (float)_random.NextDouble());
+        if (MetYeti)
+        {
+            Speak("yeti", den.Lines[Deal(ref _yetiLines, den.Lines.Length)].Replace("{0}", (den.ToysAtFirst + Progress.Count("botched")).ToString()), head);
+            return;
+        }
+        Speak("yeti", den.First[Math.Min(_yetiFirst, den.First.Length - 1)], head);
+        if (++_yetiFirst < den.First.Length) return;
+        Tally("yeti");
+        Earn(den.FirstTokens);
+        _feedback.ShowToast(_d.Message("yeti_found"), ToastKind.Success, 300);
+        _s.SaveProgress();
+    }
+
+    // ================================================================ flying with the team
+
+    private SleighFlight? _flight;
+    private float _flightHint;
+    private double _bellsIn;
+
+    private void StartFlight()
+    {
+        _flight = new SleighFlight(_winter.North.Flight);
+        _place = Place.Flight;
+        _voice = null;
+        _flightHint = 8;
+        _bellsIn = 0;
+        _flightView.AfterStep(_flight);
+        _flightView.Cheer(3);
+        _s.Audio.Play(SoundIds.HoHo);
+    }
+
+    private void UpdateFlight()
+    {
+        var flight = _flight!;
+        if (PausePressed()) { OpenPause(); return; }
+        _flightHint = Math.Max(0, _flightHint - Dt);
+        if ((_bellsIn -= Dt) <= 0) { _bellsIn = 1.9; _s.Audio.Play(SoundIds.SleighBells, 0.97f + 0.06f * (float)_random.NextDouble()); }
+        var move = _s.Input.Move();
+        if (flight.Update(move.X, -move.Y))
+        {
+            _s.Audio.Play(SoundIds.Token, 1 + 0.02f * flight.Taken.Count);
+            _flightView.Cheer(0.7);
+        }
+        _flightView.AfterStep(flight);
+        if (flight.Finished) GoTo(FinishFlight);
+    }
+
+    private static void SteerToStar(SleighFlight f)
+    {
+        var next = f.Stars.FirstOrDefault(s => s.S > f.S, f.Stars[^1]);
+        f.Update(Math.Clamp(next.X - f.X, -1, 1), Math.Clamp(next.H - f.H, -1, 1));
+    }
+
+    private void FinishFlight()
+    {
+        var flight = _flight!;
+        bool best = false;
+        Watch(() =>
+        {
+            Progress.Tally("flights");
+            best = Progress.Record("flight_stars", flight.Taken.Count);
+        });
+        Earn(flight.Tokens);
+        _s.SaveProgress();
+        _s.Audio.Play(SoundIds.RoundClear);
+        _result = new BreakPanels.GameResult(_d.Message("ride_done_title"), $"{flight.Taken.Count} / {flight.Stars.Count}", "", Palette.Gold,
+            [("Stars caught", flight.Taken.Count.ToString()), ("Most stars", Progress.Count("flight_stars").ToString())], flight.Tokens,
+            flight.Taken.Count == flight.Stars.Count ? "Every star in the sky!" : best ? "Your best flight yet!" : "");
+        _selected = 0;
+        _at = _last = (6.4, 0);
+        _legs.FaceInstantly(-90);
+        _barnCamera.LookAlong(-90);
+        _place = Place.FlightDone;
+    }
+
+    // ================================================================ baking
+
+    private CookieGame? _baking;
+    private double _bakingSince, _praiseUntil;
+    private string? _praise;
+
+    private void StartBaking()
+    {
+        _baking = new CookieGame(_random.Next(), Math.Min(5, Progress.Count("cookies_perfect")));
+        _bakingSince = _time;
+        _praise = null;
+        _voice = null;
+        _place = Place.Baking;
+        _s.Input.Clear();
+        _s.Audio.Play(SoundIds.UiConfirm);
+    }
+
+    private void Praise(string text) => (_praise, _praiseUntil) = (text, _time + 0.9);
+
+    private void UpdateBaking()
+    {
+        var game = _baking!;
+        if (PausePressed()) { _baking = null; _place = Place.Santa; return; }
+        if (_praise != null && _time > _praiseUntil) _praise = null;
+        int colour = _s.Input.ConsumePartKey();
+        switch (game.Update(_s.Input.ConsumePressed(InputAction.Interact), colour))
+        {
+            case CookieEvent.Cut: _s.Audio.Play(SoundIds.SnowThud, 1.5f); break;
+            case CookieEvent.CleanCut: _s.Audio.Play(SoundIds.SnowHit, 1.3f); Praise("Clean cut!"); break;
+            case CookieEvent.IntoOven: _s.Audio.Play(SoundIds.SnowThud, 1.2f); Praise("Into the oven!"); break;
+            case CookieEvent.Baked: _s.Audio.Play(SoundIds.OvenBell); Praise(game.BakeScore >= 1 ? "Perfectly golden!" : game.Heat < CookieGame.GoldenFrom ? "A little pale" : "Nicely... toasted"); break;
+            case CookieEvent.Burnt: _s.Audio.Play(SoundIds.OvenBell, 0.7f); Praise("Oh, crumbs!"); break;
+            case CookieEvent.Iced: _s.Audio.Play(SoundIds.Pipe, 1 + 0.08f * game.Piped); break;
+            case CookieEvent.WrongColour: _s.Audio.Play(SoundIds.Pipe, 0.65f); break;
+            case CookieEvent.CookieDone: _s.Audio.Play(SoundIds.Sparkle); break;
+            case CookieEvent.Finished: FinishBaking(); break;
+        }
+    }
+
+    private void FinishBaking()
+    {
+        var game = _baking!;
+        bool best = false;
+        Watch(() =>
+        {
+            Progress.Tally("cookies_baked");
+            if (game.Stars == 3) Progress.Tally("cookies_perfect");
+            best = Progress.Record("cookies_best", game.Score);
+        });
+        Earn(game.Tokens);
+        _s.SaveProgress();
+        _s.Audio.Play(game.Stars == 3 ? SoundIds.RoundClear : SoundIds.PerkPick);
+        static string Mark(double score) => $"{score * 100:0}%";
+        _result = new BreakPanels.GameResult(_d.Message("cookie_done_title"), game.Stars == 1 ? "1 star" : $"{game.Stars} stars", "", Palette.Gold,
+            [("Cutting", Mark(game.CutScore.Average())), ("Baking", Mark(game.BakeScore)), ("Icing", Mark(game.IceScore.Average())), ("Best batch", $"{Progress.Count("cookies_best")}%")],
+            game.Tokens, _winter.North.Santa.BakingLines.ElementAtOrDefault(game.Stars - 1) ?? (best ? "Your best batch yet!" : ""));
+        _selected = 0;
+        _place = Place.BakingDone;
+    }
+
+    private void BakingCamera()
+    {
+        var (eye, look) = CookieView.CameraSpot;
+        _s.World.Camera = new Camera3D { Position = eye, Target = look, Up = Vector3.UnitY, FovY = 58, Projection = CameraProjection.Perspective };
+    }
+
+    private void DrawBakingUi(UiCanvas ui)
+    {
+        var game = _baking!;
+        string use = _s.Input.Label(InputAction.Interact);
+        string Key(int i) => _s.Input.Label(InputAction.Part1 + i);
+        var (title, hint) = game.Phase switch
+        {
+            CookiePhase.Cut => ("cookie_cut", _d.Message("cookie_cut_hint", use)),
+            CookiePhase.Bake => ("cookie_bake", _d.Message("cookie_bake_hint", use)),
+            _ => ("cookie_ice", _d.Message("cookie_ice_hint", Key(0), Key(1), Key(2), Key(3))),
+        };
+        _panels.DrawBaking(ui, game, _d.Message(title), hint, _praise, Key);
     }
 
     // ================================================================ panels
@@ -765,15 +1102,16 @@ public sealed class YardController : IScreen
     public void FrameUpdate()
     {
         float dt = Raylib.GetFrameTime();
-        bool free = _panel == Panel.None && _afterFade == null && _place is Place.Yard or Place.Tavern or Place.Range && _panel == Panel.None;
+        bool free = _panel == Panel.None && _afterFade == null && (Afoot || _place == Place.Range);
         _s.Input.SetMouseCaptured(free && Raylib.IsWindowFocused());
         var look = free ? _s.Input.Look() : Vector2.Zero;
         var (at, facing) = Drawn();
         WorldView.Weather.Follow(0.85f, 0.10f, dt);
 
+        if (_place == Place.Yard) at.Y = (float)_yard.Outdoors.Paths.Height(at.X, at.Z); // over the mounds, not through them
         _elf.At = at;
         _elf.Yaw = facing;
-        bool walking = _legs.Walking && _panel == Panel.None && _place is Place.Yard or Place.Tavern;
+        bool walking = _legs.Walking && _panel == Panel.None && Afoot;
         _elf.Pose = new ElfPose(walking, _place == Place.Range ? ElfActivity.Throwing : ElfActivity.None, _throws, Pushing: _snow.Rolling && _place == Place.Yard,
             Cheering: _stunned > 0, Drinking: _drinking > 0);
         _elf.Effect = _effect;
@@ -787,20 +1125,18 @@ public sealed class YardController : IScreen
         switch (_place)
         {
             case Place.Sled: _sledView.UpdateCamera(_sled!, dt); break;
+            case Place.Flight: _flightView.UpdateCamera(_flight!, dt); break;
+            case Place.Baking or Place.BakingDone: BakingCamera(); break;
             case Place.Range:
                 float s = _s.Render.ChaseCamera.MouseSensitivity * MathF.PI / 180 * (_aiming ? 0.6f : 1);
                 _aimYaw = Math.Clamp(_aimYaw + look.X * s, -0.75f, 0.75f);
                 _aimPitch = Math.Clamp(_aimPitch - look.Y * s, -0.12f, 0.75f);
                 AimCamera();
                 break;
-            case Place.Tavern:
-                _tavernCamera.Follow = _s.Settings.CameraFollow;
-                _tavernCamera.Update(look, pixels, null, dt, facing);
-                Sway();
-                break;
             default:
-                _yardCamera.Follow = _s.Settings.CameraFollow;
-                _yardCamera.Update(look, pixels, null, dt, facing);
+                var camera = _place switch { Place.Tavern => _tavernCamera, Place.Santa => _hallCamera, Place.Quarters or Place.FlightDone => _barnCamera, _ => _yardCamera };
+                camera.Follow = _s.Settings.CameraFollow;
+                camera.Update(look, pixels, null, dt, facing);
                 Sway();
                 break;
         }
@@ -832,7 +1168,13 @@ public sealed class YardController : IScreen
         {
             case Place.Tavern: _tavern.Draw(_elf, _chat, time); break;
             case Place.Sled: _sledView.Draw(_sled!, _elf, _s.SledColour, time); break;
+            case Place.Santa or Place.Baking or Place.BakingDone:
+                _rooms.DrawHall(_elf, time, Speaking, _presentWaiting, _baking, (float)(_time - _bakingSince));
+                break;
+            case Place.Quarters or Place.FlightDone: _rooms.DrawQuarters(_elf, time); break;
+            case Place.Flight: _flightView.Draw(_flight!, _elf, time); break;
             default:
+                _yard.YetiTalking = Speaking == "yeti";
                 _yard.Draw(_elf, Progress, new YardView.SnowWork(_snow, _snowBase, BallSpot), _place == Place.Range ? _range : null, _aimYaw, _aimPitch, _aiming, time);
                 break;
         }
@@ -846,13 +1188,32 @@ public sealed class YardController : IScreen
         {
             case Place.Sled: DrawSledUi(ui); break;
             case Place.Range: DrawRangeUi(ui); break;
-            case Place.SledDone or Place.RangeDone:
-                if (_result != null) _panels.DrawResult(ui, _result, _selected, _d.Message("sled_again"), _d.Message("sled_back"));
+            case Place.SledDone or Place.RangeDone or Place.FlightDone or Place.BakingDone:
+                var (again, back) = _place switch { Place.FlightDone => ("ride_again", "cookie_back"), Place.BakingDone => ("cookie_again", "cookie_back"), _ => ("sled_again", "sled_back") };
+                if (_result != null) _panels.DrawResult(ui, _result, _selected, _d.Message(again), _d.Message(back));
+                break;
+            case Place.Flight:
+                var i = _s.Input;
+                string lean = i.UsingGamepad ? "Stick:" : string.Join(" ", new[] { ControlBindings.MoveUp, ControlBindings.MoveLeft, ControlBindings.MoveDown, ControlBindings.MoveRight }.Select(i.LabelFor));
+                FlightView.DrawHud(ui, _flight!, _d.Message("ride_hint", lean), Math.Clamp(_flightHint, 0, 1));
+                break;
+            case Place.Baking: DrawBakingUi(ui); break;
+            case Place.Santa:
+                _yard.DrawLabels(ui, _winter.North.Santa.Spots, _near, elf);
+                DrawVoice(ui);
+                DrawWalkUi(ui);
+                break;
+            case Place.Quarters:
+                _yard.DrawLabels(ui, _winter.North.Quarters.Spots.Where(s => s == _near || Math.Abs(s.X - elf.X) < 5), _near, elf);
+                _rooms.DrawHearts(ui, Progress, elf);
+                DrawVoice(ui);
+                DrawWalkUi(ui);
                 break;
             case Place.Yard:
                 _yard.DrawAdventNumbers(ui, Progress, elf);
-                _yard.DrawLabels(ui, _winter.Yard.Spots, _near, elf);
+                _yard.DrawLabels(ui, MetYeti ? _winter.Yard.Spots : _winter.Yard.Spots.Where(s => s.Id != "yeti"), _near, elf); // no sign gives him away
                 DrawVillageTalk(ui, time);
+                DrawVoice(ui);
                 DrawWalkUi(ui);
                 break;
             case Place.Tavern:
@@ -870,7 +1231,7 @@ public sealed class YardController : IScreen
             case Panel.Paper: _panels.DrawPaper(ui, _paperTitle, _pages[Math.Clamp(_selected, 0, _pages.Length - 1)], _selected, _pages.Length, _closeHot); break;
             case Panel.Pause: _panels.DrawPause(ui, PauseItems, _selected); break;
         }
-        if (_tokenPop > 0)
+        if (_tokenPop > 0 && _result == null) // the result card has its own count
         {
             string text = _tokenPopAmount == 1 ? _d.Message("yard_earned_one") : _d.Message("yard_earned", _tokenPopAmount);
             float up = (1.2f - Math.Min(1.2f, _tokenPop)) * 30;
@@ -924,6 +1285,8 @@ public sealed class YardController : IScreen
     {
         if (_place == Place.Yard && _snow.Rolling) return _d.Message(_snow.BigEnough ? "snow_stack" : "snow_roll");
         if (_near is { Id: "bell" }) return FreePlay ? _d.Message("yard_ring_free") : _d.Message("yard_ring", _run!.Round);
+        if (_near is { Id: "present" }) return _d.Message(_presentWaiting ? "present_ready" : "present_none");
+        if (_near is { Id: "ride" }) return TeamMet < TeamSize ? _d.Message("ride_locked", TeamMet) : _d.Message("ride_ready");
         if (_near != null) return _near.Prompt;
         return _place == Place.Yard && OnSnowPatch ? _d.Message("snow_start") : null;
     }
@@ -1005,7 +1368,7 @@ public sealed class YardController : IScreen
         {
             var inv = System.Globalization.CultureInfo.InvariantCulture;
             _at = _last = (double.Parse(x, inv), double.Parse(z, inv));
-            if (rest.Length > 0) { float yaw = float.Parse(rest[0], inv); _legs.FaceInstantly(yaw); _lastFacing = yaw; _yardCamera.LookAlong(yaw); _tavernCamera.LookAlong(yaw); }
+            if (rest.Length > 0) { float yaw = float.Parse(rest[0], inv); _legs.FaceInstantly(yaw); _lastFacing = yaw; foreach (var c in new[] { _yardCamera, _tavernCamera, _hallCamera, _barnCamera }) c.LookAlong(yaw); }
         }
         switch (parts[0])
         {
@@ -1017,6 +1380,27 @@ public sealed class YardController : IScreen
                 for (int i = 0; i < 60 * 60 && _sled!.S < s; i++) { _sled.Update(new SledCommand(Math.Clamp(-_sled.X * 0.8 - _sled.SideSpeed * 0.3, -1, 1), 1)); _sledView.AfterStep(_sled); }
                 _sled!.Drain();
                 break;
+            case "santa" or "quarters":
+                var spotAt = _at;
+                var room = parts[0] == "santa" ? (InteriorLayout)_winter.North.Santa : _winter.North.Quarters;
+                if (parts.Length == 1) EnterRoom(parts[0] == "santa" ? Place.Santa : Place.Quarters, room);
+                else (_place, _at) = (parts[0] == "santa" ? Place.Santa : Place.Quarters, spotAt);
+                _last = _at;
+                if (parts.Length == 1) _lastFacing = 180;
+                if (parts.Length > 2 && room.Spots.Find(s => s.Id == string.Join(":", parts[2..])) is { } use) Use(use);
+                break;
+            case "flight":
+                StartFlight();
+                double along = parts.Length > 2 ? double.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture) : 0;
+                for (int k = 0; k < 60 * 120 && _flight!.S < along; k++) { SteerToStar(_flight); _flightView.AfterStep(_flight); }
+                break;
+            case "bake":
+                StartBaking();
+                for (int k = 0; k < 60 * 120 && parts.Length > 2 && !_baking!.Phase.ToString().Equals(parts[2], StringComparison.OrdinalIgnoreCase); k++)
+                    _baking.Update(_baking.Phase == CookiePhase.Cut ? Math.Abs(_baking.Cutter) < 0.2 : _baking.Heat > 0.8, _baking.Phase == CookiePhase.Ice && k % 8 == 0 ? _baking.Icing[_baking.Current][_baking.Piped] + 1 : 0);
+                if (_baking!.Phase == CookiePhase.Done) FinishBaking();
+                break;
+            case "yeti": if (parts.Length == 1) { _at = _last = (99.6, -17.2); _legs.FaceInstantly(180); _lastFacing = 180; _yardCamera.LookAlong(180); } Use(_winter.Yard.Spot("yeti")!); break;
             case "range": StartRange(); _aimPitch = 0.12f; break;
             case "advent": Open(Panel.Advent); break;
             case "shop": Open(Panel.Shop); break;

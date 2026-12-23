@@ -70,6 +70,7 @@ public sealed class YardView
         if (range != null) DrawRange(range, aimYaw, aimPitch, aiming);
         else DrawIdleTargets(time);
         DrawVillagers(time);
+        DrawHollow(progress, elf.At, time);
         if (!hidePlayer) DrawPlayer(_player, elf, time);
         if (Vector3.DistanceSquared(_world.Camera.Position, new Vector3(14, 1, -1)) < 22 * 22)
         {
@@ -78,6 +79,11 @@ public sealed class YardView
         }
         Outdoors.Draw(WorldView.Weather, time, near: true, shell: true);
         Outdoors.DrawAir(WorldView.Weather, time, indoors: false);
+        Rlgl.DisableDepthMask();
+        Raylib.BeginBlendMode(BlendMode.Additive);
+        DrawEyes(elf.At, time);
+        Raylib.EndBlendMode();
+        Rlgl.EnableDepthMask();
         DrawSprites(elf, time);
         Raylib.EndMode3D();
     }
@@ -85,7 +91,7 @@ public sealed class YardView
     /// <summary>Draws the elf with what it is wearing, holding and suffering from.</summary>
     public void DrawPlayer(ElfFigure figure, BreakElf elf, double time)
     {
-        Raylib.DrawCylinder(elf.At + new Vector3(0, 0.025f, 0), 0.32f, 0.32f, 0.01f, 16, Palette.Shadow);
+        Raylib.DrawCylinder(elf.At + new Vector3(0, 0.035f, 0), 0.32f, 0.32f, 0.01f, 16, Palette.Shadow);
         figure.Worn.RemoveAll(w => w.Model == AssetLibrary.MoustacheModel);
         if (elf.Effect == DrinkEffect.Foam) figure.Worn.Add((AssetLibrary.MoustacheModel, Color.White, true));
         figure.InHand = elf.Mug ? AssetLibrary.MugModel : null;
@@ -192,7 +198,11 @@ public sealed class YardView
             var (at, yaw, walking) = Villager(i, time);
             bool singing = _content.Winter.Yard.Elves[i].Topic == "carols";
             if (singing) at += new Vector3(0, 0.19f + 0.03f * MathF.Abs(MathF.Sin((float)time * 4 + i)), 0);
-            else Raylib.DrawCylinder(at + new Vector3(0, 0.025f, 0), 0.3f, 0.3f, 0.01f, 12, Palette.Shadow);
+            else
+            {
+                at.Y = (float)Outdoors.Paths.Height(at.X, at.Z);
+                Raylib.DrawCylinder(at + new Vector3(0, 0.035f, 0), 0.3f, 0.3f, 0.01f, 12, Palette.Shadow);
+            }
             _villagers[i].Draw(at, yaw, new ElfPose(walking, ElfActivity.None, 0), dt);
         }
     }
@@ -253,6 +263,61 @@ public sealed class YardView
             Raylib.DrawModelEx(rolling, new Vector3(0, -radius, 0), Vector3.UnitY, 0, new Vector3(radius * 2), Color.White);
             Rlgl.PopMatrix();
         }
+    }
+
+    // ================================================================ the hollow
+
+    /// <summary>Set while Mumbleflake is talking: he leans in.</summary>
+    public bool YetiTalking { get; set; }
+
+    /// <summary>
+    /// Mumbleflake among his wonky toys. He breathes, turns shyly to follow a visitor, and until somebody finds him there is
+    /// only a pair of eyes among the trees.
+    /// </summary>
+    private void DrawHollow(PlayerProgress progress, Vector3 elf, double time)
+    {
+        var den = _content.Winter.North.Yeti;
+        if (den.Name == "") return;
+        var at = new Vector3((float)den.At.X, 0, (float)den.At.Z);
+        if (Vector3.DistanceSquared(at, _world.Camera.Position) > 45 * 45) return;
+        float t = WorldEffects.ReducedMotion ? 0 : (float)time;
+        var to = elf - at;
+        float look = to.Length() < 11 ? Math.Clamp(PlayerTurn(MathF.Atan2(to.X, to.Z) * 57.3f, (float)den.Yaw), -50, 50) : 12 * MathF.Sin(t * 0.3f);
+        _yetiYaw += PlayerTurn((float)den.Yaw + look, _yetiYaw) * Math.Min(1, Raylib.GetFrameTime() * 2.5f);
+        float breath = 1 + 0.014f * MathF.Sin(t * 1.4f);
+        Raylib.DrawCylinder(at + new Vector3(0, 0.02f, 0), 0.95f, 0.95f, 0.01f, 18, Palette.Shadow);
+        if (_assets.TryGetModel("yeti.glb", out var yeti))
+            Raylib.DrawModelEx(yeti, at + new Vector3(0, YetiTalking ? 0.02f * MathF.Abs(MathF.Sin(t * 7)) : 0, 0), Vector3.UnitY, _yetiYaw + 1.5f * MathF.Sin(t * 0.8f), new Vector3(breath, 2 - breath, breath), Color.White);
+        int toys = Math.Min(den.ToySpots.Count, den.ToysAtFirst + progress.Count("botched"));
+        string[] kinds = ["toy_bear_botched.glb", "toy_train_botched.glb", "toy_robot_botched.glb", "toy_boat_botched.glb"];
+        for (int i = 0; i < toys; i++)
+        {
+            var s = den.ToySpots[i];
+            float hop = MathF.Max(0, MathF.Sin(t * 1.3f + i * 2.1f) - 0.93f) * 1.3f; // now and then one of them seems to move
+            if (_assets.TryGetModel(kinds[i % kinds.Length], out var toy))
+                Raylib.DrawModelEx(toy, new Vector3((float)s[0], 0.02f + hop, (float)s[1]), Vector3.UnitY, (float)s[2], new Vector3(1.05f), Color.White);
+        }
+    }
+
+    private float _yetiYaw;
+
+    private static float PlayerTurn(float to, float from)
+    {
+        float d = (to - from) % 360;
+        return d > 180 ? d - 360 : d < -180 ? d + 360 : d;
+    }
+
+    /// <summary>Two pale eyes, blinking, for a passer-by who hasn't met him yet.</summary>
+    private void DrawEyes(Vector3 elf, double time)
+    {
+        var den = _content.Winter.North.Yeti;
+        if (den.Name == "" || Outdoors.Has("met:yeti")) return;
+        var at = new Vector3((float)den.At.X, 2.08f, (float)den.At.Z + 0.6f);
+        float d = Vector3.Distance(at, elf);
+        if (d is < 5 or > 24 || time % 4.7 < 0.18) return;
+        float fade = Math.Clamp((d - 5) / 3, 0, 1);
+        var right = Vector3.Normalize(Vector3.Cross(_world.Camera.Target - _world.Camera.Position, Vector3.UnitY));
+        foreach (int s in new[] { -1, 1 }) Raylib.DrawBillboard(_world.Camera, Outdoors.Soft, at + right * s * 0.16f, 0.24f, new Color(190, 235, 255, (int)(235 * fade)));
     }
 
     // ================================================================ the snowball range

@@ -4,6 +4,7 @@
 // helpers, calmed, bigMargin, scraped, punchedOut, perfect.
 {
   "name": "The Tipsy Reindeer",
+  "room": "tavern_room", "ceiling": 2.75,
   "bounds": { "minX": -5.35, "minZ": -3.3, "maxX": 5.35, "maxZ": 3.85 },
   "start": { "x": 0, "z": 1.6 },
 
@@ -20,18 +21,16 @@
     {"model": "tavern_table", "x": -3.3, "z": 0.1},
     {"model": "tavern_table", "x": -2.9, "z": 2.7},
     {"model": "tavern_table", "x": 2.8, "z": 1.2},
-    {"model": "tavern_table", "x": 4.3, "z": 3.0},
     {"model": "tavern_stool", "x": -4.07, "z": -0.28},
     {"model": "tavern_stool", "x": -2.55, "z": 0.51},
     {"model": "tavern_stool", "x": -3.64, "z": 3.14},
     {"model": "tavern_stool", "x": -2.23, "z": 2.16},
     {"model": "tavern_stool", "x": 2.17, "z": 1.78},
     {"model": "tavern_stool", "x": 3.6, "z": 0.88},
-    {"model": "tavern_stool", "x": 3.45, "z": 2.86},
-    {"model": "tavern_stool", "x": 4.54, "z": 2.18},
     {"model": "tavern_stool", "x": 2.3, "z": -1.45},
     {"model": "tavern_stool", "x": 3.4, "z": -1.45},
-    {"model": "tavern_stool", "x": 4.5, "z": -1.45}
+    {"model": "tavern_stool", "x": 4.5, "z": -1.45},
+    {"model": "prop_tree", "x": -4.7, "z": 3.15, "scale": 0.82}
   ],
   "colliders": [
     {"name": "bar", "x": 2.3, "z": -2.3, "w": 6.0, "d": 0.9},
@@ -39,18 +38,19 @@
     {"name": "table 0", "x": -3.3, "z": 0.1, "w": 1.0, "d": 1.0},
     {"name": "table 1", "x": -2.9, "z": 2.7, "w": 1.0, "d": 1.0},
     {"name": "table 2", "x": 2.8, "z": 1.2, "w": 1.0, "d": 1.0},
-    {"name": "table 3", "x": 4.3, "z": 3.0, "w": 1.0, "d": 1.0},
     {"name": "stool 0", "x": -4.07, "z": -0.28, "w": 0.3, "d": 0.3},
     {"name": "stool 1", "x": -2.55, "z": 0.51, "w": 0.3, "d": 0.3},
     {"name": "stool 2", "x": -3.64, "z": 3.14, "w": 0.3, "d": 0.3},
     {"name": "stool 3", "x": -2.23, "z": 2.16, "w": 0.3, "d": 0.3},
     {"name": "stool 4", "x": 2.17, "z": 1.78, "w": 0.3, "d": 0.3},
     {"name": "stool 5", "x": 3.6, "z": 0.88, "w": 0.3, "d": 0.3},
-    {"name": "stool 6", "x": 3.45, "z": 2.86, "w": 0.3, "d": 0.3},
-    {"name": "stool 7", "x": 4.54, "z": 2.18, "w": 0.3, "d": 0.3},
     {"name": "stool 8", "x": 2.3, "z": -1.45, "w": 0.3, "d": 0.3},
     {"name": "stool 9", "x": 3.4, "z": -1.45, "w": 0.3, "d": 0.3},
-    {"name": "stool 10", "x": 4.5, "z": -1.45, "w": 0.3, "d": 0.3}
+    {"name": "stool 10", "x": 4.5, "z": -1.45, "w": 0.3, "d": 0.3},
+    {"name": "tree", "x": -4.7, "z": 3.15, "w": 1.3, "d": 1.3},
+    {"name": "stage", "x": 4.45, "z": 3.0, "w": 2.2, "d": 2.0},
+    {"name": "kegs", "x": 5.1, "z": 1.35, "w": 0.7, "d": 0.7},
+    {"name": "sleeping reindeer", "x": -3.5, "z": -1.7, "w": 1.6, "d": 0.7}
   ],
   "lights": [
     {"name": "hearth", "x": -3.4, "y": 0.7, "z": -2.3, "color": [1, 0.55, 0.25], "intensity": 3.0, "radius": 7.5, "flicker": 0.35},
@@ -59,9 +59,10 @@
     {"name": "candle 0", "x": -3.3, "y": 1.0, "z": 0.1, "color": [1.0, 0.62, 0.28], "intensity": 0.7, "radius": 3, "flicker": 0.25},
     {"name": "candle 1", "x": -2.9, "y": 1.0, "z": 2.7, "color": [1.0, 0.62, 0.28], "intensity": 0.7, "radius": 3, "flicker": 0.25},
     {"name": "candle 2", "x": 2.8, "y": 1.0, "z": 1.2, "color": [1.0, 0.62, 0.28], "intensity": 0.7, "radius": 3, "flicker": 0.25},
-    {"name": "candle 3", "x": 4.3, "y": 1.0, "z": 3.0, "color": [1.0, 0.62, 0.28], "intensity": 0.7, "radius": 3, "flicker": 0.25},
     {"name": "window west", "x": -3.2, "y": 1.8, "z": 3.4, "color": [0.5, 0.62, 0.98], "intensity": 0.5, "radius": 3.5, "flicker": 0.0},
-    {"name": "window east", "x": 3.2, "y": 1.8, "z": 3.4, "color": [0.5, 0.62, 0.98], "intensity": 0.5, "radius": 3.5, "flicker": 0.0}
+    {"name": "window east", "x": 3.2, "y": 1.8, "z": 3.4, "color": [0.5, 0.62, 0.98], "intensity": 0.5, "radius": 3.5, "flicker": 0.0},
+    {"name": "stage", "x": 4.3, "y": 1.9, "z": 2.2, "color": [1, 0.8, 0.55], "intensity": 1.4, "radius": 4.5, "flicker": 0.05},
+    {"name": "tree", "x": -4.5, "y": 1.4, "z": 2.8, "color": [1, 0.7, 0.5], "intensity": 0.9, "radius": 3.2, "flicker": 0.15}
   ],
 
   // cameo: one of your own helpers sits here once you have any. standing: behind the bar.
@@ -72,12 +73,13 @@
     {"x": -2.23, "z": 2.16, "yaw": -50.9, "topic": "coal", "hat": "#5A5A60", "cameo": true},
     {"x": 2.17, "z": 1.78, "yaw": 132.5, "topic": "wrapping", "hat": "#C8323A"},
     {"x": 3.6, "z": 0.88, "yaw": -68.0, "topic": "wrapping", "hat": "#2F8A52", "cameo": true},
-    {"x": 3.45, "z": 2.86, "yaw": 80.9, "topic": "assembly", "hat": "#E8BB57"},
-    {"x": 4.54, "z": 2.18, "yaw": -16.5, "topic": "assembly", "hat": "#8EC9CF"},
     {"x": 2.3, "z": -1.45, "yaw": 180, "topic": "banter", "hat": "#8C6043"},
     {"x": 3.4, "z": -1.45, "yaw": 180, "topic": "banter", "hat": "#3F7FB5", "cameo": true},
     {"x": 4.5, "z": -1.45, "yaw": 180, "topic": "assembly", "hat": "#BA2D33"},
-    {"x": 1.6, "z": -2.95, "yaw": 0, "topic": "barkeep", "hat": "#225E4C", "standing": true}
+    {"x": 1.6, "z": -2.95, "yaw": 0, "topic": "barkeep", "hat": "#225E4C", "standing": true},
+    {"x": 3.95, "y": 0.22, "z": 2.55, "yaw": -150, "topic": "band", "hat": "#C8323A", "plays": "elf_accordion"},
+    {"x": 4.85, "y": 0.22, "z": 2.5, "yaw": -165, "topic": "band", "hat": "#2F8A52", "plays": "elf_drum"},
+    {"x": 4.5, "y": 0.22, "z": 3.25, "yaw": -160, "topic": "band", "hat": "#E8BB57", "plays": "elf_fiddle"}
   ],
 
   // effect: wobble (weave about, giggles), foam (a moustache), warm (rosy cheeks and steam), sparkle. All harmless, all brief.
@@ -133,7 +135,7 @@
       "Pour me another Jingle Ale, I've got a 5-minute shift in two minutes.",
       "Tell Santa the rush order can wait till I finish this eggnog.",
       "Is it still Christmas if you're in it every day?",
-      "I asked for a day off. He laughed. Ho, ho, and also ho.",
+      "I asked for a day off. He laughed. Ho, ho, and also ho.", "Footprints by the snow globe again. BARE ones. Size forty.", "Where do the botched toys go? The barrel's always empty by morning.",
       "Retirement's in 600 years. Not that I'm counting.",
       "They named a perk after my boots. I got no boots out of it.",
       "The sled run's fast tonight. Mind the drift on the last bend.",
@@ -145,8 +147,29 @@
       "Same again?",
       "Last orders is never.",
       "That's not foam, that's fresh snow. Roof leaks.",
-      "Tips go in the jar. The jar goes to the reindeer.",
+      "Something big and white was singing to a teddy last night. I've stopped serving myself.", "Tips go in the jar. The jar goes to the reindeer.",
       "House rule: ring the bell, buy the gossip."
+    ],
+    "band": [
+      "This one's in the key of G. Probably.",
+      "Any requests? Not that one.",
+      "Two, three, four, and... no, wait.",
+      "We're here all winter!",
+      "That was 'Deck the Halls'. This is also 'Deck the Halls'.",
+      "My uncle carved this fiddle. Badly."
+    ],
+    "deer": [
+      "Vixen's had my lunch again. Through a locked door.",
+      "Nine reindeer, thirty-six hooves, one brush.",
+      "Biscuit did a whole lap last night! On purpose, this time.",
+      "Don't stand behind Donner after sprouts.",
+      "They fly better if you say please."
+    ],
+    "porch": [
+      "Wipe your boots. He notices. SHE notices.",
+      "Two hundred bows on that porch. I tied them all. All of them.",
+      "Those are his legs up the chimney. He says it's 'practice'.",
+      "Go on in, they like company."
     ],
     "carols": [
       "Deck the halls with overtime...",
@@ -198,7 +221,7 @@
     "REMINDER: the reindeer are colleagues, not furniture.",
     "WANTED: elf with own ladder. Must be tall. (Ha.)",
     "HAMMER AWARENESS WEEK. Be aware of hammers.",
-    "KARAOKE FRIDAY. No 'Rudolph'. He's still upset.",
+    "KARAOKE FRIDAY. No sleigh songs. The team are regulars.",
     "SUGGESTION BOX has been moved to the fireplace.",
     "EMPLOYEE OF THE MONTH: Santa (412th month running)",
     "FREE to good home: 40 green ribbons, tied"
@@ -211,7 +234,7 @@
     "Dear Santa, I want nothing. This is a test. - Oscar",
     "Dear Santa, one (1) dragon. I have read the rules and can't find anything against it. - Lily",
     "Dear Santa, my brother is writing to you as well. Don't believe a word of it. - Tom",
-    "Dear Santa, is Rudolph all right? I worry. - Hana, 5",
+    "Dear Santa, are the reindeer warm enough? I worry. - Hana, 5",
     "Dear Santa, thank you for the coal. I drew a face on it. His name is Keith. - Jack",
     "Dear Elves, I know it's really you. Thank you. - Grace, 8",
     "Dear Santa, please bring snow. We only have the wet kind. - Samir",

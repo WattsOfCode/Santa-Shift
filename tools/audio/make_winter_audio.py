@@ -104,6 +104,57 @@ def deer(rng):
     return finish(snort, 0.5)
 
 
+def knock(rng):
+    out = silence(0.75)
+    for at, g in ((0, 0.9), (0.17, 0.75), (0.36, 1)):
+        mix_into(out, thud(210, 0.16, 0.035), at=at, gain=g)
+        mix_into(out, decay_env(biquad(noise(0.06, rng), "bandpass", 1100, 1.5), 0.012), at=at, gain=0.7 * g)
+    return finish(out, 0.5)
+
+
+def ho_ho(rng):
+    """Three big round chuckles from deep in an armchair."""
+    out = silence(1.25)
+    for k, (at, f) in enumerate(((0, 138), (0.36, 128), (0.72, 112))):
+        voice = tone(f, 0.3, glide_to=f * 0.8, wave_kind="square", vibrato=(6, 0.02))
+        vowel = biquad(voice, "bandpass", 430, 2.2)
+        mix_into(vowel, biquad(voice, "bandpass", 820, 4), gain=0.5)
+        mix_into(vowel, biquad(noise(0.3, rng), "bandpass", 700, 1), gain=0.08)
+        mix_into(out, env(vowel, [(0, 0), (0.05, 1), (0.18, 0.7), (0.3, 0)]), at=at, gain=1 - 0.1 * k)
+    return finish(biquad(out, "lowpass", 1900), 0.5)
+
+
+def yeti_hum(rng):
+    """A large, shy "mm-hmm?": two soft low notes, the second going up."""
+    out = silence(0.95)
+    for at, a, b, n in ((0, 150, 132, 0.34), (0.38, 140, 205, 0.5)):
+        voice = tone(a, n, glide_to=b, wave_kind="triangle", vibrato=(7, 0.025))
+        mix_into(voice, tone(a * 2, n, glide_to=b * 2), gain=0.3)
+        mix_into(out, env(voice, [(0, 0), (0.08, 1), (n - 0.12, 0.8), (n, 0)]), at=at)
+    return finish(biquad(out, "lowpass", 900), 0.5)
+
+
+def sleigh_bells(rng):
+    """Four shakes of a strap of little bells."""
+    out = silence(1.5)
+    for k in range(4):
+        for _ in range(7):
+            f = rng.uniform(3300, 5200)
+            mix_into(out, bell(f, 0.22, decay=0.06, bright=0.4), at=k * 0.3 + rng.uniform(0, 0.035), gain=(1, 0.55, 0.8, 0.5)[k] * rng.uniform(0.4, 1))
+    return finish(out, 0.3)
+
+
+def oven_bell(rng):
+    return finish(bell(note("B5"), 1.0, decay=0.4), 0.45)
+
+
+def pipe_icing(rng):
+    """A little squeeze of the icing bag."""
+    out = env(tone(430, 0.16, glide_to=760, wave_kind="triangle"), [(0, 0), (0.03, 1), (0.16, 0)])
+    mix_into(out, env(biquad(noise(0.16, rng), "bandpass", 1500, 2, freq_to=2600), [(0, 0), (0.04, 0.6), (0.16, 0)]), gain=0.5)
+    return finish(out, 0.35)
+
+
 # ================================================================ snow and sledding
 
 def snow_crunch(rng, seconds, bright):
@@ -371,7 +422,7 @@ def music_tavern(rng):
 
 
 SOUNDS = {f.__name__: f for f in (
-    helper_chirp, helper_upset, coal_bell, doors_open, door_creak, yard_bell, tavern_bell, paper, deer, snow_roll, snow_throw, snow_hit, snow_thud,
+    helper_chirp, helper_upset, coal_bell, doors_open, door_creak, yard_bell, tavern_bell, paper, deer, knock, ho_ho, yeti_hum, sleigh_bells, oven_bell, pipe_icing, snow_roll, snow_throw, snow_hit, snow_thud,
     sled_jump, sled_boost, gate, token, sip, burp, giggle, sparkle, wind_loop, slide_loop, crowd_loop, music_yard, music_tavern)}
 SOUNDS.update({f"snow_step_{n}": snow_step(n) for n in range(1, 5)})
 HALF_RATE = {"wind_loop", "crowd_loop", "music_yard", "music_tavern"}  # long ones: 22 kHz is plenty and halves the file

@@ -48,6 +48,7 @@ public static class ContentLoader
         {
             Yard = yard?.Yard ?? new(), Sled = yard?.Sled ?? new(), Range = yard?.Range ?? new(),
             Tavern = ReadIfThere<TavernBook>(dataDirectory, "tavern.json", warnings) ?? new(),
+            North = ReadIfThere<NorthPole>(dataDirectory, "northpole.json", warnings) ?? new(),
             Advent = ReadIfThere<AdventFile>(dataDirectory, "advent.json", warnings)?.Doors.OrderBy(d => d.Day).ToList() ?? [],
             Shop = ReadIfThere<ShopFile>(dataDirectory, "shop.json", warnings)?.Items ?? [],
         };

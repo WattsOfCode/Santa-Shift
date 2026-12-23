@@ -136,7 +136,7 @@ public sealed class BreakPanels(GameContent content, IInputService input)
 
     public void DrawShop(UiCanvas ui, PlayerProgress p, int selected, bool closeHot)
     {
-        const float x = 70, y = 22, w = 820, h = 496, cw = 252, ch = 57, gap = 7;
+        const float x = 70, y = 22, w = 820, h = 496, cw = 252, ch = 49, gap = 6;
         var d = content.Dialogue;
         Frame(ui, x, y, w, h, d.Message("shop_title"), closeHot, p);
         float gx = x + 25, gy = y + 54;
@@ -149,10 +149,10 @@ public sealed class BreakPanels(GameContent content, IInputService input)
             ui.FillRounded(cx, cy, cw, ch, wearing ? Palette.Hex("#2A5C4B") : owned ? Palette.Hex("#24313D") : Palette.Hex("#2B3846"), 0.14f);
             if (on) ui.OutlineRounded(cx - 1, cy - 1, cw + 2, ch + 2, Palette.Gold, 2.5f, 0.15f);
             Icon(ui, item, cx + 29, cy + ch / 2, later);
-            ui.Text(ui.Fit(item.Name, 16, cw - 66), cx + 58, cy + 7, 16, later ? Palette.Shade(Palette.Snow, 0.5f) : Palette.Snow);
+            ui.Text(ui.Fit(item.Name, 16, cw - 66), cx + 58, cy + 5, 16, later ? Palette.Shade(Palette.Snow, 0.5f) : Palette.Snow);
             string status = owned ? item.Slot == ShopSlot.Village ? d.Message("shop_built") : d.Message(wearing ? "shop_take_off" : "shop_wear")
                 : later ? d.Message("shop_later", p.VillageItems(content.Winter.Shop), item.AfterVillage) : can ? d.Message("shop_buy", item.Price) : d.Message("shop_short", item.Price - p.Tokens);
-            ui.Text(status, cx + 58, cy + 31, 14, owned ? Palette.Ice : can ? Palette.Gold : Palette.Shade(Palette.Snow, 0.55f));
+            ui.Text(status, cx + 58, cy + 26, 14, owned ? Palette.Ice : can ? Palette.Gold : Palette.Shade(Palette.Snow, 0.55f));
             Hits.Add(i, cx, cy, cw, ch);
         }
         var pick = Shelves[Math.Clamp(selected, 0, Shelves.Count - 1)];
@@ -310,6 +310,59 @@ public sealed class BreakPanels(GameContent content, IInputService input)
             ui.FillRounded(bx, y + h - 50, bw, 36, on ? Palette.Gold : Palette.WithAlpha(Palette.Snow, 30), 0.4f);
             ui.Text(labels[i], bx + bw / 2, y + h - 42, 18, on ? Palette.Ink : Palette.Snow, Align.Center);
             Hits.Add(i, bx, y + h - 50, bw, 36);
+        }
+    }
+
+    // ================================================================ baking
+
+    /// <summary>The job in hand, along the bottom: what to press, the oven's dial, or the icing card.</summary>
+    public void DrawBaking(UiCanvas ui, SantaShift.Core.Rules.CookieGame g, string title, string hint, string? praise, Func<int, string> key)
+    {
+        const float x = 210, y = 392, w = 540, h = 132;
+        ui.FillRounded(x, y, w, h, Palette.WithAlpha(Panel, 235), 0.12f);
+        ui.OutlineRounded(x, y, w, h, Palette.WithAlpha(Palette.Gold, 160), 2, 0.12f);
+        ui.Text(title, x + 22, y + 10, 24, Palette.Gold);
+        for (int i = 0; i < 3; i++) // the three jobs
+            ui.Circle(x + w - 28 - (2 - i) * 20, y + 24, 6, i < (int)g.Phase ? Palette.Pine : i == (int)g.Phase ? Palette.Gold : Palette.WithAlpha(Palette.Snow, 60));
+        ui.Text(hint, x + w / 2, y + h - 27, 16, Palette.Snow, Align.Center);
+        if (praise != null) ui.Text(praise, 480, 352, 26, Palette.Gold, Align.Center);
+        float my = y + 68;
+        switch (g.Phase)
+        {
+            case SantaShift.Core.Rules.CookiePhase.Cut:
+                ui.FillRounded(x + 60, my - 7, w - 120, 14, Palette.WithAlpha(Palette.Snow, 40), 0.5f);
+                ui.FillRounded(480 - 36, my - 7, 72, 14, Palette.Pine, 0.4f);
+                ui.Fill(480 - 2, my - 11, 4, 22, Palette.Gold);
+                ui.Circle(480 + (float)g.Cutter * (w / 2 - 66), my, 11, Palette.Snow);
+                ui.Text($"{Math.Min(g.Current + 1, 5)} of 5", x + w / 2, y + 16, 16, Palette.Ice, Align.Center);
+                break;
+            case SantaShift.Core.Rules.CookiePhase.Bake:
+                float bx = x + 60, bw = w - 120;
+                ui.FillRounded(bx, my - 10, bw, 20, Palette.Hex("#EBD6A8"), 0.4f);
+                ui.Fill(bx + bw * 0.4f, my - 10, bw * 0.32f, 20, Palette.Hex("#E3BE79"));
+                ui.Fill(bx + bw * (float)SantaShift.Core.Rules.CookieGame.GoldenFrom, my - 10, bw * (float)(SantaShift.Core.Rules.CookieGame.GoldenTo - SantaShift.Core.Rules.CookieGame.GoldenFrom), 20, Palette.Gold);
+                ui.FillRounded(bx + bw * (float)SantaShift.Core.Rules.CookieGame.GoldenTo, my - 10, bw * 0.1f, 20, Palette.Hex("#4A2A1A"), 0.4f);
+                float at = bx + bw * (float)g.Heat;
+                ui.Triangle(new(at - 9, my - 25), new(at + 9, my - 25), new(at, my - 11), Palette.Snow);
+                ui.Fill(at - 1.5f, my - 12, 3, 24, Palette.Ink);
+                ui.Text("GOLDEN", bx + bw * 0.81f, my + 12, 11, Palette.Gold, Align.Center);
+                break;
+            case SantaShift.Core.Rules.CookiePhase.Ice:
+                var run = g.Icing[g.Current];
+                float cw = 44, left = 480 - run.Count * cw / 2;
+                for (int i = 0; i < run.Count; i++)
+                {
+                    var (_, colour) = CookieView.Icing[run[i]];
+                    bool done = i < g.Piped, next = i == g.Piped;
+                    float cx = left + i * cw + cw / 2;
+                    if (next) ui.Circle(cx, my, 20, Palette.Snow);
+                    ui.Circle(cx, my, 16, done ? Palette.Shade(colour, 0.45f) : colour);
+                    if (done) ui.Text(g.OnCookie[g.Current][i] == run[i] ? "ok" : "x", cx, my - 8, 14, Palette.Snow, Align.Center);
+                    else ui.Text(key(run[i]), cx, my - 10, 18, run[i] >= 2 ? Palette.Ink : Palette.Snow, Align.Center);
+                }
+                ui.FillRounded(x + 170, y + 20, 200, 8, Palette.WithAlpha(Palette.Snow, 40), 0.6f);
+                ui.FillRounded(x + 170, y + 20, 200 * (float)g.IceTime, 8, g.IceTime < 0.3 ? Palette.Berry : Palette.Ice, 0.6f);
+                break;
         }
     }
 

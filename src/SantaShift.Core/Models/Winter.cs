@@ -10,6 +10,7 @@ public sealed class WinterContent
     public SledData Sled { get; init; } = new();
     public RangeData Range { get; init; } = new();
     public TavernBook Tavern { get; init; } = new();
+    public NorthPole North { get; init; } = new();
     public IReadOnlyList<AdventDoor> Advent { get; init; } = [];
     public IReadOnlyList<ShopItem> Shop { get; init; } = [];
 
@@ -67,6 +68,13 @@ public sealed class YardProp
     public string? Needs { get; init; }
 }
 
+/// <summary>A trail: points x, z and half its width.</summary>
+public sealed class YardTrail
+{
+    public double Half { get; init; } = 1;
+    public List<double[]> Points { get; init; } = [];
+}
+
 /// <summary>An elf about the village, standing or strolling between two points.</summary>
 public sealed class YardElf
 {
@@ -96,6 +104,25 @@ public sealed class YardLayout
 
     /// <summary>Where finished snowmen stand, in the order they are built (the oldest melts when all are taken).</summary>
     public List<MetrePoint> SnowmanSpots { get; init; } = [];
+
+    /// <summary>More places to walk, joined on to the bounds (the hollow behind Santa's house).</summary>
+    public List<MetreRect> Nooks { get; init; } = [];
+
+    /// <summary>Trodden trails between the houses, as points to curve through.</summary>
+    public List<YardTrail> Trails { get; init; } = [];
+
+    /// <summary>How many snow mounds to heap up, and where to leave the snow flat for games.</summary>
+    public int Mounds { get; init; }
+    public List<MetreRect> KeepFlat { get; init; } = [];
+
+    /// <summary>Extra fir trees: x, z, size.</summary>
+    public List<double[]> Pines { get; init; } = [];
+
+    /// <summary>Big footprints in the snow, leading somewhere: a line of points.</summary>
+    public List<double[]> Footprints { get; init; } = [];
+
+    /// <summary>Chimney tops that smoke.</summary>
+    public List<YardProp> Smoke { get; init; } = [];
 
     /// <summary>Where there is clean snow to roll a snowball in.</summary>
     public MetreRect SnowPatch { get; init; } = new();
@@ -207,17 +234,130 @@ public sealed class TavernSeat
 
     /// <summary>Standing (behind the bar) instead of sitting.</summary>
     public bool Standing { get; init; }
+
+    /// <summary>Up on the stage: this instrument (a model worn on the chest), played with some bounce.</summary>
+    public string? Plays { get; init; }
+    public double Y { get; init; }
 }
 
-public sealed class TavernBook
+/// <summary>Somewhere indoors to walk about on a break: metres from its own middle, z towards the door.</summary>
+public class InteriorLayout
 {
-    public string Name { get; init; } = "The Tipsy Reindeer";
+    /// <summary>The room's model.</summary>
+    public string Room { get; init; } = "";
     public MetreRect Bounds { get; init; } = new();
     public MetrePoint Start { get; init; } = new();
+
+    /// <summary>How high the camera may go.</summary>
+    public double Ceiling { get; init; } = 2.75;
     public List<YardSpot> Spots { get; init; } = [];
     public List<YardProp> Props { get; init; } = [];
     public List<MetreBox> Colliders { get; init; } = [];
     public List<RoomLight> Lights { get; init; } = [];
+}
+
+/// <summary>Elf Row, Santa's house, the Reindeer Quarters and the sleigh flight (northpole.json).</summary>
+public sealed class NorthPole
+{
+    /// <summary>Front doors to knock on, by yard spot id.</summary>
+    public List<ElfHome> Homes { get; init; } = [];
+    public SantaHome Santa { get; init; } = new();
+    public DeerQuarters Quarters { get; init; } = new();
+    public FlightData Flight { get; init; } = new();
+    public YetiHome Yeti { get; init; } = new();
+}
+
+/// <summary>
+/// Mumbleflake, who lives in the hollow behind Santa's house and isn't on any sign. Every toy botched at the bench finds its way
+/// to him; he mends them, more or less, and keeps them company.
+/// </summary>
+public sealed class YetiHome
+{
+    public string Name { get; init; } = "";
+    public MetrePoint At { get; init; } = new();
+    public double Yaw { get; init; }
+
+    /// <summary>Tokens for finding him the first time.</summary>
+    public int FirstTokens { get; init; } = 10;
+
+    /// <summary>What he says the first time, then in turn on later visits. {0} is how many wonky toys he has taken in.</summary>
+    public string[] First { get; init; } = [];
+    public string[] Lines { get; init; } = [];
+
+    /// <summary>Places for his toys to sit (x, z, yaw). Three are always there; one more for each toy ever botched.</summary>
+    public List<double[]> ToySpots { get; init; } = [];
+    public int ToysAtFirst { get; init; } = 3;
+}
+
+public sealed class ElfHome
+{
+    /// <summary>The yard spot ("knock_pip").</summary>
+    public string Spot { get; init; } = "";
+
+    /// <summary>What is called through the door, in turn.</summary>
+    public string[] Lines { get; init; } = [];
+}
+
+public sealed class SantaHome : InteriorLayout
+{
+    /// <summary>What Santa says from his armchair, and what he says about the shift just worked (see <see cref="ShiftMemory"/>).</summary>
+    public string[] Lines { get; init; } = [];
+    public List<GossipLine> About { get; init; } = [];
+    public string[] CookieLines { get; init; } = [];
+
+    /// <summary>What Mrs Claus says of a batch: one star, two, three.</summary>
+    public string[] BakingLines { get; init; } = [];
+
+    /// <summary>Notes in the margins of the List, and what turns up when the globe is spun.</summary>
+    public string[] ListNotes { get; init; } = [];
+    public string[] GlobeLines { get; init; } = [];
+    public MetrePoint SantaAt { get; init; } = new();
+    public double SantaYaw { get; init; }
+    public MetrePoint MrsClausAt { get; init; } = new();
+    public MetrePoint TreeAt { get; init; } = new();
+
+    /// <summary>Tokens in the present under the tree (one after each shift).</summary>
+    public int PresentTokens { get; init; } = 3;
+}
+
+/// <summary>One of the team that pulls the sleigh.</summary>
+public sealed class TeamDeer
+{
+    public string Name { get; init; } = "";
+    public double X { get; init; }
+    public double Z { get; init; }
+    public double Yaw { get; init; }
+    public double Size { get; init; } = 1;
+
+    /// <summary>A tint over its coat.</summary>
+    public string Coat { get; init; } = "#FFFFFF";
+
+    /// <summary>Fairy lights tangled in its antlers.</summary>
+    public bool Lit { get; init; }
+    public string About { get; init; } = "";
+    public string[] Lines { get; init; } = [];
+}
+
+public sealed class DeerQuarters : InteriorLayout
+{
+    public List<TeamDeer> Team { get; init; } = [];
+    public string[] MapNotes { get; init; } = [];
+
+    /// <summary>Hearts a reindeer can have: one for each break it is visited on.</summary>
+    public const int MaxHearts = 5;
+}
+
+/// <summary>The flight over the village: a line of points (x, height, z in metres) and how many stars hang along it.</summary>
+public sealed class FlightData
+{
+    public List<double[]> Points { get; init; } = [];
+    public int Stars { get; init; } = 27;
+    public double Speed { get; init; } = 23;
+}
+
+public sealed class TavernBook : InteriorLayout
+{
+    public string Name { get; init; } = "The Tipsy Reindeer";
     public List<TavernSeat> Seats { get; init; } = [];
     public List<Drink> Drinks { get; init; } = [];
 

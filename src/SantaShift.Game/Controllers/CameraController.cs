@@ -65,6 +65,9 @@ public sealed class CameraController
     /// </summary>
     public IReadOnlyList<(MetreBox Box, double Height)> Solid { get; init; } = [];
 
+    /// <summary>How high the ground is at a spot (x, z in metres): the camera stays above it.</summary>
+    public Func<float, float, float>? Ground { get; init; }
+
     /// <summary>Turns the camera to look the way an elf facing <paramref name="facingDegrees"/> looks (0 = +Z).</summary>
     public void LookAlong(float facingDegrees)
     {
@@ -152,6 +155,7 @@ public sealed class CameraController
         position.X = Math.Clamp(position.X, min.X + m, max.X - m);
         position.Z = Math.Clamp(position.Z, min.Z + m, max.Z - m);
         position.Y = Math.Clamp(position.Y, 0.3f, _maxHeight); // stay under the ceiling beams
+        if (Ground != null) position.Y = Math.Max(position.Y, Ground(position.X, position.Z) + 0.5f);
 
         _world.Camera = new Camera3D
         {

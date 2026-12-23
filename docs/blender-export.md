@@ -223,6 +223,8 @@ everything outdoors and in the tavern; `make_workshop_room.py` builds `room.blen
   `chest` or `head` bone. The elf has four new actions: **`Sit`**, **`Cheer`** (arms only, laid over the walk), **`Throw`** and
   **`Drink`** (right arm and head).
 - Models tinted in the game (scarf, sled, gate pennant) are near-white.
-- Budgets: buildings (`village_*`) 25,000 triangles, `tavern_room` 30,000.
+- Budgets: buildings (`village_*`) 25,000 triangles, `tavern_room`, `santa_hall` and `quarters_room` 30,000, `yeti` 17,000.
+- `make_northpole_models.py` builds Elf Row, Santa's house, the Reindeer Quarters, the decorations and the yeti (`town_decor.py`);
+  `tavern_details.py` fills the tavern. The middle of the kitchen table in `santa_hall` is kept clear: the game draws the cookies there.
 - A station marker in room.blend can carry its model's turn as a `yaw` property instead of being turned itself.
 - Moving furniture? Check `waypoints.json` too: `HelperTests` fails if a helper's aisle is blocked.

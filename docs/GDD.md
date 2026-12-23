@@ -118,7 +118,8 @@ These replace the original "optional after release" list.
 
 **Winter update (2026-12-22, after the jam):** helper elves and the out tray, Santa's memos (Section 10.3), a 28 x 13 m
 workshop with a living world outside its windows, and winter breaks: the yard, sledding, snowballs, snowmen, the village, the
-tavern, gift tokens and an advent calendar. See the decision log. Positions in Section 13 are the jam version's; the current ones
+tavern, gift tokens and an advent calendar; then Elf Row, Santa's house with a cookie game, the Reindeer Quarters with a sleigh
+flight, and Mumbleflake the yeti, who takes in every toy botched at the bench. See the decision log. Positions in Section 13 are the jam version's; the current ones
 are in `stations.json` and `room_layout.json`.
 
 ### Outside the jam scope

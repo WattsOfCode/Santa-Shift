@@ -17,6 +17,9 @@ public sealed class InteractionController(GameContent content, IInputService inp
     /// <summary>The helpers on screen, so they can react out loud. Set by the workshop.</summary>
     public Views.World.HelperView? Helpers { get; set; }
 
+    /// <summary>The player has met Mumbleflake.</summary>
+    public bool KnowsTheYeti { get; set; }
+
     private void Say(string? name, string occasion)
     {
         if (_sim?.State.Helpers.FirstOrDefault(h => h.Name == name) is { } h) Helpers?.Say(h, occasion);
@@ -115,7 +118,9 @@ public sealed class InteractionController(GameContent content, IInputService inp
                     break;
                 case SimEventType.Recycled:
                     audio.Play(SoundIds.Recycle);
-                    if (e.Text != null) Feedback.ShowToast(e.Text, ToastKind.Info, 60);
+                    // Once you know where the wonky ones go, the barrel feels different.
+                    if (e.ToyId != null && KnowsTheYeti) Feedback.ShowToast(content.Dialogue.Message("recycled_wonky"), ToastKind.Success, 120);
+                    else if (e.Text != null) Feedback.ShowToast(e.Text, ToastKind.Info, 60);
                     break;
                 case SimEventType.OrderExpired:
                     audio.Play(SoundIds.OrderExpired);

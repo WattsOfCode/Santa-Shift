@@ -44,6 +44,7 @@ public sealed class WorkshopController : IScreen
         _world.PlayerScarf = services.ScarfColour;
         _world.Outdoors.Has = services.Progress.Owns;
         _interaction.Helpers = _world.Helpers;
+        _interaction.KnowsTheYeti = services.Progress.Count("yeti") > 0;
         WorldView.Weather.Night = 0;
         _hud = new HudView(services.Content, services.Input);
         _firePixels = FirePosition(services.Content);

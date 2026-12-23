@@ -18,7 +18,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 # Triangle budgets from docs/blender-export.md, picked by file name.
-BUDGETS = [("elf", 10_000), ("toy_", 2_000), ("room", 30_000), ("tavern_room", 30_000), ("village_", 25_000), ("", 5_000)]
+BUDGETS = [("elf", 10_000), ("toy_", 2_000), ("room", 30_000), ("tavern_room", 30_000), ("santa_", 30_000), ("yeti", 17_000), ("quarters_room", 30_000), ("village_", 25_000), ("", 5_000)]
 EXPECTED_ACTIONS = {"Idle", "Walk", "Work"}
 
 # Layout markers in room.blend. They are read for room_layout.json and never drawn in the game.

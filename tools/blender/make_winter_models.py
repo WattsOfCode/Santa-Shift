@@ -16,6 +16,7 @@ from helpers import box, cone, cyl, disc, new_file, save, sphere, torus  # noqa:
 from make_models import limb  # noqa: E402
 
 import bpy  # noqa: E402
+import tavern_details  # noqa: E402
 
 TAU = math.pi * 2
 
@@ -695,6 +696,7 @@ def village_tavern(c):
     box("Bench", -2.6, -d / 2 - 0.5, 0.32, 1.3, 0.36, 0.06, "bench_top", c)
     for s in (-1, 1):
         box(f"Bench leg.{s}", -2.6 + s * 0.5, -d / 2 - 0.5, 0, 0.09, 0.32, 0.32, "log_dark", c)
+    tavern_details.front(c)
 
 
 def village_hat_shop(c):
@@ -1091,6 +1093,7 @@ def tavern_room(c):
             sphere(f"Garland.{k}.{s}", x, s * (d / 2 - 0.12), 2.86 - dip, 0.1, "pine", c, segments=6, rings=4, scale=(1.6, 0.8, 0.8))
             if k % 2:
                 sphere(f"Fairy.{k}.{s}", x, s * (d / 2 - 0.22), 2.8 - dip, 0.035, ("bulb_yellow", "lamp_red", "lamp_green")[k % 3], c, segments=5, rings=4)
+    tavern_details.room(c)
 
 
 def tavern_table(c):
@@ -1147,6 +1150,8 @@ MODELS = {
     "village_ice_deer": (village_ice_deer, True, False), "village_carol_stand": (village_carol_stand, True, False),
     "village_bunting": (village_bunting, False, True),
     "tavern_room": (tavern_room, True, False), "tavern_table": (tavern_table, True, False), "tavern_stool": (tavern_stool, True, False),
+    "elf_accordion": (tavern_details.elf_accordion, False, True), "elf_drum": (tavern_details.elf_drum, False, True),
+    "elf_fiddle": (tavern_details.elf_fiddle, False, True),
 }
 
 

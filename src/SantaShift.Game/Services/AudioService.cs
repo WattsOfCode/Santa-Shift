@@ -43,6 +43,7 @@ public static class SoundIds
     public const string SnowThrow = "snow_throw", SnowHit = "snow_hit", SnowThud = "snow_thud", SnowRoll = "snow_roll";
     public const string SledJump = "sled_jump", SledBoost = "sled_boost", Gate = "gate", Token = "token";
     public const string Sip = "sip", Burp = "burp", Giggle = "giggle", Sparkle = "sparkle", Paper = "paper", Deer = "deer";
+    public const string Knock = "knock", HoHo = "ho_ho", Yeti = "yeti_hum", SleighBells = "sleigh_bells", OvenBell = "oven_bell", Pipe = "pipe_icing";
 
     /// <summary>Footsteps in snow.</summary>
     public static readonly string[] SnowSteps = ["snow_step_1", "snow_step_2", "snow_step_3", "snow_step_4"];
@@ -55,7 +56,7 @@ public static class SoundIds
          HammerHit, AssemblyBotched, PunchClock, UiMove, RibbonPick, CoalShovel, CratePickup, BinRestock, CoalDelivered, Recycle,
          OrderNew, ClockTick, RoundClear, RunOver, PerkPick, Unlock, JollyOn, SpiritLow, .. Footsteps,
          HelperChirp, HelperUpset, CoalBell, DoorsOpen, DoorCreak, YardBell, TavernBell, SnowThrow, SnowHit, SnowThud, SnowRoll,
-         SledJump, SledBoost, Gate, Token, Sip, Burp, Giggle, Sparkle, Paper, Deer, .. SnowSteps];
+         SledJump, SledBoost, Gate, Token, Sip, Burp, Giggle, Sparkle, Paper, Deer, Knock, HoHo, Yeti, SleighBells, OvenBell, Pipe, .. SnowSteps];
 }
 
 /// <summary>Music tracks. Each streams Content/audio/&lt;id&gt;.mp3 (or .ogg / .wav) if that file exists, looping.</summary>

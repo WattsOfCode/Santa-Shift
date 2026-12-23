@@ -16,15 +16,19 @@ public class WinterTests
     [Fact]
     public void Every_spot_in_the_yard_and_the_tavern_can_be_walked_to()
     {
-        CanReach(Winter.Yard.Bounds, Winter.Yard.Colliders, Winter.Yard.Start, Winter.Yard.Spots);
-        CanReach(Winter.Tavern.Bounds, Winter.Tavern.Colliders, Winter.Tavern.Start, Winter.Tavern.Spots);
+        CanReach(Winter.Yard.Bounds, Winter.Yard.Colliders, Winter.Yard.Start, Winter.Yard.Spots, Winter.Yard.Nooks);
+        foreach (var room in new InteriorLayout[] { Winter.Tavern, Winter.North.Santa, Winter.North.Quarters })
+        {
+            Assert.NotEmpty(room.Spots);
+            CanReach(room.Bounds, room.Colliders, room.Start, room.Spots);
+        }
     }
 
     /// <summary>Floods the floor in 25 cm steps from the start; every spot must have a flooded square within reach.</summary>
-    private static void CanReach(MetreRect bounds, List<MetreBox> solid, MetrePoint start, List<YardSpot> spots)
+    private static void CanReach(MetreRect bounds, List<MetreBox> solid, MetrePoint start, List<YardSpot> spots, List<MetreRect>? nooks = null)
     {
         const double step = 0.25;
-        var walk = new YardWalk(bounds, solid, 5);
+        var walk = new YardWalk(bounds, solid, 5, nooks);
         Assert.False(walk.Blocked(start.X, start.Z));
         var seen = new HashSet<(int, int)> { (0, 0) };
         var open = new Queue<(int X, int Z)>([(0, 0)]);
@@ -46,8 +50,8 @@ public class WinterTests
     public void The_ground_is_flat_in_the_village_and_the_run_comes_down_to_it()
     {
         var course = new SledCourse(Winter.Sled);
-        var flat = new MetreRect { MinX = 14, MinZ = -14, MaxX = 68, MaxZ = 27 };
-        var ground = new YardTerrain(course, flat);
+        var flat = new MetreRect { MinX = 14, MinZ = -14, MaxX = 124, MaxZ = 27 };
+        var ground = new YardTerrain(course, flat, Winter.Yard.Nooks);
         foreach (var s in Winter.Yard.Spots) Assert.InRange(ground.Height(s.X, s.Z), -0.1, 0.1);
         Assert.InRange(ground.Height(course.At(course.Length).X, course.At(course.Length).Z), -0.2, 0.4);
         for (double s = 5; s < course.Length - 25; s += 7)
@@ -205,6 +209,143 @@ public class WinterTests
         Assert.Equal(6, built.Select(m => m.Spot).Distinct().Count());
     }
 
+    // ---------------------------------------------------------------- Elf Row, Santa's house and the team
+
+    [Fact]
+    public void Trails_wind_to_every_doorstep_and_the_mounds_keep_off_them()
+    {
+        var paths = new YardPaths(Winter.Yard);
+        Assert.InRange(paths.Mounds.Count, 120, 400);
+        Assert.Contains(paths.Mounds, m => m.Height > 0.5); // drifts beyond the fence
+        foreach (var s in Winter.Yard.Spots.Where(s => s.Id is not ("yeti" or "bell")))
+        {
+            Assert.True(paths.FromTrail(s.X, s.Z) < 1.6, $"no trail to '{s.Id}'");
+            Assert.InRange(paths.Height(s.X, s.Z), 0, 0.05);
+        }
+        foreach (var trail in paths.Trails)
+        {
+            foreach (var t in trail) Assert.InRange(paths.Height(t.X, t.Z), 0, 0.05);
+            // No square corners: from one spot to the next the way turns only a little.
+            for (int i = 2; i < trail.Count; i++)
+            {
+                double a = Math.Atan2(trail[i - 1].Z - trail[i - 2].Z, trail[i - 1].X - trail[i - 2].X), b = Math.Atan2(trail[i].Z - trail[i - 1].Z, trail[i].X - trail[i - 1].X);
+                Assert.True(Math.Abs(Math.IEEERemainder(b - a, 2 * Math.PI)) < 0.75, $"a sharp corner at {trail[i].X:0.0}, {trail[i].Z:0.0}");
+            }
+        }
+        var walk = new YardWalk(Winter.Yard.Bounds, [], 5);
+        Assert.All(paths.Mounds.Where(m => !walk.Blocked(m.X, m.Z)), m => Assert.True(m.Height < 0.42)); // low enough to walk over
+    }
+
+    [Fact]
+    public void The_yeti_is_found_by_his_footprints_and_not_by_a_sign()
+    {
+        var yeti = Winter.North.Yeti;
+        var last = Winter.Yard.Footprints[^1];
+        var spot = Winter.Yard.Spot("yeti")!;
+        Assert.True(Math.Sqrt(Math.Pow(last[0] - spot.X, 2) + Math.Pow(last[1] - spot.Z, 2)) < 3);
+        Assert.True(yeti.ToySpots.Count >= 10 && yeti.First.Length >= 2 && yeti.Lines.Length >= 6);
+        Assert.True(spot.Z < Winter.Yard.Bounds.MinZ); // out of the ordinary way
+    }
+
+    // ---------------------------------------------------------------- baking
+
+    /// <summary>Bakes a batch: how far off the mark to cut, when to open the oven, and whether to read the icing card.</summary>
+    private static CookieGame Bake(double sloppy, double openAt, bool read, int level = 0)
+    {
+        var game = new CookieGame(7, level);
+        for (int i = 0; i < 60 * 120 && game.Phase != CookiePhase.Done; i++)
+            game.Update(
+                game.Phase == CookiePhase.Cut ? Math.Abs(game.Cutter - sloppy) < 0.06 : game.Phase == CookiePhase.Bake && game.Heat >= openAt,
+                game.Phase == CookiePhase.Ice && i % 20 == 0 ? (read ? game.Icing[game.Current][game.Piped] + 1 : 1) : 0);
+        Assert.Equal(CookiePhase.Done, game.Phase);
+        return game;
+    }
+
+    [Fact]
+    public void Careful_baking_earns_three_stars_and_careless_baking_still_makes_cookies()
+    {
+        var best = Bake(0, 0.8, read: true);
+        Assert.Equal(3, best.Stars);
+        Assert.True(best.Score >= 97);
+        Assert.InRange(best.Seconds, 15, 60);
+        Assert.Equal(3, Bake(0, 0.8, read: true, level: 5).Stars);
+        var poor = Bake(0.8, 2, read: false); // burnt, crooked, all one colour
+        Assert.Equal(1, poor.Stars);
+        Assert.True(poor.Tokens >= 1);
+    }
+
+    [Fact]
+    public void Leaving_the_kitchen_alone_still_finishes_the_batch_once_it_is_cut()
+    {
+        var game = new CookieGame(3);
+        for (int i = 0; i < 60 * 200 && game.Phase != CookiePhase.Done; i++) game.Update(game.Phase == CookiePhase.Cut, 0);
+        Assert.Equal(CookiePhase.Done, game.Phase); // it burns, and nobody ices them, but it ends
+        Assert.Equal(1, game.Stars);
+    }
+
+    [Fact]
+    public void Every_door_in_elf_row_has_somebody_behind_it()
+    {
+        var knocks = Winter.Yard.Spots.Where(s => s.Id.StartsWith("knock_")).Select(s => s.Id).Order().ToList();
+        Assert.Equal(knocks, Winter.North.Homes.Select(h => h.Spot).Order());
+        Assert.All(Winter.North.Homes, h => Assert.True(h.Lines.Length >= 3));
+    }
+
+    [Fact]
+    public void The_team_is_nine_and_each_can_be_visited()
+    {
+        var team = Winter.North.Quarters.Team;
+        Assert.Equal(9, team.Select(d => d.Name).Distinct().Count());
+        foreach (var d in team)
+        {
+            var spot = Winter.North.Quarters.Spots.Single(s => s.Id == "deer:" + d.Name);
+            Assert.InRange(Math.Abs(spot.X - d.X), 0, 0.1);
+            Assert.True(d.Lines.Length >= 2 && d.About != "");
+        }
+    }
+
+    [Fact]
+    public void A_visit_is_worth_a_heart_up_to_five_and_meeting_all_nine_counts_once_each()
+    {
+        var p = new PlayerProgress();
+        foreach (var d in Winter.North.Quarters.Team) Assert.Equal(1, p.Befriend(d.Name));
+        for (int i = 0; i < 9; i++) p.Befriend("Comet");
+        Assert.Equal(DeerQuarters.MaxHearts, p.Hearts("Comet"));
+        Assert.Equal(9, p.Count("team_met"));
+    }
+
+    [Fact]
+    public void The_flight_clears_the_hills_and_roofs_and_lands_by_itself()
+    {
+        var data = Winter.North.Flight;
+        var flight = new SleighFlight(data);
+        var ground = new YardTerrain(new SledCourse(Winter.Sled), new MetreRect { MinX = 14, MinZ = -14, MaxX = 124, MaxZ = 27 }, Winter.Yard.Nooks);
+        for (int i = 0; i < 60 * 180 && !flight.Finished; i++)
+        {
+            flight.Update(i / 90 % 2 == 0 ? 1 : -1, -1); // hugging the ground as hard as it can
+            var (x, y, z) = flight.Path.Place(flight.S, flight.X, flight.H);
+            Assert.True(y > ground.Height(x, z) - 0.3, $"into the hill at {flight.S:0} m ({x:0}, {z:0}): {y:0.0} against {ground.Height(x, z):0.0}");
+            if (Math.Abs(x) < 15 && Math.Abs(z) < 8) Assert.True(y > 9, "through the workshop roof");
+            if (x > 103 && Math.Abs(z) < 13) Assert.True(y > 12, "through Santa's house");
+        }
+        Assert.True(flight.Finished);
+        Assert.InRange(flight.Seconds, 30, 75);
+        Assert.InRange(flight.Path.At(flight.S).Y, 0.5, 1.5);
+    }
+
+    [Fact]
+    public void Steering_for_the_stars_catches_them()
+    {
+        var flight = new SleighFlight(Winter.North.Flight);
+        while (!flight.Finished)
+        {
+            var next = flight.Stars.FirstOrDefault(s => s.S > flight.S - 1);
+            flight.Update(Math.Clamp(next.X - flight.X, -1, 1), Math.Clamp(next.H - flight.H, -1, 1));
+        }
+        Assert.True(flight.Taken.Count >= flight.Stars.Count * 0.9, $"caught {flight.Taken.Count} of {flight.Stars.Count}");
+        Assert.True(flight.Tokens >= 11);
+    }
+
     // ---------------------------------------------------------------- the tavern
 
     [Fact]
@@ -249,6 +390,7 @@ public class WinterTests
         var quiet = new ShiftMemory { Round = 4 };
         foreach (var g in Winter.Tavern.Gossip) Assert.True(everything.Matches(g.Needs) || quiet.Matches(g.Needs), $"nothing sets off '{g.Needs}'");
         foreach (var s in Winter.Tavern.Seats) Assert.True(Winter.Tavern.Chat.ContainsKey(s.Topic), s.Topic);
+        foreach (var g in Winter.North.Santa.About) Assert.True(everything.Matches(g.Needs) || quiet.Matches(g.Needs), $"nothing sets off '{g.Needs}'");
         foreach (var e in Winter.Yard.Elves) Assert.True(Winter.Tavern.Chat.ContainsKey(e.Topic), e.Topic);
         Assert.Equal(4, Winter.Tavern.Drinks.Select(d => d.Effect).Distinct().Count());
         foreach (var topic in new[] { "cookies", "wrapping", "assembly", "coal", "banter" }) Assert.True(Winter.Tavern.Chat[topic].Length >= 6);
@@ -282,7 +424,9 @@ public class WinterTests
         var star = Winter.Item("tree_star")!;
         p.EarnTokens(1000);
         Assert.False(p.Buy(star, Winter.Shop)); // the great star waits for the rest
-        foreach (var item in Winter.Shop) Assert.True(p.Buy(item, Winter.Shop), item.Id);
+        // Buying whatever is open, over and over, gets everything in the end.
+        for (int round = 0; round < Winter.Shop.Count; round++)
+            foreach (var item in Winter.Shop) p.Buy(item, Winter.Shop);
         Assert.Equal(Winter.Shop.Count, p.Owned.Count);
         Assert.Equal(1000 - Winter.Shop.Sum(i => i.Price), p.Tokens);
         Assert.False(p.Buy(star, Winter.Shop));

@@ -6,7 +6,8 @@ namespace SantaShift.Core.Rules;
 /// The shape of the ground outside: flat round the workshop and the village, snowy hills beyond, and the sled run dug into
 /// them. The terrain mesh and everything standing on the snow use the same heights.
 /// </summary>
-public sealed class YardTerrain(SledCourse course, MetreRect flat)
+/// <param name="nooks">More flat ground, among the hills.</param>
+public sealed class YardTerrain(SledCourse course, MetreRect flat, IReadOnlyList<MetreRect>? nooks = null)
 {
     /// <summary>The flat ground also covers the workshop itself (x -16 to 16, z -9 to 8).</summary>
     private double FlatDistance(double x, double z)
@@ -16,7 +17,9 @@ public sealed class YardTerrain(SledCourse course, MetreRect flat)
             double dx = Math.Max(0, Math.Max(x0 - x, x - x1)), dz = Math.Max(0, Math.Max(z0 - z, z - z1));
             return Math.Sqrt(dx * dx + dz * dz);
         }
-        return Math.Min(Box(x, z, flat.MinX, flat.MinZ, flat.MaxX, flat.MaxZ), Box(x, z, -16, -9, 16, 8));
+        double d = Math.Min(Box(x, z, flat.MinX, flat.MinZ, flat.MaxX, flat.MaxZ), Box(x, z, -16, -9, 16, 8));
+        foreach (var n in nooks ?? []) d = Math.Min(d, Box(x, z, n.MinX - 1, n.MinZ - 3, n.MaxX + 1, n.MaxZ));
+        return d;
     }
 
     public double Height(double x, double z)
@@ -52,7 +55,8 @@ public sealed class YardTerrain(SledCourse course, MetreRect flat)
 }
 
 /// <summary>Walking about outside or in the tavern: slides along walls, like the workshop's floor (metres).</summary>
-public sealed class YardWalk(MetreRect bounds, IReadOnlyList<MetreBox> solid, double speed)
+/// <param name="nooks">Extra places to walk that overlap the main bounds.</param>
+public sealed class YardWalk(MetreRect bounds, IReadOnlyList<MetreBox> solid, double speed, IReadOnlyList<MetreRect>? nooks = null)
 {
     private const double Radius = 0.28;
 
@@ -69,7 +73,8 @@ public sealed class YardWalk(MetreRect bounds, IReadOnlyList<MetreBox> solid, do
 
     public bool Blocked(double x, double z)
     {
-        if (x < bounds.MinX + Radius || x > bounds.MaxX - Radius || z < bounds.MinZ + Radius || z > bounds.MaxZ - Radius) return true;
+        static bool Within(MetreRect r, double x, double z) => x >= r.MinX + Radius && x <= r.MaxX - Radius && z >= r.MinZ + Radius && z <= r.MaxZ - Radius;
+        if (!Within(bounds, x, z) && !(nooks?.Any(n => Within(n, x, z)) ?? false)) return true;
         foreach (var b in solid)
             if (Math.Abs(x - b.X) < b.W / 2 + Radius && Math.Abs(z - b.Z) < b.D / 2 + Radius) return true;
         return false;

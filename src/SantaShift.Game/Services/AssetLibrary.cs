@@ -46,7 +46,8 @@ public sealed class AssetLibrary : IAssetLibrary
         DoorLeafModel, ScarfModel, MoustacheModel, MugModel, "elf_vest_runner.glb", "elf_vest_ribbon.glb", "elf_vest_stocker.glb",
         "yard_sled.glb", "yard_sled_gate.glb", "yard_ramp.glb", "yard_sled_hut.glb", "yard_token.glb", "yard_candy_ring.glb",
         "yard_target_elf.glb", "yard_target_deer.glb", "yard_snowball.glb", "yard_snowman_face.glb", "yard_hat_top.glb", "yard_hat_santa.glb",
-        "yard_hat_bucket.glb", "yard_deer_shape.glb", "yard_sleigh_shape.glb", "tavern_room.glb",
+        "yard_hat_bucket.glb", "yard_reindeer.glb", "yard_sleigh.glb", "yeti.glb", "santa_figure.glb", "mrs_claus.glb", "santa_hall.glb", "quarters_room.glb",
+        "elf_accordion.glb", "elf_drum.glb", "elf_fiddle.glb", "yard_deer_shape.glb", "yard_sleigh_shape.glb", "tavern_room.glb",
     ];
 
     private readonly string _modelDirectory;
@@ -103,7 +104,7 @@ public sealed class AssetLibrary : IAssetLibrary
         foreach (var station in content.Stations) if (station.Model != null) names.Add(station.Model);
         foreach (var prop in content.Props) names.Add(PropFile(prop.Model));
         names.UnionWith(WinterModels);
-        foreach (var prop in content.Winter.Yard.Props.Concat(content.Winter.Tavern.Props)) names.Add(PropFile(prop.Model));
+        foreach (var prop in content.Winter.Yard.Props.Concat(content.Winter.Tavern.Props).Concat(content.Winter.North.Santa.Props).Concat(content.Winter.North.Quarters.Props)) names.Add(PropFile(prop.Model));
 
         foreach (var name in names)
         {

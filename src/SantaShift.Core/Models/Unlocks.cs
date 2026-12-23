@@ -99,6 +99,18 @@ public sealed class PlayerProgress
         Tally(total);
     }
 
+    /// <summary>How many hearts a reindeer has (0 = not met yet).</summary>
+    public int Hearts(string deer) => Count("deer:" + deer);
+
+    /// <summary>A visit to a reindeer: one more heart, up to the most it can have. Returns the hearts it has now.</summary>
+    public int Befriend(string deer)
+    {
+        string key = "deer:" + deer;
+        if (Hearts(deer) == 0) Tally("team_met");
+        Counts[key] = Math.Min(DeerQuarters.MaxHearts, Hearts(deer) + 1);
+        return Counts[key];
+    }
+
     public void EarnTokens(int n)
     {
         if (n <= 0) return;
@@ -192,6 +204,7 @@ public sealed class PlayerProgress
         CoalDelivered += state.CoalDelivered;
         Tally("helper_deliveries", state.HelperDelivered);
         Tally("calmed", state.HelpersCalmed);
+        Tally("botched", state.Botched);
         if (passed && state.Botched == 0 && state.Missed == 0) Tally("perfect_shifts");
         if (passed && state.RushShift) Tally("rush_shifts");
         BestRound = Math.Max(BestRound, passed ? round + 1 : round);

@@ -1,0 +1,239 @@
+// Elf Row, Santa's house, the Reindeer Quarters and the sleigh flight. The two rooms are laid out like the tavern (tavern.json):
+// metres from the room's middle, z towards the door. The outsides stand in yard.json.
+{
+  // Doors to knock on in Elf Row (spot: a yard.json spot). The lines come in turn.
+  "homes": [
+    {"spot": "knock_pip", "lines": ["\"We're not in!\" \"Dash, they can HEAR you.\"", "\"If it's about the quota, we moved.\"", "\"Come in! No, wait. Don't. It's the socks.\""]},
+    {"spot": "knock_tinsel", "lines": ["\"Mind the bow on the door! And the one on the mat. And the cat.\"", "\"One minute! I've tied myself to the chair again.\"", "\"Is it red ribbons or green? No. I'm OFF. Don't tell me.\""]},
+    {"spot": "knock_bunk", "lines": ["\"SHHH! Night shift's asleep!\" \"WE'RE NOT!\"", "\"Forty-one elves, one kettle. Come back in March.\"", "\"Password?\" ... \"He doesn't know it either.\""]},
+    {"spot": "knock_stump", "lines": ["\"I was here before the workshop. I was here before SNOW.\"", "\"In my day we had one ribbon. We shared it.\"", "\"Woodpeckers. Always the woodpeckers. Oh, it's you.\""]},
+    {"spot": "knock_baker", "lines": ["\"It's open! The oven, I mean. DON'T come in.\"", "\"If you're a gingerbread man, we've done nothing wrong.\"", "\"Sprinkles! Have you brought the sprinkles?\""]},
+    {"spot": "knock_cinder", "lines": ["\"Wipe your feet. No, on the way OUT.\"", "\"I've just had a bath. It's a different colour now.\"", "\"Coal's round the back. And the front. And the bed.\""]},
+    {"spot": "knock_carol", "lines": ["\"FA LA LA LA LAAA! ...Who is it?\"", "\"We're rehearsing!\" \"We've been rehearsing since 1840!\"", "\"You're a tenor. I can tell by the knock.\""]}
+  ],
+
+  "santa": {
+    "room": "santa_hall", "ceiling": 5.2,
+    "bounds": { "minX": -8.8, "minZ": -6.3, "maxX": 8.8, "maxZ": 6.35 }, "start": { "x": 0.6, "z": 4.4 },
+    "santaAt": { "x": 1.75, "z": -3.05 }, "santaYaw": -14, "mrsClausAt": { "x": 5.15, "z": -0.75 }, "treeAt": { "x": -2.25, "z": 2.5 },
+    "presentTokens": 3,   // the present under the tree: one after each shift
+    "spots": [
+      {"id": "out", "x": 0, "z": 5.9, "reach": 1.0, "label": "OUTSIDE", "prompt": "[use]  Go outside", "labelHeight": 3.0},
+      {"id": "santa_talk", "x": 1.2, "z": -1.35, "reach": 1.5, "label": "SANTA", "prompt": "[use]  Talk to Santa", "labelHeight": 2.95},
+      {"id": "cookies", "x": 4.35, "z": -0.1, "reach": 1.3, "label": "MRS CLAUS", "prompt": "[use]  Take a cookie", "labelHeight": 2.25},
+      {"id": "list", "x": -5.55, "z": -2.4, "reach": 1.5, "label": "THE LIST", "prompt": "[use]  Peek at the List", "labelHeight": 2.0},
+      {"id": "bake", "x": 5.05, "z": -2.75, "reach": 1.15, "label": "BAKING TABLE", "prompt": "[use]  Bake cookies with Mrs Claus", "labelHeight": 1.9},
+      {"id": "globe", "x": -5.9, "z": 1.2, "reach": 1.4, "label": "THE GLOBE", "prompt": "[use]  Give it a spin", "labelHeight": 2.4},
+      {"id": "present", "x": -2.6, "z": -0.2, "reach": 1.35, "label": "UNDER THE TREE", "prompt": "", "labelHeight": 1.7}
+    ],
+    "props": [
+      {"model": "santa_armchair", "x": 1.75, "z": -3.05, "yaw": -14},
+      {"model": "santa_tree", "x": -2.25, "z": 2.5},
+      {"model": "yard_gift_pile", "x": -3.7, "z": 0.35, "yaw": 20, "scale": 0.85},
+      {"model": "yard_gift_pile", "x": 7.9, "z": 5.4, "yaw": -140, "scale": 0.8},
+      {"model": "yard_nutcracker", "x": 2.75, "z": 5.75, "yaw": 180, "scale": 0.72},
+      {"model": "yard_nutcracker", "x": -2.75, "z": 5.75, "yaw": 180, "scale": 0.72},
+      {"model": "yard_rocking_chair", "x": -1.95, "z": -3.2, "yaw": 28},
+      {"model": "tavern_stool", "x": 5.2, "z": -3.2}
+    ],
+    "colliders": [
+      {"name": "hearth", "x": 0, "z": -5.7, "w": 4.8, "d": 1.9},
+      {"name": "armchair", "x": 1.75, "z": -3.15, "w": 1.5, "d": 1.5},
+      {"name": "rocking chair", "x": -1.95, "z": -3.2, "w": 1.0, "d": 1.2},
+      {"name": "tree", "x": -2.25, "z": 2.5, "w": 3.5, "d": 3.5},
+      {"name": "gifts", "x": -3.7, "z": 0.35, "w": 1.4, "d": 1.0},
+      {"name": "desk", "x": -7.0, "z": -2.6, "w": 1.7, "d": 3.2},
+      {"name": "globe", "x": -7.2, "z": 1.2, "w": 1.3, "d": 1.3},
+      {"name": "table", "x": 6.6, "z": -1.6, "w": 1.9, "d": 3.8},
+      {"name": "mrs claus", "x": 5.15, "z": -0.75, "w": 0.8, "d": 0.8},
+      {"name": "stove", "x": 8.1, "z": 2.6, "w": 1.4, "d": 1.6},
+      {"name": "shelf a", "x": -8.75, "z": 4.2, "w": 0.6, "d": 2.0},
+      {"name": "shelf b", "x": -8.75, "z": -5.3, "w": 0.6, "d": 2.0},
+      {"name": "nutcracker a", "x": 2.75, "z": 5.75, "w": 0.8, "d": 0.8},
+      {"name": "nutcracker b", "x": -2.75, "z": 5.75, "w": 0.8, "d": 0.8},
+      {"name": "gifts b", "x": 7.9, "z": 5.4, "w": 1.3, "d": 1.1}
+    ],
+    "lights": [
+      {"name": "hearth", "x": 0, "y": 1.1, "z": -4.1, "color": [1, 0.55, 0.25], "intensity": 3.6, "radius": 10, "flicker": 0.3},
+      {"name": "chandelier", "x": 0, "y": 5.2, "z": -0.4, "color": [1.0, 0.74, 0.42], "intensity": 2.0, "radius": 9.5, "flicker": 0.05},
+      {"name": "tree gold", "x": -2.1, "y": 2.2, "z": 2.6, "color": [1, 0.8, 0.5], "intensity": 1.0, "radius": 4.5, "flicker": 0.1},
+      {"name": "tree red", "x": -2.9, "y": 1.2, "z": 3.4, "color": [1, 0.4, 0.4], "intensity": 0.7, "radius": 3.5, "flicker": 0.1},
+      {"name": "tree green", "x": -1.2, "y": 1.4, "z": 1.8, "color": [0.5, 1, 0.6], "intensity": 0.6, "radius": 3.5, "flicker": 0.1},
+      {"name": "kitchen", "x": 6.6, "y": 2.7, "z": -1.6, "color": [1.0, 0.74, 0.42], "intensity": 1.5, "radius": 6, "flicker": 0.03},
+      {"name": "stove", "x": 7.0, "y": 0.7, "z": 2.6, "color": [1, 0.45, 0.2], "intensity": 1.0, "radius": 4, "flicker": 0.3},
+      {"name": "desk", "x": -7, "y": 2.4, "z": -2.6, "color": [1.0, 0.74, 0.42], "intensity": 1.4, "radius": 5.5, "flicker": 0.05},
+      {"name": "globe", "x": -7.2, "y": 2.6, "z": 1.6, "color": [1.0, 0.74, 0.42], "intensity": 0.8, "radius": 4.5, "flicker": 0.0},
+      {"name": "gallery", "x": 0, "y": 5.0, "z": -5.2, "color": [1.0, 0.62, 0.28], "intensity": 1.0, "radius": 5, "flicker": 0.0},
+      {"name": "front window west", "x": -6.2, "y": 1.9, "z": 5.6, "color": [0.5, 0.62, 0.98], "intensity": 0.7, "radius": 4.5, "flicker": 0.0},
+      {"name": "front window east", "x": 6.2, "y": 1.9, "z": 5.6, "color": [0.5, 0.62, 0.98], "intensity": 0.7, "radius": 4.5, "flicker": 0.0},
+      {"name": "great window", "x": 0, "y": 5.2, "z": 5.2, "color": [0.5, 0.62, 0.98], "intensity": 0.9, "radius": 6, "flicker": 0.0}
+    ],
+    "lines": [
+      "Ho ho ho! You found the good chair. Well. I'm in it.",
+      "I'm not on a break. I'm supervising. From here. With cocoa.",
+      "The secret is delegation. I learned that from my wife. She told me to.",
+      "People say I only work one night a year. ONE NIGHT! Do they know how many ROOFS that is?",
+      "I change the ribbon rule to keep everyone sharp. Also I forget what I said.",
+      "You remind me of me. Shorter. Greener. More punctual.",
+      "Have you met the team? Biscuit's coming on. He hit only ONE chimney last week.",
+      "Somewhere out there a child is asking for a pony. There's always one. I admire it.",
+      "Between you and me? You're the best I've got. If anyone asks, I said 'adequate'."
+    ],
+    // Needs something to have happened on the last shift: the same words as tavern.json's gossip.
+    "about": [
+      {"needs": "bigMargin", "line": "I saw the numbers. Splendid! I've already told everyone it was my idea."},
+      {"needs": "scraped", "line": "Right on the quota! Not a toy wasted. I'd call that elegant. Don't do it again."},
+      {"needs": "perfect", "line": "Not one late, not one botched. I may have shed a tear. It froze."},
+      {"needs": "manyBotched", "line": "That bear with three arms? I'm keeping it. It's on my desk."},
+      {"needs": "missed", "line": "One letter slipped by, eh? I've popped it in my own pocket. We'll see them right."},
+      {"needs": "rushShift", "line": "That was a rush shift? I thought you'd all taken up dancing."},
+      {"needs": "ribbonColour", "line": "The new ribbon colour! Bold, wasn't it? ...Which one did I pick?"},
+      {"needs": "helpers", "line": "Your interns are doing marvels. I'd give them a raise if I knew what we paid them."},
+      {"needs": "coal", "line": "All that coal! I'd rather it were all toys, you know. Every year I hope."},
+      {"needs": "punchedOut", "line": "Off early? Good. Good! The snow won't sled itself."}
+    ],
+    // What Mrs Claus says of your baking: one star, two, three.
+    "bakingLines": [
+      "Oh, they've got... character. He'll love them.",
+      "Now THAT'S a cookie. Very nearly a perfect one.",
+      "Well I never! I'm retiring. The oven's yours."
+    ],
+    "cookieLines": [
+      "Eat up, dear. You're all ears and elbows.",
+      "He's had eleven. Don't tell him I counted.",
+      "Take two. Take one for Biscuit.",
+      "The burnt ones are his favourites. He thinks they're chocolate.",
+      "I run this place, you know. He runs the sleigh."
+    ],
+    // {0} becomes this run's naughty children.
+    "listNotes": [
+      "NAUGHTY THIS TIME: {0}. (Checked twice. Hoping I'm wrong.)",
+      "NICE: everyone else. It's a very long roll.",
+      "In the margin: 'Timmy - pony?? Ask Mrs C. again.'",
+      "In the margin: 'Elves: ALL nice. Even Vixen's friends.'", "In the margin: 'M.F., behind the house: VERY nice. Send more wool.'",
+      "At the very bottom, in pencil: 'Me: could do better. Must say thank you more.'"
+    ],
+    "globeLines": [
+      "Your finger lands on the sea. Again. The fish are on the nice list.",
+      "It lands on a desert. Somebody there has asked for a sledge.",
+      "It lands on a tiny island: 14 people, 14 letters, one chimney.",
+      "It lands right here. It's always been right here.",
+      "It lands on a big city. Eight million windows, and he knows them all.",
+      "It's still spinning. So are you."
+    ]
+  },
+
+  "quarters": {
+    "room": "quarters_room", "ceiling": 3.9,
+    "bounds": { "minX": -8.4, "minZ": -4.9, "maxX": 8.4, "maxZ": 4.9 }, "start": { "x": 0, "z": 1.0 },
+    "spots": [
+      {"id": "out", "x": 0, "z": 4.3, "reach": 1.0, "label": "OUTSIDE", "prompt": "[use]  Go outside", "labelHeight": 2.9},
+      {"id": "ride", "x": 7.5, "z": 0, "reach": 1.5, "label": "THE HARNESS", "prompt": "", "labelHeight": 2.9},
+      {"id": "map", "x": -7.5, "z": 0, "reach": 1.4, "label": "THE ROUTE", "prompt": "[use]  Look at the route", "labelHeight": 3.1},
+      {"id": "deer:Dasher", "x": -6.8, "z": -1.75, "reach": 1.45, "label": "DASHER", "prompt": "[use]  Give Dasher a carrot", "labelHeight": 2.62},
+      {"id": "deer:Dancer", "x": -3.4, "z": -1.75, "reach": 1.45, "label": "DANCER", "prompt": "[use]  Give Dancer a carrot", "labelHeight": 2.62},
+      {"id": "deer:Prancer", "x": 0, "z": -1.75, "reach": 1.45, "label": "PRANCER", "prompt": "[use]  Give Prancer a carrot", "labelHeight": 2.62},
+      {"id": "deer:Vixen", "x": 3.4, "z": -1.75, "reach": 1.45, "label": "VIXEN", "prompt": "[use]  Give Vixen a carrot", "labelHeight": 2.62},
+      {"id": "deer:Comet", "x": 6.8, "z": -1.75, "reach": 1.45, "label": "COMET", "prompt": "[use]  Give Comet a carrot", "labelHeight": 2.62},
+      {"id": "deer:Cupid", "x": -6.8, "z": 1.75, "reach": 1.45, "label": "CUPID", "prompt": "[use]  Give Cupid a carrot", "labelHeight": 2.62},
+      {"id": "deer:Donner", "x": -3.4, "z": 1.75, "reach": 1.45, "label": "DONNER", "prompt": "[use]  Give Donner a carrot", "labelHeight": 2.62},
+      {"id": "deer:Blitzen", "x": 3.4, "z": 1.75, "reach": 1.45, "label": "BLITZEN", "prompt": "[use]  Give Blitzen a carrot", "labelHeight": 2.62},
+      {"id": "deer:Biscuit", "x": 6.8, "z": 1.75, "reach": 1.45, "label": "BISCUIT", "prompt": "[use]  Give Biscuit a carrot", "labelHeight": 2.62}
+    ],
+    "props": [],
+    "colliders": [
+      {"name": "back stalls", "x": 0, "z": -3.75, "w": 17, "d": 2.7},
+      {"name": "front stalls west", "x": -5.15, "z": 3.75, "w": 6.9, "d": 2.7},
+      {"name": "front stalls east", "x": 5.15, "z": 3.75, "w": 6.9, "d": 2.7}
+    ],
+    "lights": [
+      {"name": "lantern 0", "x": -5.1, "y": 3.2, "z": 0, "color": [1.0, 0.74, 0.42], "intensity": 1.9, "radius": 8.5, "flicker": 0.05},
+      {"name": "lantern 1", "x": 0, "y": 3.2, "z": 0, "color": [1.0, 0.74, 0.42], "intensity": 1.9, "radius": 8.5, "flicker": 0.05},
+      {"name": "lantern 2", "x": 5.1, "y": 3.2, "z": 0, "color": [1.0, 0.74, 0.42], "intensity": 1.9, "radius": 8.5, "flicker": 0.05},
+      {"name": "stall 0", "x": -6.8, "y": 2.4, "z": -3, "color": [1.0, 0.62, 0.28], "intensity": 0.8, "radius": 4, "flicker": 0.0},
+      {"name": "stall 1", "x": 0, "y": 2.4, "z": -3, "color": [1.0, 0.62, 0.28], "intensity": 0.8, "radius": 4, "flicker": 0.0},
+      {"name": "stall 2", "x": 6.8, "y": 2.4, "z": -3, "color": [1.0, 0.62, 0.28], "intensity": 0.8, "radius": 4, "flicker": 0.0},
+      {"name": "stall 3", "x": -5.1, "y": 2.4, "z": 3, "color": [1.0, 0.62, 0.28], "intensity": 0.8, "radius": 4, "flicker": 0.0},
+      {"name": "stall 4", "x": 5.1, "y": 2.4, "z": 3, "color": [1.0, 0.62, 0.28], "intensity": 0.8, "radius": 4, "flicker": 0.0},
+      {"name": "biscuit", "x": 6.8, "y": 1.7, "z": 3.4, "color": [1, 0.75, 0.6], "intensity": 1.0, "radius": 3.5, "flicker": 0.3},
+      {"name": "door", "x": 0, "y": 1.8, "z": 4.4, "color": [0.5, 0.62, 0.98], "intensity": 0.7, "radius": 4, "flicker": 0.0}
+    ],
+    // The nine that pull the sleigh. A visit on each break is worth a heart (five at most); once all nine have met you, they fly.
+    // coat: a tint. lit: fairy lights in the antlers. The first eight names are from the 1823 poem; Biscuit is ours.
+    "team": [
+      {"name": "Dasher", "x": -6.8, "z": -3.75, "yaw": 0, "size": 1.0, "coat": "#F2E4D2", "about": "First out of the gate, last to check the map.", "lines": ["He's running on the spot. He does that.", "He'd like to know if you've seen how fast he can stand still."]},
+      {"name": "Dancer", "x": -3.4, "z": -3.75, "yaw": 0, "size": 0.96, "coat": "#FFE9DC", "about": "Lands on tiptoe. On ROOFS.", "lines": ["She does a little shuffle. You clap. She bows.", "Four hooves, and she's never stepped on one of them."]},
+      {"name": "Prancer", "x": 0, "z": -3.75, "yaw": 0, "size": 1.0, "coat": "#FFF6EA", "about": "Knows exactly which side is the good one.", "lines": ["He turns so you get the good side.", "He's had his antlers polished. He'd like you to say so."]},
+      {"name": "Vixen", "x": 3.4, "z": -3.75, "yaw": 0, "size": 0.95, "coat": "#FFCFAE", "about": "Has opened every lock in the building. For practice.", "lines": ["She already had your carrot. You didn't feel a thing.", "She winks. Check your pockets."]},
+      {"name": "Comet", "x": 6.8, "z": -3.75, "yaw": 0, "size": 1.04, "coat": "#D9E2F2", "about": "Navigates by the stars. Talks to a few of them.", "lines": ["He's looking up. There's a roof. He doesn't mind.", "He knows a short cut past the moon."]},
+      {"name": "Cupid", "x": -6.8, "z": 3.75, "yaw": 180, "size": 0.93, "coat": "#FFDDE4", "about": "Has introduced four couples and a pair of snowmen.", "lines": ["She leans on you. All of her. She's heavy.", "She thinks you and that snowman would get on."]},
+      {"name": "Donner", "x": -3.4, "z": 3.75, "yaw": 180, "size": 1.1, "coat": "#CDB9A4", "about": "Makes the thunder. Mostly by accident.", "lines": ["RUMBLE. That was his tummy.", "He stamps hello. A lantern falls off."]},
+      {"name": "Blitzen", "x": 3.4, "z": 3.75, "yaw": 180, "size": 1.06, "coat": "#EFEFFF", "about": "Lightning quick. Static in winter.", "lines": ["ZAP! Sorry. It's the straw.", "Her tail crackles when she's pleased. It's crackling."]},
+      {"name": "Biscuit", "x": 6.8, "z": 3.75, "yaw": 180, "size": 0.84, "coat": "#FFEBC2", "lit": true, "about": "The trainee. Got tangled in the fairy lights, and now he leads on foggy nights.", "lines": ["He's so pleased to see you that he's flashing.", "He tripped over his own name plate. He's fine! He's FINE!", "He's practising his landing. Off a bucket."]}
+    ],
+    "mapNotes": [
+      "ONE NIGHT. EVERY ROOF. (Then breakfast.)",
+      "Pinned over the Atlantic: 'Donner - NOT over the henhouse this year.'",
+      "Comet has drawn in a short cut. It goes past the moon.",
+      "Biscuit's bit is circled: 'Foggy? You're on, lad.'"
+    ]
+  },
+
+  // Mumbleflake the yeti. He isn't on the map; big footprints by the snow globe lead to him. Every toy botched at the bench ends
+  // up here (toySpots: x, z, yaw). {0}: how many he has taken in.
+  "yeti": {
+    "name": "Mumbleflake", "at": { "x": 99.7, "z": -19.9 }, "yaw": 0, "firstTokens": 10, "toysAtFirst": 3,
+    "toySpots": [ [98.1, -19.3, 35], [101.2, -19.0, -35], [97.6, -18.1, 60], [101.6, -17.6, -70], [98.4, -20.5, 20], [101.0, -20.7, -20], [97.4, -16.7, 80], [101.7, -16.2, -80], [97.5, -20.4, 45], [101.8, -20.2, -45], [97.4, -15.3, 95], [101.8, -14.8, -95], [98.9, -21.0, 5], [100.6, -21.1, -5] ],
+    "first": [
+      "Oh! Oh no. Um. Hello. You can see me? People usually do more running.",
+      "These are my toys. They came out wrong at a workshop. I don't think they're wrong.",
+      "You're the first to come and SEE them. Here. I found these in the snow. You have them."
+    ],
+    "lines": [
+      "That's {0} toys now. They all have names. That one's Gerald.",
+      "This bear has a leg where his arm goes. He gives VERY good kicks. Hugs. Both.",
+      "The robot walks backwards. So we go and see where we've BEEN. It's nice.",
+      "Somebody down there keeps getting the hammer order wrong. Bless them. BLESS them.",
+      "I tried being fearsome once. I got the hiccups.",
+      "Do you want to hold one? You have to hold it by the bit that's meant to be a wheel.",
+      "Mrs Claus leaves cookies by the big tree. She thinks I'm a very hungry owl.",
+      "It's quiet tonight. The boat sank again. It's all right. It's only snow."
+    ]
+  },
+
+  // The flight with the team. points: x, height, z; the sleigh follows them and the player leans it to catch the stars.
+  "flight": {
+    "stars": 27, "speed": 23,
+    "points": [
+      [90, 1.0, -1.2],
+      [74, 3.2, -0.6],
+      [56, 10.5, 0],
+      [34, 17.5, -2],
+      [2, 25, -14],
+      [-32, 33, -42],
+      [-46, 40, -86],
+      [-18, 48, -134],
+      [34, 62, -164],
+      [84, 68, -148],
+      [118, 58, -104],
+      [112, 42, -58],
+      [74, 31, -34],
+      [30, 26, -22],
+      [-12, 23, 2],
+      [-20, 20, 34],
+      [16, 18, 56],
+      [62, 17, 60],
+      [104, 21, 46],
+      [128, 24, 8],
+      [112, 25, -24],
+      [70, 21, -20],
+      [24, 19, -14],
+      [-10, 17.5, -3],
+      [10, 16, 1],
+      [34, 12.6, 0.4],
+      [58, 5.4, 0],
+      [76, 1.5, 0],
+      [87, 1.0, 0]
+    ]
+  }
+}

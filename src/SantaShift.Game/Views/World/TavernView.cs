@@ -35,6 +35,7 @@ public sealed class TavernView
         {
             var figure = new ElfFigure(assets) { Hat = Palette.Hex(seat.Hat) };
             string? name = null;
+            if (seat.Plays != null) figure.Worn.Add((AssetLibrary.PropFile(seat.Plays), Color.White, false));
             if (seat.Cameo && next < crew.Count)
             {
                 var who = crew[next++];
@@ -61,6 +62,13 @@ public sealed class TavernView
         {
             var (figure, seat, _) = _patrons[i];
             var at = new Vector3((float)seat.X, seat.Standing ? 0 : 0.1f, (float)seat.Z);
+            if (seat.Plays != null) // the band: up on the stage, bobbing in time
+            {
+                float beat2 = WorldEffects.ReducedMotion ? 0 : (float)time * 11.6f; // two bobs to the bar of the jig
+                at.Y = (float)seat.Y + 0.05f * MathF.Abs(MathF.Sin(beat2 / 2 + i));
+                figure.Draw(at, (float)seat.Yaw + 9 * MathF.Sin(beat2 / 4 + i * 2), new ElfPose(false, ElfActivity.None, 0, Pushing: true), dt);
+                continue;
+            }
             bool talking = chat.Bubbles.Any(b => b.Seat == i && b.Start <= chat.Seconds);
             // Everybody drinks now and then, each in their own time.
             double beat = (time + i * 3.7) % (9 + i % 4);
@@ -90,6 +98,15 @@ public sealed class TavernView
         }
         foreach (var l in _content.Winter.Tavern.Lights.Where(l => l.Name.StartsWith("candle")))
             Glow(new Vector3((float)l.X, 0.8f, (float)l.Z), 0.42f * (0.9f + 0.1f * MathF.Sin(t * 9 + (float)l.X)), new Color(255, 190, 100, 150));
+        for (int k = 0; k < 3; k++) // the strings of lights overhead
+            for (int i = 1; i < 26; i += 2)
+            {
+                float u = i / 26f;
+                var (z0, z1, x0) = k switch { 0 => (3.6f, -0.4f, -5.3f), 1 => (-0.2f, 3.4f, -5.3f), _ => (1.6f, 1.2f, 5.3f) };
+                Color c = (i % 4) switch { 0 => new(255, 210, 110, 90), 1 => new(255, 90, 80, 90), 2 => new(110, 150, 255, 90), _ => new(100, 240, 140, 90) };
+                Glow(new Vector3(x0 + (-2 * x0) * u, 2.93f - 0.42f * 4 * u * (1 - u), z0 + (z1 - z0) * u), 0.3f + 0.06f * MathF.Sin(t * 2 + i), c);
+            }
+        for (int i = 0; i < 6; i++) Glow(new Vector3(3.52f + i * 0.35f, 0.32f, 2.0f), 0.4f, new Color(255, 200, 110, 110)); // footlights
         for (int i = 0; i < 26; i++)
         {
             float x = 4.8f * MathF.Sin(i * 12.9f), z = 3.2f * MathF.Sin(i * 7.7f + 1), y = 0.5f + (i * 0.37f + t * 0.03f) % 2.2f;
@@ -126,6 +143,6 @@ public sealed class TavernView
     private Vector3 Head(int i)
     {
         var s = _patrons[i].Seat;
-        return new Vector3((float)s.X, s.Standing ? 1.28f : 1.36f, (float)s.Z);
+        return new Vector3((float)s.X, s.Plays != null ? 1.55f : s.Standing ? 1.28f : 1.36f, (float)s.Z);
     }
 }

@@ -343,8 +343,9 @@ public sealed class Simulation
                 // A botched toy or a lump of coal is worth nothing, so it goes straight in without asking.
                 if (!State.RecyclePromptOpen && State.CarriedItem.Stage is not (ItemStage.Botched or ItemStage.Coal or ItemStage.Supply)) { State.RecyclePromptOpen = true; _pending.Add(new SimEvent(SimEventType.RecyclePrompt)); break; }
                 State.RecyclePromptOpen = false;
+                string? wonky = State.CarriedItem.Stage == ItemStage.Botched ? State.CarriedItem.ToyId : null;
                 State.CarriedItem = null;
-                _pending.Add(new SimEvent(SimEventType.Recycled, d.Message("recycled")));
+                _pending.Add(new SimEvent(SimEventType.Recycled, d.Message("recycled"), ToyId: wonky)); // named only for a botched toy
                 break;
         }
     }

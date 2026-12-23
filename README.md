@@ -80,11 +80,14 @@ toy in demand, a coal audit, a bench with no instructions, or a cocoa break when
 
 **Winter breaks.** After you pick a perk, the courtyard doors open. Ring the bell beside them to go straight to the next shift,
 or stay out as long as you like: a sled run with gates, ramps and medals, a snowball range, hot cocoa (Warm Mittens for the next
-shift), snowmen that are still there next time, and a village with a tavern, a hat shop, a stable and a very full post office.
+shift), snowmen that are still there next time, and a village with a tavern, a hat shop and a very full post office.
+Further up the lane: **Elf Row** (knock on the doors), the **Reindeer Quarters**, where a carrot a break makes friends of the team and
+meeting all nine gets you a flight over the village, and **Santa's house**, where the big man talks, a present waits after each shift
+and Mrs Claus will let you bake (cut, bake, ice). There may also be some very large footprints.
 At the **Tipsy Reindeer** the patrons gossip about the shift you just worked. Gift tokens buy hats, scarves, sleds and lights for
 the village, and the **advent calendar** has 24 doors with goals that count on shifts and breaks alike. **Visit the village** on
 the title screen is the same place with no clock at all. Settings > Game > Winter breaks turns breaks off. Everything out there
-is data: `yard.json`, `tavern.json`, `advent.json`, `shop.json`.
+is data: `yard.json`, `tavern.json`, `advent.json`, `shop.json`, `northpole.json`.
 
 **Punch out early.** The punch clock on the east wall, by the courtyard doors, ends the shift: press E there, then E again
 to confirm (move or Esc to cancel), or click Punch out / Keep working. The shift is scored as if time had run out, so with the quota met it's a safe pass;

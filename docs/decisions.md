@@ -535,3 +535,24 @@ Format (GDD section 28): date, decision, reason, affected systems, validation, s
   none). A random-input bot (`--bot seed`, debug builds) ran through every screen without an error. About 3.0 ms a frame in
   the workshop on the development PC (v5: 1.9 ms). Not measured on integrated graphics.
 - **Supersedes:** the 2026-11-07 door note ("shut for now"), "Outside the jam scope: a second room, moving NPCs" (GDD 5).
+
+## 2026-12-22: The north end of the village: Santa's house, the team, cookies and a yeti
+- **Reason:** user request: more elf housing, a big A-frame home for Santa, reindeer quarters, a less plain tavern, a cookie game,
+  more decorations, winding paths and uneven snow, and a yeti Easter egg with misfit toys.
+- **Trails and mounds:** `yard.json > trails` are points; `YardPaths` curves through them, rounds every bend and varies the width. Mounds
+  are heaped wherever there is no trail, doorstep, building or game, the same every time. Tests check that no trail has a sharp corner,
+  that a trail reaches every doorstep, and that mounds inside the fence are low enough to walk over.
+- **The yeti is our own character.** The snow monster and the misfit toys people remember belong to a 1964 television special, so
+  Mumbleflake has his own look, name and story: he takes in the toys players botch (`botched` is now tallied), so mistakes at the bench
+  fill his hollow. He is on no sign or list; footprints lead there, and tavern gossip and Santa's List hint at him. First version had
+  pointed fur and read as a porcupine (user feedback); the fur is now rounded clumps.
+- **The team:** the first eight names are from the 1823 poem (public domain). The ninth is ours: Biscuit, a trainee tangled in fairy lights.
+- **Hearts:** one per reindeer per break, five at most. Small token gifts at three and five. Meeting all nine unlocks the flight.
+- **The flight can't be failed.** The sleigh follows a line by itself; the player leans it to catch stars. A test flies it as low as it goes,
+  swinging side to side, and checks it clears hills and roofs.
+- **Cookies:** three short jobs using keys players already know (use, and part keys 1 to 4). Icing shows a key number on every colour, so
+  colour is never the only signal. The dial ends the bake by itself, and any batch earns at least one token.
+- **Rooms:** Santa's house and the quarters use the same layout data as the tavern (`InteriorLayout`).
+- **Validation:** 289 tests; 15 random-input bot runs through the new places without an error. 4 to 8 ms a frame in the village on the
+  development PC in a debug build (heaviest looking up the whole lane). Not measured on integrated graphics; sounds not yet judged by ear.
+- **Supersedes:** the stable in the yard, and "51 x 27 m of walkable yard" (now 87 x 27 m, plus the hollow).

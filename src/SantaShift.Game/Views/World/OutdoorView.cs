@@ -49,6 +49,9 @@ public sealed class OutdoorView
 
     public SledCourse Course { get; }
     public YardTerrain Ground { get; }
+
+    /// <summary>The trails and snow mounds of the yard (elves walk over the mounds).</summary>
+    public YardPaths Paths { get; }
     public LightScene Light { get; }
 
     /// <summary>Whether a village item has been bought (set from the player's progress).</summary>
@@ -58,13 +61,14 @@ public sealed class OutdoorView
     public double RiddenTo { get; set; } = double.NegativeInfinity;
 
     /// <summary>The ground is flat over the yard, the workshop and the snowball range.</summary>
-    private static readonly MetreRect Flat = new() { MinX = 14, MinZ = -14, MaxX = 68, MaxZ = 27 };
+    private static readonly MetreRect Flat = new() { MinX = 14, MinZ = -14, MaxX = 124, MaxZ = 27 };
 
     public OutdoorView(GameContent content, IAssetLibrary assets, WorldSpace world)
     {
         (_content, _assets, _world) = (content, assets, world);
         Course = new SledCourse(content.Winter.Sled);
-        Ground = new YardTerrain(Course, Flat);
+        Ground = new YardTerrain(Course, Flat, content.Winter.Yard.Nooks);
+        Paths = new YardPaths(content.Winter.Yard);
         Light = new LightScene
         {
             Lights = content.Winter.Yard.Lights,
@@ -112,7 +116,7 @@ public sealed class OutdoorView
     private MeshBuilder BuildHills()
     {
         var b = new MeshBuilder();
-        const float x0 = -120, x1 = 170, z0 = -310, z1 = 110, cell = 5f;
+        const float x0 = -120, x1 = 215, z0 = -310, z1 = 110, cell = 5f;
         int cols = (int)((x1 - x0) / cell), rows = (int)((z1 - z0) / cell);
         var p = new Vector3[cols + 1, rows + 1];
         for (int c = 0; c <= cols; c++)
@@ -120,6 +124,7 @@ public sealed class OutdoorView
             {
                 float x = x0 + c * cell, z = z0 + r * cell;
                 float y = (float)Ground.Height(x, z) - 0.02f;
+                if (y > -0.01f && x > 88 && x < 111 && z < -13 && z > -30) y = Math.Min(y, (float)Ground.Height(x, z)); // the hollow: see the finer patch below
                 if (Course.Nearest(x, z).Distance < Course.HalfWidth + 5.5) y -= 1.6f; // the run's own finer mesh lies over this
                 p[c, r] = new Vector3(x, y, z);
             }
@@ -161,15 +166,20 @@ public sealed class OutdoorView
         var random = new Random(24);
         var trunk = new Color(74, 48, 32, 255);
         int planted = 0;
-        for (int tries = 0; tries < 4000 && planted < 460; tries++)
+        var own = _content.Winter.Yard.Pines;
+        for (int tries = 0; tries < 5200 && planted < 540 + own.Count; tries++)
         {
-            float x = -105 + 260 * (float)random.NextDouble(), z = -275 + 365 * (float)random.NextDouble();
+            bool chosen = tries < own.Count; // yard.json's own come first, just where they are put
+            float x = -105 + 305 * (float)random.NextDouble(), z = -275 + 365 * (float)random.NextDouble();
+            if (chosen) (x, z) = ((float)own[tries][0], (float)own[tries][1]);
             // Not on the flat, nor on the run, and thinner far away to the south where nobody looks.
-            if (x > Flat.MinX - 34 && x < Flat.MaxX + 3 && z > -17 && z < Flat.MaxZ + 3) continue;
+            if (!chosen && x > Flat.MinX - 34 && x < Flat.MaxX + 3 && z > -17 && z < Flat.MaxZ + 3) continue;
+            if (!chosen && x > 90 && x < 108 && z > -29 && z < -13) continue; // the hollow
             double run = Course.Nearest(x, z).Distance;
             if (run < Course.HalfWidth + 3.2) continue;
             if (run > 60 && random.NextDouble() < 0.45) continue;
             float size = 0.75f + 0.75f * (float)random.NextDouble();
+            if (chosen) size = (float)own[tries][2];
             var foot = new Vector3(x, (float)Ground.Height(x, z) - 0.25f, z);
             float turn = (float)random.NextDouble() * 6;
             float green = 0.8f + 0.35f * (float)random.NextDouble();
@@ -192,43 +202,82 @@ public sealed class OutdoorView
         return b;
     }
 
-    /// <summary>Trodden paths in the yard: from the doors round the big tree and down the lane, with a spur to every doorstep.</summary>
+    /// <summary>
+    /// What feet and wind have done to the yard: winding trails of trodden snow with cobbles showing through, soft at the edges;
+    /// rounded mounds everywhere else; and one line of footprints that aren't an elf's.
+    /// </summary>
     private MeshBuilder BuildPaths()
     {
         var b = new MeshBuilder();
         var random = new Random(6);
-        void Stone(float x, float z, float y)
+        Color trodden = Snow(0.70f), edge = Snow(0.97f);
+        int layer = 0;
+        foreach (var trail in Paths.Trails)
         {
-            float shade = 0.40f + 0.13f * (float)random.NextDouble();
-            var c = new Color((byte)(210 * shade), (byte)(205 * shade), (byte)(225 * shade), (byte)255);
-            b.Disc(new Vector3(x, y, z), 0.17f + 0.10f * (float)random.NextDouble(), 6, c);
-        }
-        void Path(Vector2 from, Vector2 to, float half)
-        {
-            var along = Vector2.Normalize(to - from);
-            var side = new Vector2(-along.Y, along.X) * half;
-            float length = Vector2.Distance(from, to);
-            Vector3 V(Vector2 p, float y) => new(p.X, y, p.Y);
-            b.Quad(V(from - side, 0.012f), V(from + side, 0.012f), V(to + side, 0.012f), V(to - side, 0.012f), Snow(0.72f));
-            for (int i = 0; i < length * half * 4.2f; i++)
+            float y = 0.010f + 0.0016f * layer++;
+            for (int i = 0; i < trail.Count - 1; i++)
             {
-                var p = from + along * (float)random.NextDouble() * length + side * (float)(random.NextDouble() * 1.8 - 0.9);
-                Stone(p.X, p.Y, 0.02f + i % 5 * 0.0015f);
+                var (p, q) = (trail[i], trail[i + 1]);
+                Vector2 Side(int k)
+                {
+                    var (a, c) = (trail[Math.Max(0, k - 1)], trail[Math.Min(trail.Count - 1, k + 1)]);
+                    var d = Vector2.Normalize(new Vector2((float)(c.X - a.X), (float)(c.Z - a.Z)) + new Vector2(1e-5f, 0));
+                    return new Vector2(-d.Y, d.X);
+                }
+                Vector2 sp = Side(i), sq = Side(i + 1);
+                Vector3 At(TrailSpot s, Vector2 n, float w) => new((float)s.X + n.X * w * (float)s.Half, y, (float)s.Z + n.Y * w * (float)s.Half);
+                // Middle, then a skirt each side that fades into the snow.
+                b.Quad(At(p, sp, -0.72f), At(p, sp, 0.72f), At(q, sq, 0.72f), At(q, sq, -0.72f), trodden);
+                b.Quad(At(p, sp, 0.72f), At(p, sp, 1.2f), At(q, sq, 1.2f), At(q, sq, 0.72f), trodden, edge, edge, trodden);
+                b.Quad(At(p, sp, -1.2f), At(p, sp, -0.72f), At(q, sq, -0.72f), At(q, sq, -1.2f), edge, trodden, trodden, edge);
+                int stones = (int)(p.Half * 2.4 + random.NextDouble());
+                for (int k = 0; k < stones; k++)
+                {
+                    float w = (float)(random.NextDouble() * 1.7 - 0.85), t = (float)random.NextDouble(), shade = 0.36f + 0.15f * (float)random.NextDouble();
+                    var at = Vector3.Lerp(At(p, sp, w), At(q, sq, w), t) + new Vector3(0, 0.05f + k * 0.0011f, 0);
+                    b.Disc(at - new Vector3(0, 0.03f, 0), 0.13f + 0.13f * (float)random.NextDouble(), 5 + random.Next(3), new Color((byte)(212 * shade), (byte)(204 * shade), (byte)(222 * shade), (byte)255));
+                }
             }
         }
-        b.Disc(new Vector3(29.5f, 0.010f, 0), 5.4f, 28, Snow(0.72f));
-        for (int i = 0; i < 190; i++)
+        foreach (var m in Paths.Mounds) Mound(b, m);
+
+        // Bare feet, size forty.
+        var prints = _content.Winter.Yard.Footprints;
+        for (int i = 0; i < prints.Count - 1; i++)
         {
-            float a = (float)random.NextDouble() * MathF.Tau, r = 2.6f + 2.6f * (float)random.NextDouble();
-            Stone(29.5f + MathF.Cos(a) * r, MathF.Sin(a) * r, 0.02f + i % 5 * 0.0015f);
+            var from = new Vector2((float)prints[i][0], (float)prints[i][1]);
+            var to = new Vector2((float)prints[i + 1][0], (float)prints[i + 1][1]);
+            var d = Vector2.Normalize(to - from);
+            var n = new Vector2(-d.Y, d.X);
+            float length = Vector2.Distance(from, to);
+            for (float s = 0; s < length; s += 0.62f)
+            {
+                float left = (int)(s / 0.62f) % 2 == 0 ? 1 : -1;
+                var at = from + d * s + n * left * 0.2f;
+                Vector3 P(Vector2 v) => new(v.X, (float)Paths.Height(v.X, v.Y) + 0.03f, v.Y);
+                b.Disc(P(at), 0.16f, 9, Snow(0.52f));
+                b.Disc(P(at + d * 0.12f), 0.15f, 9, Snow(0.52f));
+                for (int k = -1; k <= 1; k++) b.Disc(P(at + d * 0.31f + n * k * 0.1f), 0.055f, 6, Snow(0.52f));
+            }
         }
-        Path(new(14.6f, -1), new(25, -0.5f), 1.9f);
-        Path(new(34, 0), new(60.6f, 0), 2.1f);
-        foreach (var (from, to) in new (Vector2, Vector2)[]
-                 { (new(21, -2), new(21, -9)), (new(22, 1), new(22, 8.4f)), (new(31, -4), new(31, -13.8f)), (new(41.5f, -1.5f), new(41.5f, -8.2f)),
-                   (new(43, 1.5f), new(43, 8.8f)), (new(54.8f, -1.5f), new(54.8f, -8.2f)), (new(53.8f, 1.5f), new(53.8f, 7.2f)) })
-            Path(from, to, 0.9f);
         return b;
+    }
+
+    /// <summary>One rounded heap, matching <see cref="YardPaths.Height"/>.</summary>
+    private static void Mound(MeshBuilder b, YardPaths.Mound m)
+    {
+        const int sides = 11, rings = 4;
+        Vector3 At(int ring, int side)
+        {
+            float q = ring / (float)rings, a = side * MathF.Tau / sides + (float)m.X, k = 1 - q * q;
+            return new Vector3((float)m.X + MathF.Cos(a) * q * (float)m.Radius, (float)m.Height * k * k + 0.002f, (float)m.Z + MathF.Sin(a) * q * (float)m.Radius);
+        }
+        for (int ring = 0; ring < rings; ring++)
+            for (int side = 0; side < sides; side++)
+            {
+                Color inner = Snow(1.10f - 0.05f * ring), outer = Snow(1.05f - 0.05f * ring);
+                b.Quad(At(ring, side + 1), At(ring + 1, side + 1), At(ring + 1, side), At(ring, side), inner, outer, outer, inner);
+            }
     }
 
     // ================================================================ drawing
@@ -274,12 +323,23 @@ public sealed class OutdoorView
 
     private void DrawProps(bool near, bool shell)
     {
+        var ahead = Vector3.Normalize(_world.Camera.Target - _world.Camera.Position);
+        // The view as a cone wide enough for the screen's corners: what lies wholly outside it isn't drawn.
+        float aspect = Raylib.GetScreenWidth() / (float)Math.Max(1, Raylib.GetScreenHeight()), up = MathF.Tan(_world.Camera.FovY * MathF.PI / 360);
+        float cone = MathF.Atan(up * MathF.Sqrt(1 + aspect * aspect)), sin = MathF.Sin(cone), cos = MathF.Cos(cone);
         foreach (var prop in _content.Winter.Yard.Props)
         {
             if (prop.Needs != null && !Has(prop.Needs)) continue;
             bool workshop = prop.Model == "village_workshop";
             if (workshop && !shell) continue;
             var at = new Vector3((float)prop.X, (float)prop.Y, (float)prop.Z);
+            // Nothing behind the camera, nothing from the far end of the lane when looking out of a window.
+            var to = at - _world.Camera.Position;
+            float reach = prop.Model.StartsWith("village_") ? 15 : prop.Model is "yeti_cave" or "yard_bell_arch" ? 6 : 3.5f;
+            if (!near && at.X > 64) continue;
+            float along = Vector3.Dot(to, ahead), aside = MathF.Sqrt(MathF.Max(0, to.LengthSquared() - along * along));
+            if (aside * cos - along * sin > reach) continue;
+            if (near && reach < 5 && to.LengthSquared() > 58 * 58 && !prop.Model.Contains("lamp")) continue;
             // A post or sign right in front of the camera would hide the elf: leave it out while it is that close.
             if (near && !prop.Model.StartsWith("village_") && Vector2.DistanceSquared(new(at.X, at.Z), new(_world.Camera.Position.X, _world.Camera.Position.Z)) < 2.1f * 2.1f) continue;
             // Small things are left out from far away: big buildings and trees always show.
@@ -381,9 +441,14 @@ public sealed class OutdoorView
                 Glow(new Vector3(29.5f + MathF.Cos(a) * r, y, MathF.Sin(a) * r), 0.5f, Palette.WithAlpha(c, (byte)(70 + 110 * blink)));
             }
         if (Has("fireworks") && !indoors) DrawFireworks(t, Glow);
+        if (Has("santa_lights") && camera.Position.X > 60)
+            for (int i = 0; i < 40; i++)
+                Glow(new Vector3(103.0f, 2.85f - 0.2f * (i % 3), -11.4f + i * 0.585f), 0.5f, new Color(150, 195, 255, (int)(110 + 90 * MathF.Sin(t * 2.2f + i * 1.7f))));
         Raylib.EndBlendMode();
 
         Raylib.BeginBlendMode(BlendMode.Alpha);
+        DrawSmoke(t, camera);
+        if (!indoors) DrawSnowGlobe(t, camera);
         float storm = weather.Storm;
         int flakes = (int)(150 + 330 * storm);
         const float w = 26, h = 12;
@@ -402,6 +467,52 @@ public sealed class OutdoorView
         }
         Raylib.EndBlendMode();
         Rlgl.EnableDepthMask();
+    }
+
+    /// <summary>Woodsmoke from the chimneys, leaning with the wind.</summary>
+    private void DrawSmoke(float t, Camera3D camera)
+    {
+        foreach (var c in _content.Winter.Yard.Smoke)
+        {
+            var top = new Vector3((float)c.X, (float)c.Y, (float)c.Z);
+            if (Vector3.DistanceSquared(top, camera.Position) > 90 * 90) continue;
+            for (int i = 0; i < 7; i++)
+            {
+                float u = (t * 0.11f + i / 7f + Hash(top.X)) % 1;
+                var at = top + new Vector3(-u * u * 3.2f + 0.25f * MathF.Sin(t * 0.7f + i + top.Z), u * 4.4f, u * 0.9f);
+                Raylib.DrawBillboard(camera, _soft, at, 0.6f + 2.3f * u, new Color(196, 202, 218, (int)(78 * (1 - u) * MathF.Min(1, u * 7))));
+            }
+        }
+    }
+
+    /// <summary>The great snow globe's glass, and the snow that never settles in it.</summary>
+    private void DrawSnowGlobe(float t, Camera3D camera)
+    {
+        if (_content.Winter.Yard.Props.FirstOrDefault(p => p.Model == "village_snow_globe") is not { } globe) return;
+        var middle = new Vector3((float)globe.X, 2.05f, (float)globe.Z);
+        if (Vector3.DistanceSquared(middle, camera.Position) > 60 * 60) return;
+        for (int i = 0; i < 90; i++)
+        {
+            float a = Hash(i * 1.7f) * MathF.Tau + t * (0.25f + 0.3f * Hash(i * 3.1f)), h = 1.15f - (Hash(i * 5.3f) * 2.2f + t * (0.14f + 0.1f * Hash(i))) % 2.2f;
+            float r = MathF.Sqrt(MathF.Max(0, 1.28f * 1.28f - h * h)) * (0.25f + 0.7f * Hash(i * 9.7f));
+            Raylib.DrawBillboard(camera, _soft, middle + new Vector3(MathF.Cos(a) * r, h, MathF.Sin(a) * r), 0.055f, new Color(250, 252, 255, 235));
+        }
+        Raylib.DrawBillboard(camera, _soft, middle, 4.3f, new Color(150, 195, 255, 46));
+        // The glass: a faint rim round the edge as seen from here, and two highlights.
+        var toEye = Vector3.Normalize(camera.Position - middle);
+        var right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, toEye));
+        var up = Vector3.Cross(toEye, right);
+        for (int i = 0; i < 64; i++)
+        {
+            float a = i * MathF.Tau / 64;
+            var at = middle + (right * MathF.Cos(a) + up * MathF.Sin(a)) * 1.36f;
+            if (at.Y > 0.9f) Raylib.DrawBillboard(camera, _soft, at, 0.21f, new Color(214, 232, 255, 70));
+        }
+        for (int i = 0; i < 9; i++)
+        {
+            float a = 2.05f + i * 0.09f;
+            Raylib.DrawBillboard(camera, _soft, middle + (right * MathF.Cos(a) + up * MathF.Sin(a)) * 1.1f + toEye * 0.6f, 0.16f, new Color(255, 255, 255, 110));
+        }
     }
 
     /// <summary>Repeats a coordinate every <paramref name="span"/> metres, giving the copy nearest <paramref name="centre"/>.</summary>
