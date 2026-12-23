@@ -80,6 +80,9 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
         return new PerkPickController(services, run);
     }
 
+    /// <summary>Debug builds (--photo x,y,z,atX,atY,atZ,fov): a still camera, no interface and a full HD picture, for showing the game off. --photo 0 keeps the game's own camera and interface.</summary>
+    public static float[]? DebugPhoto;
+
     public void Run()
     {
         string baseDir = AppContext.BaseDirectory;
@@ -93,6 +96,7 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
         Raylib.InitWindow(render.WindowWidth, render.WindowHeight, "Santa Shift");
         Raylib.SetWindowMinSize(640, 360);
         SetWindowIcons(Path.Combine(contentDir, "textures"));
+        if (DebugPhoto != null) { Raylib.SetWindowState(ConfigFlags.UndecoratedWindow); Raylib.SetWindowSize(1920, 1080); Raylib.SetWindowPosition(0, 0); }
         Raylib.SetExitKey(KeyboardKey.Null); // Escape pauses; it must not close the game
 
         var assets = new AssetLibrary(Path.Combine(contentDir, "models"));
@@ -167,6 +171,8 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
                 FrameClock.StepFraction = (float)(accumulator / StepSeconds);
                 screen.FrameUpdate();
             }
+            if (DebugPhoto is [var px, var py, var pz, var tx, var ty, var tz, var fov])
+                services.World.Camera = new Camera3D { Position = new(px, py, pz), Target = new(tx, ty, tz), Up = Vector3.UnitY, FovY = fov, Projection = CameraProjection.Perspective };
             audio.UpdateMusic(screen.Music, Raylib.GetFrameTime());
             audio.UpdateAmbience(screen.Ambience, Raylib.GetFrameTime());
 
@@ -197,7 +203,7 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
             if (lighting.UsePost) Raylib.BeginShaderMode(lighting.Post); // edge smoothing, vignette and colour grade
             Raylib.DrawTexturePro(target.Texture, source, ui.ScreenArea, Vector2.Zero, 0, Color.White);
             if (lighting.UsePost) Raylib.EndShaderMode();
-            using (FrameProfiler.Time("ui")) screen.DrawUi(ui);
+            using (FrameProfiler.Time("ui")) if (DebugPhoto is not { Length: 7 }) screen.DrawUi(ui);
             using (FrameProfiler.Time("present")) Raylib.EndDrawing();
             pacer.Wait(cap);
             FrameProfiler.EndFrame();

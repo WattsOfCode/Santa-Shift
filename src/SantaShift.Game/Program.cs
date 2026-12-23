@@ -73,6 +73,7 @@ public static class Program
                 Controllers.WorkshopController.DebugCrew = args[++i].Split(',').Select(r => Enum.Parse<Core.Models.HelperRole>(r, true)).Select((r, n) => new Core.Models.HelperSpec(r + " " + n, r)).ToList();
             else if (args[i] == "--memo" && i + 1 < args.Length) Controllers.WorkshopController.DebugMemo = Enum.Parse<Core.Models.SantaEventType>(args[++i], true);
             else if (args[i] == "--tray" && i + 1 < args.Length) Controllers.WorkshopController.DebugTray = args[++i].Split(',');
+            else if (args[i] == "--photo" && i + 1 < args.Length) App.GameApp.DebugPhoto = args[++i].Split(',').Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
             else if (args[i] == "--busy" && i + 1 < args.Length) Controllers.YardController.DebugBusy = args[++i].Split(',');
             else if (args[i] == "--santa-clock" && i + 1 < args.Length && float.TryParse(args[++i], System.Globalization.CultureInfo.InvariantCulture, out float clock)) Views.World.ClausView.DebugClock = clock;
             else if (args[i] == "--perks") perks = true;
