@@ -433,6 +433,26 @@ public class WinterTests
         foreach (var prop in Winter.Yard.Props.Where(x => x.Needs != null)) Assert.NotNull(Winter.Item(prop.Needs));
     }
 
+    /// <summary>However much furniture goes in, a visitor can walk from the door to everything there is to do.</summary>
+    [Fact]
+    public void Every_spot_in_every_room_can_be_walked_to()
+    {
+        foreach (InteriorLayout room in new InteriorLayout[] { Winter.Tavern, Winter.North.Santa, Winter.North.Quarters })
+        {
+            const double step = 0.1;
+            var walk = new YardWalk(room.Bounds, room.Colliders, 1);
+            var start = ((int)Math.Round(room.Start.X / step), (int)Math.Round(room.Start.Z / step));
+            Assert.False(walk.Blocked(room.Start.X, room.Start.Z), $"{room.Room}: the start is blocked");
+            var seen = new HashSet<(int X, int Z)> { start };
+            var next = new Queue<(int X, int Z)>(seen);
+            while (next.TryDequeue(out var at))
+                foreach (var to in new[] { (at.X + 1, at.Z), (at.X - 1, at.Z), (at.X, at.Z + 1), (at.X, at.Z - 1) })
+                    if (!walk.Blocked(to.Item1 * step, to.Item2 * step) && seen.Add(to)) next.Enqueue(to);
+            foreach (var spot in room.Spots)
+                Assert.True(seen.Any(p => YardWalk.Nearest(room.Spots, p.X * step, p.Z * step) == spot), $"{room.Room}: nobody can get to {spot.Id}");
+        }
+    }
+
     [Fact]
     public void Buying_a_hat_wears_it_and_wearing_it_again_takes_it_off()
     {

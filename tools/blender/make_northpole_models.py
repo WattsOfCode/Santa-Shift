@@ -16,6 +16,9 @@ from make_models import limb  # noqa: E402
 from make_winter_models import chimney, gable_roof, gable_wall, house_door, lit_window, string_lights, timbered  # noqa: E402
 
 import bpy  # noqa: E402
+import fancy_arches  # noqa: E402
+import furniture  # noqa: E402
+import room_decor  # noqa: E402
 import town_decor  # noqa: E402
 
 TAU = math.pi * 2
@@ -598,7 +601,7 @@ def quarters_room(c):
             limb(f"Rafter.{k}.{s}", (x, s * d / 2, h), (x, 0, h + 2.4), 0.13, 0.13, "beam", c, verts=4)
     for s in (-1, 1):
         a = math.atan2(2.4, d / 2)
-        box(f"Roof.{s}", 0, s * d / 4, h + 1.2, w + 0.4, math.hypot(d / 2, 2.4) + 0.3, 0.1, "ceiling", c, rot=(-s * a, 0, 0))
+        box(f"Roof.{s}", 0, s * d / 4, h + 1.2, w + 0.4, math.hypot(d / 2, 2.4) + 0.3, 0.1, "night", c, rot=(-s * a, 0, 0))  # painted as the night sky (fancy_arches.py adds the stars)
     stalls = [(-6.8 + k * 3.4, 1) for k in range(5)] + [(-6.8, -1), (-3.4, -1), (3.4, -1), (6.8, -1)]
     for n, (x, side) in enumerate(stalls):
         yb = side * d / 2
@@ -953,7 +956,7 @@ MODELS = {
     "village_reindeer_quarters": (village_reindeer_quarters, True, False), "quarters_room": (quarters_room, True, False),
     "santa_hall": (santa_hall, True, False), "santa_armchair": (santa_armchair, True, False), "santa_figure": (santa_figure, False, True),
     "mrs_claus": (mrs_claus, True, False), "santa_tree": (santa_tree, True, False),
-    **town_decor.MODELS,
+    **town_decor.MODELS, **room_decor.MODELS, **fancy_arches.MODELS, **furniture.MODELS,
 }
 
 

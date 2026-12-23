@@ -97,7 +97,7 @@ class PropPlacer:
     def __init__(self, folder, col):
         self.folder, self.col, self.cache, self.counts = folder, col, {}, {}
 
-    def place(self, model, x, y, yaw_deg=0.0):
+    def place(self, model, x, y, yaw_deg=0.0, z=0.0, scale=1.0):
         coll = self.cache.get(model)
         if coll is None:
             path = os.path.join(self.folder, model + ".blend")
@@ -111,8 +111,9 @@ class PropPlacer:
         ob = bpy.data.objects.new(f"pr_{model}.{n:02d}", None)
         ob.instance_type = "COLLECTION"
         ob.instance_collection = coll
-        ob.location = (x, y, 0)
+        ob.location = (x, y, z)
         ob.rotation_euler = (0, 0, math.radians(yaw_deg))
+        ob.scale = (scale,) * 3
         self.col.objects.link(ob)
         return ob
 

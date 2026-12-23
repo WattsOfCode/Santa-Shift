@@ -47,7 +47,7 @@ public sealed class AssetLibrary : IAssetLibrary
         "yard_sled.glb", "yard_sled_gate.glb", "yard_ramp.glb", "yard_sled_hut.glb", "yard_token.glb", "yard_candy_ring.glb",
         "yard_target_elf.glb", "yard_target_deer.glb", "yard_snowball.glb", "yard_snowman_face.glb", "yard_hat_top.glb", "yard_hat_santa.glb",
         "yard_hat_bucket.glb", "yard_reindeer.glb", "yard_sleigh.glb", "yeti.glb", "santa_figure.glb", "mrs_claus.glb", "santa_hall.glb", "quarters_room.glb",
-        "elf_accordion.glb", "elf_drum.glb", "elf_fiddle.glb", "yard_deer_shape.glb", "yard_sleigh_shape.glb", "tavern_room.glb",
+        "elf_accordion.glb", "elf_drum.glb", "elf_fiddle.glb", "yard_deer_shape.glb", "yard_sleigh_shape.glb", "tavern_room.glb", "deco_star.glb",
     ];
 
     private readonly string _modelDirectory;

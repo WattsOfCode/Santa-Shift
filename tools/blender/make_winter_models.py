@@ -143,28 +143,13 @@ def prop_ribbon_rack(c):
 
 
 def prop_furnace_nook(c):
-    """The coal corner: a stone floor and two stone pillars under an iron beam with hanging scoops and a warning bell.
-    3.6 m along the wall (X), 2.6 out from it. Wall-mounted: the wall is at y = 0. Walk under the beam freely."""
+    """The coal corner's stone floor and its spilled coal, 3.6 m along the wall (X), 2.6 out from it. Wall-mounted: the wall is at y = 0.
+    (It had stone pillars and a beam until players asked what they were.)"""
     rng = random.Random(5)
     for ix in range(8):
         for iy in range(6):
             box(f"Flag.{ix}.{iy}", -1.6 + ix * 0.46, -0.22 - iy * 0.45, -0.012, 0.43, 0.42, 0.022,
                 rng.choice(("stone_a", "stone_b", "stone_c")), c)
-    for s in (-1, 1):
-        z = 0
-        while z < 2.6:
-            h = rng.uniform(0.24, 0.34)
-            box(f"Pillar.{s}.{z:.2f}", s * 1.85, -2.55 + rng.uniform(-0.02, 0.02), z, 0.42, 0.42, h - 0.02,
-                rng.choice(("stone_a", "stone_b", "stone_c")), c)
-            z += h
-        box(f"Side beam.{s}", s * 1.85, -1.3, 2.62, 0.2, 2.7, 0.2, "beam", c)
-    box("Beam", 0, -2.55, 2.62, 4.1, 0.24, 0.24, "beam", c)
-    for k, x in enumerate((-1.2, -0.75, 0.75, 1.2)):  # scoops on hooks
-        cyl(f"Scoop shaft.{k}", x, -2.4, 2.25, 0.016, 0.62, "Z", "iron", c, verts=6)
-        box(f"Scoop.{k}", x, -2.4, 1.78, 0.17, 0.05, 0.2, "steel" if k % 2 else "iron", c)
-    cyl("Bell chain", 0, -2.45, 2.52, 0.01, 0.2, "Z", "iron", c, verts=4)
-    cone("Bell", 0, -2.45, 2.32, 0.14, 0.06, 0.2, "gold", c, verts=12)
-    sphere("Bell clapper", 0, -2.45, 2.2, 0.035, "iron", c, segments=6, rings=4)
     for k in range(10):
         a = rng.uniform(0, TAU)
         r = rng.uniform(0, 0.34)

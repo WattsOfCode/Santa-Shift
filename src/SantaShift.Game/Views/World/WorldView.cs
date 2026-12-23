@@ -591,7 +591,7 @@ public sealed class WorldView
                 using (App.FrameProfiler.Time("prop anim"))
                     SkeletonPoser.Pose(model, anims[0], (float)(time * 60 % (anims[0].KeyFrameCount - 1)));
             float s = (float)prop.Scale;
-            Raylib.DrawModelEx(model, _world.ToWorld(prop.Position), Vector3.UnitY, (float)prop.Yaw, new Vector3(s), Color.White);
+            Raylib.DrawModelEx(model, _world.ToWorld(prop.Position) + new Vector3(0, (float)prop.Height, 0), Vector3.UnitY, (float)prop.Yaw, new Vector3(s), Color.White);
         }
     }
 

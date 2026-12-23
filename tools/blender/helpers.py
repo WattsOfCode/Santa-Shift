@@ -56,6 +56,8 @@ PALETTE = {
     "wall_red": (0.55, 0.17, 0.16, 1), "wall_green": (0.18, 0.36, 0.28, 1), "wall_blue": (0.22, 0.34, 0.50, 1),
     "wall_cream": (0.80, 0.72, 0.56, 1), "deer": (0.45, 0.29, 0.17, 1), "deer_light": (0.72, 0.56, 0.40, 1),
     "antler": (0.74, 0.62, 0.44, 1), "carrot": (0.95, 0.48, 0.12, 1), "white": (0.97, 0.97, 0.97, 1),
+    "night": (0.05, 0.08, 0.22, 1), "moon": (0.98, 0.93, 0.74, 1), "star_white": (0.86, 0.92, 1.0, 1),
+    "glass_red": (0.86, 0.16, 0.20, 1), "glass_green": (0.12, 0.62, 0.34, 1), "glass_blue": (0.20, 0.42, 0.90, 1), "glass_gold": (0.98, 0.72, 0.24, 1),
     "guide": (1.0, 0.84, 0.4, 1), "guide_edge": (1.0, 0.95, 0.75, 1),  # the tutorial arrows (drawn see-through)
 }
 
@@ -63,7 +65,8 @@ PALETTE = {
 # Materials that glow (exported as glTF emission, so the game lights them from inside). Value = glow strength 0..1.
 EMISSIVE = {"flame": 1.0, "flame_core": 1.0, "lamp_glow": 0.9, "glass": 0.35, "ember": 0.9,
             "bulb_pink": 0.85, "bulb_orange": 0.85, "bulb_blue": 0.8, "bulb_green": 0.8, "bulb_yellow": 0.85,
-            "star_glow": 0.8, "window_glow": 0.8, "lamp_red": 0.9, "lamp_green": 0.8, "guide": 1.0, "guide_edge": 1.0}
+            "star_glow": 0.8, "window_glow": 0.8, "lamp_red": 0.9, "lamp_green": 0.8, "guide": 1.0, "guide_edge": 1.0,
+            "moon": 0.75, "star_white": 0.8, "glass_red": 0.5, "glass_green": 0.45, "glass_blue": 0.5, "glass_gold": 0.55, "night": 0.12}
 
 
 def glow(name, x, y, z, color, size, twinkle, col):

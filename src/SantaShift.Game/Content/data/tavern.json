@@ -30,7 +30,30 @@
     {"model": "tavern_stool", "x": 2.3, "z": -1.45},
     {"model": "tavern_stool", "x": 3.4, "z": -1.45},
     {"model": "tavern_stool", "x": 4.5, "z": -1.45},
-    {"model": "prop_tree", "x": -4.7, "z": 3.15, "scale": 0.82}
+    {"model": "prop_tree", "x": -4.7, "z": 3.15, "scale": 0.82},
+    // decorations (room_decor.py)
+    {"model": "arch_tavern", "x": 0, "z": 0},
+    {"model": "deco_carpet_runner", "x": 0, "z": 0.45},
+    {"model": "deco_carpet_snowflake", "x": 2.8, "z": 1.2, "scale": 0.95},
+    {"model": "deco_carpet_braided", "x": -3.3, "z": 0.1},
+    {"model": "deco_carpet_star", "x": -2.9, "z": 2.7, "scale": 0.95},
+    {"model": "deco_banner_tree", "x": 5.5, "y": 2.7, "z": -2.6, "yaw": -90, "scale": 0.8},
+    {"model": "deco_banner_deer", "x": -5.5, "y": 2.72, "z": -3.1, "yaw": 90, "scale": 0.78},
+    {"model": "deco_window_dress", "x": -3.2, "y": 2.6, "z": 3.84, "yaw": 180, "scale": 0.82},
+    {"model": "deco_window_dress", "x": 3.2, "y": 2.6, "z": 3.84, "yaw": 180, "scale": 0.82},
+    {"model": "deco_cards", "x": 5.5, "y": 2.74, "z": 0.6, "yaw": -90, "scale": 0.95},
+    {"model": "deco_bells", "x": -0.5, "y": 2.45, "z": -4, "scale": 0.75},
+    {"model": "deco_poinsettia", "x": 4.1, "y": 0.85, "z": -2.35, "scale": 0.6},
+    {"model": "deco_poinsettia", "x": -1.5, "z": 3.55, "scale": 1.1},
+    {"model": "deco_little_tree", "x": 1.85, "z": 3.4, "yaw": 180, "scale": 0.8},
+    {"model": "deco_baubles", "x": -1.16, "y": 2.96, "z": 1.9, "scale": 0.55},
+    {"model": "deco_baubles", "x": 0.96, "y": 2.96, "z": -0.6, "yaw": 50, "scale": 0.55},
+    {"model": "deco_snowflakes", "x": -3.28, "y": 2.96, "z": 1.5, "scale": 0.6},
+    {"model": "deco_snowflakes", "x": 3.08, "y": 2.96, "z": -0.3, "scale": 0.6},
+    {"model": "deco_paper_chain", "x": -0.1, "y": 2.95, "z": 2.9, "scale": 0.64},
+    {"model": "deco_paper_chain", "x": -2.22, "y": 2.95, "z": 2.9, "scale": 0.64},
+    {"model": "deco_paper_chain", "x": 2.02, "y": 2.95, "z": 2.9, "scale": 0.64}
+    // end of decorations
   ],
   "colliders": [
     {"name": "bar", "x": 2.3, "z": -2.3, "w": 6.0, "d": 0.9},
@@ -50,7 +73,9 @@
     {"name": "tree", "x": -4.7, "z": 3.15, "w": 1.3, "d": 1.3},
     {"name": "stage", "x": 4.45, "z": 3.0, "w": 2.2, "d": 2.0},
     {"name": "kegs", "x": 5.1, "z": 1.35, "w": 0.7, "d": 0.7},
-    {"name": "sleeping reindeer", "x": -3.5, "z": -1.7, "w": 1.6, "d": 0.7}
+    {"name": "sleeping reindeer", "x": -3.5, "z": -1.7, "w": 1.6, "d": 0.7},
+    {"name": "deco poinsettia", "x": -1.5, "z": 3.55, "w": 0.35, "d": 0.35},
+    {"name": "deco tree", "x": 1.85, "z": 3.4, "w": 0.55, "d": 0.55}
   ],
   "lights": [
     {"name": "hearth", "x": -3.4, "y": 0.7, "z": -2.3, "color": [1, 0.55, 0.25], "intensity": 3.0, "radius": 7.5, "flicker": 0.35},

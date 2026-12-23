@@ -18,7 +18,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 # Triangle budgets from docs/blender-export.md, picked by file name.
-BUDGETS = [("elf", 10_000), ("toy_", 2_000), ("room", 30_000), ("tavern_room", 30_000), ("santa_", 30_000), ("yeti", 17_000), ("quarters_room", 30_000), ("village_", 25_000), ("", 5_000)]
+BUDGETS = [("elf", 10_000), ("toy_", 2_000), ("room", 30_000), ("tavern_room", 30_000), ("santa_", 30_000), ("yeti", 17_000), ("quarters_room", 30_000), ("village_", 25_000), ("deco_", 9_000), ("arch_", 40_000), ("", 5_000)]
 EXPECTED_ACTIONS = {"Idle", "Walk", "Work"}
 
 # Layout markers in room.blend. They are read for room_layout.json and never drawn in the game.
@@ -132,6 +132,8 @@ def build_layout(source_name, warnings):
             "yaw": round(math.degrees(ob.matrix_world.to_euler().z), 2),
             "scale": round(ob.matrix_world.to_scale().x, 4),
         })
+        if abs(ob.matrix_world.translation.z) > 0.001:  # hung up: its height
+            layout["props"][-1]["y"] = round(ob.matrix_world.translation.z, 4)
         if coll is None:
             warnings.append(f"'{ob.name}' does not show a linked model; it gets no obstacle")
             continue
@@ -270,7 +272,8 @@ def main() -> int:
         warnings.append(f"{triangles} triangles is over the {budget} budget for '{name}'")
     # Wall props hang on the wall; toy parts sit on the part below them. Both float above the floor on purpose.
     wall_mounted = bool(bpy.context.scene.get("wall_mounted", False)) or bool(bpy.context.scene.get("toy_part", False))
-    if not is_room and lowest_z is not None and (lowest_z < -0.01 or (lowest_z > 0.01 and not wall_mounted)):
+    hangs = name.startswith(("deco_", "arch_"))  # wall and ceiling decorations are measured from the point they hang by (room_decor.py)
+    if not is_room and not hangs and lowest_z is not None and (lowest_z < -0.01 or (lowest_z > 0.01 and not wall_mounted)):
         warnings.append(f"lowest point is at z={lowest_z:.3f} m; the origin should sit on the floor (z=0)")
 
     if name == "elf":

@@ -88,6 +88,8 @@ public sealed class RoomView
             Put("yard_token.glb", at, t * 20, 1.7f);
         }
 
+        StarLanterns(t, HallStars, 3.75f, 1.15f);
+
         if (baking != null) _cookies.Draw(baking, t, bakingSince);
         else _yard.DrawPlayer(_yard.PlayerFigure, elf, time);
 
@@ -114,6 +116,18 @@ public sealed class RoomView
             Glow(tree + new Vector3(MathF.Cos(a) * r, y, -MathF.Sin(a) * r), 0.3f, Palette.WithAlpha(c, (byte)(60 + 120 * blink)));
         }
         if (present) Glow(new Vector3(-2.9f, 0.4f, 0.05f), 1.5f + 0.2f * MathF.Sin(t * 3), new Color(255, 220, 130, 120));
+        LanternGlow(t, HallStars, 3.75f, 1.15f);
+        Snowfall(t, 2.9f, 5.6f, 6.2f, 2.3f);
+        Stardust(t, u => // a ribbon of stardust winds up the tree, and round the star on top
+        {
+            float a = u * MathF.Tau * 4, r = 2.15f * (1 - u) + 0.25f;
+            return tree + new Vector3(MathF.Cos(a) * r, 0.5f + 5.1f * u, -MathF.Sin(a) * r);
+        }, 0.045f);
+        for (int i = 0; i < 12; i++) // the rose window throws its colours into the room
+        {
+            float a = i * MathF.Tau / 12 + 0.26f;
+            Glow(new Vector3(MathF.Cos(a) * 0.95f, 5.55f + MathF.Sin(a) * 0.95f, 6.15f), 0.75f, Palette.WithAlpha(Fairy(i), (byte)(38 + 14 * MathF.Sin(t * 0.8f + i))));
+        }
         Motes(t, 8, 5.5f, 5.5f);
         Finish(elf, time);
     }
@@ -149,10 +163,21 @@ public sealed class RoomView
             if (_assets.TryGetModel("yard_reindeer.glb", out var deer)) Raylib.DrawModel(deer, Vector3.Zero, (float)d.Size, Palette.Hex(d.Coat));
             Rlgl.PopMatrix();
         }
+        StarLanterns(t, BarnStars, 3.05f, 0.35f);
         _yard.DrawPlayer(_yard.PlayerFigure, elf, time);
 
         Rlgl.DisableDepthMask();
         Raylib.BeginBlendMode(BlendMode.Additive);
+        Aurora(t);
+        Glow(new Vector3(8.2f, 5.45f, -0.3f), 2.9f, new Color(255, 236, 180, 90)); // the moon
+        Glow(new Vector3(-8.2f, 5.5f, 0), 2.4f + 0.2f * MathF.Sin(t * 1.3f), new Color(255, 214, 120, 110));
+        LanternGlow(t, BarnStars, 3.05f, 0.35f);
+        Stardust(t, u => // stardust gallops round and round the aisle, over everybody's heads
+        {
+            float a = u * MathF.Tau;
+            return new Vector3(7.2f * MathF.Cos(a), 2.95f + 0.3f * MathF.Sin(a * 9), 1.45f * MathF.Sin(a));
+        }, 0.04f);
+        Snowfall(t, 7.8f, 1.9f, 5.2f, 1.9f);
         foreach (var l in barn.Lights.Where(l => l.Name.StartsWith("lantern"))) Glow(new Vector3((float)l.X, 3.25f, (float)l.Z), 1.3f, new Color(255, 195, 105, 120));
         foreach (var d in barn.Team.Where(d => d.Lit)) AntlerLights(new Vector3((float)d.X, 0, (float)d.Z), (float)d.Yaw, (float)d.Size, t);
         Motes(t, 7.5f, 4, 3.2f);
@@ -199,6 +224,65 @@ public sealed class RoomView
     // ================================================================ shared
 
     private void Glow(Vector3 at, float size, Color c) => Raylib.DrawBillboard(_world.Camera, _yard.Outdoors.Soft, at, size, c);
+
+    // Where the star lanterns float (x, z): over the open floor, clear of the tree, the chandelier and the lamps.
+    private static readonly Vector2[] HallStars = [new(1.9f, 3.9f), new(-1.2f, -2.7f), new(1.7f, -2.5f), new(2.2f, 0.9f), new(-2.1f, -0.7f), new(0.2f, 1.3f), new(0.7f, 5.2f)];
+    private static readonly Vector2[] BarnStars = [new(-7.2f, 0.9f), new(-3.6f, -0.9f), new(-1.4f, 1.1f), new(1.5f, -1.1f), new(3.7f, 0.9f), new(7.1f, -0.9f)];
+
+    private static Color Fairy(int i) => (i % 4) switch { 0 => new(255, 210, 110, 0), 1 => new(255, 90, 80, 0), 2 => new(110, 160, 255, 0), _ => new(100, 240, 140, 0) };
+
+    /// <summary>A star lantern's place: it drifts and bobs on its own slow round.</summary>
+    private static Vector3 Lantern(float t, Vector2[] at, int i, float height, float spread) =>
+        new(at[i].X + 0.25f * MathF.Sin(t * 0.23f + i * 1.9f), height + spread * ((i * 0.618f) % 1) + 0.12f * MathF.Sin(t * 0.7f + i * 2.3f), at[i].Y + 0.25f * MathF.Cos(t * 0.19f + i));
+
+    private void StarLanterns(float t, Vector2[] at, float height, float spread)
+    {
+        for (int i = 0; i < at.Length; i++) Put("deco_star.glb", Lantern(t, at, i, height, spread), t * 22 + i * 50, 0.9f + 0.25f * (i % 3));
+    }
+
+    private void LanternGlow(float t, Vector2[] at, float height, float spread)
+    {
+        for (int i = 0; i < at.Length; i++) Glow(Lantern(t, at, i, height, spread), 1.25f + 0.1f * MathF.Sin(t * 1.4f + i), new Color(255, 205, 110, 110));
+    }
+
+    /// <summary>Snow that falls indoors and is gone before it reaches anybody's hat.</summary>
+    private void Snowfall(float t, float w, float d, float from, float to)
+    {
+        for (int i = 0; i < 70; i++)
+        {
+            float u = (i * 0.618f + t * (0.05f + 0.02f * (i % 3))) % 1;
+            float fade = Math.Min(1, Math.Min(u * 8, (1 - u) * 2.5f));
+            Glow(new Vector3(w * MathF.Sin(i * 12.9f) + 0.25f * MathF.Sin(t * 0.5f + i), from + (to - from) * u, d * MathF.Sin(i * 7.7f + 1)), 0.05f + 0.02f * (i % 3), new Color(215, 232, 255, (int)(190 * fade)));
+        }
+    }
+
+    /// <summary>A comet of gold dust that runs along a path (0 to 1), its tail thinning out behind it.</summary>
+    private void Stardust(float t, Func<float, Vector3> path, float speed)
+    {
+        float head = t * speed % 1;
+        for (int i = 0; i < 60; i++)
+        {
+            float u = head - i * 0.0042f;
+            if (u < 0) u += 1;
+            float left = 1 - i / 60f, off = 0.10f * (1 - left);
+            var p = path(u) + new Vector3(off * MathF.Sin(i * 4.1f), off * MathF.Sin(i * 2.7f) - 0.12f * (1 - left), off * MathF.Cos(i * 3.3f));
+            Glow(p, i == 0 ? 0.55f : 0.05f + 0.13f * left * (0.6f + 0.4f * MathF.Sin(i * 1.7f + t * 3)), new Color(255, 218, 130, (int)(220 * left)));
+        }
+    }
+
+    /// <summary>Northern lights, slow and soft, under the barn's painted sky.</summary>
+    private void Aurora(float t)
+    {
+        for (int band = 0; band < 3; band++)
+            for (int i = 0; i < 16; i++)
+            {
+                float x = -8 + i * 16 / 15f;
+                float z = (band - 1) * 1.5f + 0.7f * MathF.Sin(x * 0.55f + t * 0.16f + band * 2);
+                float strength = 0.6f + 0.4f * MathF.Sin(x * 0.8f - t * 0.25f + band * 1.7f);
+                Color c = band switch { 0 => new(70, 235, 160, 0), 1 => new(80, 200, 235, 0), _ => new(165, 110, 240, 0) };
+                Glow(new Vector3(x, 5.35f - 0.25f * MathF.Abs(z) + 0.15f * MathF.Sin(x + t * 0.3f), z), 2.1f, Palette.WithAlpha(c, (byte)(46 * strength)));
+            }
+    }
 
     private void Motes(float t, float w, float d, float h)
     {

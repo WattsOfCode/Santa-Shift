@@ -53,6 +53,33 @@ STATIONS = {
 
 NPC_BENCHES = [(-4.4, -4.3), (3.2, -4.3)]
 
+# Decorations (room_decor.py): model, x, y, turn, height, scale. Only flat carpets and things on walls, sills and beams, so nothing
+# new stands in anybody's way and the obstacles stay as they were.
+DECOR = [
+    ("arch_workshop", 0, 0, 0, 0, 1),
+    # carpets: by the bench and tray, the wrap table, the kits, the furnace, shipping and the courtyard doors
+    ("deco_carpet_runner", -2.5, 0.72, 90, 0, 1), ("deco_carpet_fair", 4.5, 3.7, 0, 0, 1), ("deco_carpet_snowflake", -5.75, 4.15, 0, 0, 1),
+    ("deco_carpet_runner", -10.0, 4.55, 90, 0, 1), ("deco_carpet_braided", -10.05, -1.6, 90, 0, 1), ("deco_carpet_star", 7.35, -3.4, 0, 0, 1),
+    ("deco_carpet_runner", 11.3, 1.0, 90, 0, 1),
+    # garland along the tops of the walls
+    *[("deco_swag", x, Y1, 0, 3.85, 1) for x in NORTH_WINDOWS],
+    *[("deco_swag", -11.7 + k * 2.6, Y0, 180, 3.72, 1) for k in range(10)],
+    ("deco_swag", X0, 5.5, 90, 3.72, 1), ("deco_swag", X0, 2.9, 90, 3.72, 1), ("deco_swag", X0, -4.6, 90, 3.72, 1),
+    *[("deco_swag", X1, y, -90, 3.85, 1) for y in EAST_WINDOWS],
+    # windows: greenery over the small ones, candles and flowers on the big sills
+    *[("deco_window_dress", x, Y0, 180, 2.62, 0.62) for x in (-8.5, 0.0, 7.2)],
+    *[(("deco_candle_bridge", "deco_poinsettia")[k % 2], x, Y1 - 0.12, 0, WINDOW_SILL + 0.02, (1.2, 0.8)[k % 2]) for k, x in enumerate(NORTH_WINDOWS)],
+    *[("deco_candle_bridge", X1 - 0.12, y, -90, WINDOW_SILL + 0.02, 1.2) for y in EAST_WINDOWS],
+    # walls
+    ("deco_banner_deer", -11.4, Y0, 180, 3.0, 1), ("deco_banner_tree", -6.2, Y0, 180, 3.0, 1), ("deco_banner_deer", 9.7, Y0, 180, 3.2, 1),
+    ("deco_stockings", 5.4, Y0, 180, 1.95, 0.8), ("deco_cards", -2.5, Y0, 180, 1.92, 0.75), ("deco_bells", 1.95, Y0, 180, 2.7, 0.9),
+    ("deco_wreath_grand", X0, 3.4, 90, 2.75, 1.1), ("deco_wreath_grand", X1 - 0.12, DOOR_Y, -90, 3.32, 0.5), ("deco_garland_post", 1.75, 6.5, 0, 0, 1.2), ("deco_garland_post", 7.0, 6.5, 0, 0, 1.2),
+    # overhead, clear of the camera
+    *[("deco_paper_chain", x, 0.5, 0, 3.92, 1) for x in (-7.0, 0.0, 7.0)],
+    *[("deco_baubles", x, 0.5, 0, 3.9, 0.8) for x in (-5.25, 1.75, 8.75)], *[("deco_snowflakes", x, 0.5, 40, 3.9, 0.8) for x in (-8.75, -1.75, 5.25)],
+]
+
+
 
 def spans(a, b, holes):
     """The parts of a..b left when the (lo, hi) holes are cut out."""
@@ -117,6 +144,15 @@ def ceiling(col):
         box(f"Beam.{n}", bx, cy, HEIGHT - 0.3, 0.26, Y1 - Y0 + 0.6, 0.3, "beam", col)
 
 
+def skirting(col):
+    """A board along the foot of each wall: the round logs leave a gap there that the snow outside would show through."""
+    for n, (a, b, y) in enumerate(((X0, X1, Y0 + 0.02), (X0, X1, Y1 - 0.02))):
+        box(f"Skirting x.{n}", (a + b) / 2, y, -0.02, b - a, 0.05, 0.2, "log_dark", col)
+    door = (DOOR_Y - DOOR_W / 2 - 0.1, DOOR_Y + DOOR_W / 2 + 0.1)
+    for n, (x, a, b) in enumerate(((X0 + 0.02, Y0, Y1), (X1 - 0.02, Y0, door[0]), (X1 - 0.02, door[1], Y1))):
+        box(f"Skirting y.{n}", x, (a + b) / 2, -0.02, 0.05, b - a, 0.2, "log_dark", col)
+
+
 def posts(col):
     """Timber posts that mark the bays without closing them off: the aisles between are 3 m or wider."""
     for n, (x, y) in enumerate(((1.75, 6.5), (7.0, 6.5))):  # either side of the wrap alcove
@@ -154,6 +190,7 @@ def main():
     log_wall("Log east", "Y", X1 + R, Y0, Y1, east, shell, +1)
     ceiling(shell)
     posts(shell)
+    skirting(shell)
 
     # Wall props face into the room: north 0, south 180, west 90, east -90 degrees.
     p = PropPlacer(os.path.dirname(out_path), props)
@@ -183,6 +220,8 @@ def main():
     for n, (bx, by) in enumerate(NPC_BENCHES):
         p.place("prop_npc_bench", bx, by, 0)
         marker_empty(f"npc_{n}", bx - 0.15, by - 0.82, markers, math.pi)
+    for model, x, y, yaw, z, scale in DECOR:
+        p.place(model, x, y, yaw, z, scale)
     # Moonlight through the big windows (a light for every other one: the shader takes 16 in all).
     for n, x in enumerate((-9.2, -2.2, 6.2)):
         light(f"window north {n}", x, Y1 - 1.0, 2.2, (0.50, 0.62, 0.98), 0.75, 6.5, 0.0, shell)
@@ -199,8 +238,6 @@ def main():
         marker_empty("ip_" + sid, ix, iy, markers)
     for n, (x, y) in enumerate(((1.75, 6.5), (7.0, 6.5))):
         box(f"col_bay_post_{n}", x, y, 0, 0.3, 0.3, 1, None, markers)
-    for side in (-1, 1):  # the furnace nook's pillars (the nook itself is walk-through)
-        box(f"col_pillar_{side}", X0 + 2.55, -1.6 + side * 1.85, 0, 0.44, 0.44, 1, None, markers)
     box("col_doors", X1 - 0.02, DOOR_Y, 0, 0.3, DOOR_W, 1, None, markers)
     for ob in markers.objects:
         ob.display_type = "WIRE"

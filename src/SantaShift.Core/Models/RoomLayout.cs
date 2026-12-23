@@ -70,6 +70,9 @@ public sealed class PropPlacement
     /// <summary>Model name without extension, e.g. "prop_tree" (drawn from prop_tree.glb).</summary>
     public string Model { get; init; } = "";
     public double X { get; init; }
+
+    /// <summary>Height above the floor in metres, for things hung on a wall or from a beam (0 = on the floor).</summary>
+    public double Y { get; init; }
     public double Z { get; init; }
     public double Yaw { get; init; }
     public double Scale { get; init; } = 1;

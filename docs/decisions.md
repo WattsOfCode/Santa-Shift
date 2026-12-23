@@ -556,3 +556,15 @@ Format (GDD section 28): date, decision, reason, affected systems, validation, s
 - **Validation:** 289 tests; 15 random-input bot runs through the new places without an error. 4 to 8 ms a frame in the village on the
   development PC in a debug build (heaviest looking up the whole lane). Not measured on integrated graphics; sounds not yet judged by ear.
 - **Supersedes:** the stable in the yard, and "51 x 27 m of walkable yard" (now 87 x 27 m, plus the hollow).
+
+## 2026-12-23: Inside the buildings: decorations, carved arches, and a home for Santa
+- **Reason:** user request: carpets, wreaths and garlands in the buildings; fancier arches; more magic in the barn and Santa's house; Santa's
+  house more homely; and the stone towers by the workshop fireplace removed, because nobody could tell what they were.
+- **Workshop:** only flat carpets and things on walls, sills and beams, so its obstacles and helper routes are as they were (less the two
+  pillars). Props in `room_layout.json` may now have a height, `y`.
+- **Arches** hang from beams or stand on posts that were already there, so no walkway got narrower.
+- **Magic:** floating star lanterns, snow that melts before it lands, a comet of stardust, northern lights and a painted night sky in the
+  barn, a rose window in the hall. All are slow, none flash, and Reduced Motion holds them still.
+- **Fixed:** the snow outside came up through the workshop floor in the north-east corner.
+- **Validation:** 290 tests, 8 random-input bot runs without an error. About 2.2 ms a frame in Santa's hall and 4.0 ms in the workshop (debug
+  build, development PC). Not measured on integrated graphics.

@@ -126,6 +126,8 @@ public sealed class OutdoorView
                 float y = (float)Ground.Height(x, z) - 0.02f;
                 if (y > -0.01f && x > 88 && x < 111 && z < -13 && z > -30) y = Math.Min(y, (float)Ground.Height(x, z)); // the hollow: see the finer patch below
                 if (Course.Nearest(x, z).Distance < Course.HalfWidth + 5.5) y -= 1.6f; // the run's own finer mesh lies over this
+                // Under the workshop the snow stays well below the floor, or the hill behind would come up through the boards.
+                if (x is > -16 and < 16 && z is > -11 and < 6) y = Math.Min(y, z > -9 && x < 14 ? -0.3f : -0.02f);
                 p[c, r] = new Vector3(x, y, z);
             }
         for (int c = 0; c < cols; c++)

@@ -157,7 +157,7 @@ public static class ContentLoader
             Glows = room?.Glows.Where(g => g.Size > 0 && g.Color.Length >= 3).ToList() ?? [],
             Props = room?.Props
                 .Where(p => !string.IsNullOrWhiteSpace(p.Model))
-                .Select(p => new Prop(p.Model, tuning.MetresToPixels(p.X, p.Z), p.Yaw, p.Scale > 0 ? p.Scale : 1))
+                .Select(p => new Prop(p.Model, tuning.MetresToPixels(p.X, p.Z), p.Yaw, p.Scale > 0 ? p.Scale : 1, p.Y))
                 .ToList() ?? [],
             Npcs = room?.Npcs.Select(n => new Npc(tuning.MetresToPixels(n.X, n.Z), n.Yaw)).ToList() ?? [],
         };
