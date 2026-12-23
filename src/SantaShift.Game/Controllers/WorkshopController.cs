@@ -28,8 +28,9 @@ public sealed class WorkshopController : IScreen
         _s = services;
         _run = run;
         _sim = new Simulation(services.Content, run.Mode, run.Round, naughty: run.List.NaughtyChildren,
-            modifiers: run.Modifiers, spirit: run.SpiritForNextRound(services.Content.Tuning.Spirit),
-            tutorial: run.Round == 1 && GuideOn(services), cartParts: DebugCartParts ?? run.CartParts);
+            modifiers: run.ShiftModifiers, spirit: run.SpiritForNextRound(services.Content.Tuning.Spirit),
+            tutorial: run.Round == 1 && GuideOn(services), cartParts: DebugCartParts ?? run.CartParts,
+            crew: DebugCrew ?? run.Crew(services.Content), seed: run.Seed);
         _guideWasActive = TutorialGuide.Active(_sim);
         _player = new PlayerController(services.Input, services.Settings, services.Render.Movement);
         _interaction = new InteractionController(services.Content, services.Input, services.Audio);
@@ -40,6 +41,10 @@ public sealed class WorkshopController : IScreen
         _camera = new CameraController(services.Render.ChaseCamera, services.Render.ShoulderCamera, services.World, services.Content);
         _world = new WorldView(services.Content, services.Assets, services.World);
         _world.PlayerHat = DebugHat != null ? Views.Palette.Hex(DebugHat) : services.HatColour;
+        _world.PlayerScarf = services.ScarfColour;
+        _world.Outdoors.Has = services.Progress.Owns;
+        _interaction.Helpers = _world.Helpers;
+        WorldView.Weather.Night = 0;
         _hud = new HudView(services.Content, services.Input);
         _firePixels = FirePosition(services.Content);
         _mouse = new MenuMouse(services.Input);
@@ -54,8 +59,10 @@ public sealed class WorkshopController : IScreen
         var content = services.Content;
         var run = DebugNaughty is { } names
             ? new RunProgress(mode, new NaughtyNiceList(content.Letters.GroupBy(l => l.Child).Select(g => g.First())
-                .Select(l => new ListEntry(l.Child, l.Age, l.ToyId, names.Contains(l.Child)))))
-            : RunProgress.Start(mode, content.Letters, content.HasCoal ? content.Tuning.NaughtyPerRun : 0, Random.Shared.Next());
+                .Select(l => new ListEntry(l.Child, l.Age, l.ToyId, names.Contains(l.Child))))) { PermanentHelpers = Permanent(), Seed = Random.Shared.Next() }
+            : new RunProgress(mode, NaughtyNiceList.Draw(content.Letters, content.HasCoal ? content.Tuning.NaughtyPerRun : 0, Random.Shared.Next()))
+                { PermanentHelpers = Permanent(), Seed = Random.Shared.Next() };
+        IReadOnlyList<HelperRole> Permanent() => services.Progress.PermanentHelpers(content.Unlocks).ToList();
         for (int r = 1; r < DebugRound; r++) // --round N: as if the rounds before it were cleared
         {
             int quota = content.Tuning.QuotaFor(mode, r);
@@ -64,6 +71,15 @@ public sealed class WorkshopController : IScreen
         }
         return run;
     }
+
+    /// <summary>Debug builds only (--crew runner,ribbon): these helpers, whatever the run says.</summary>
+    public static List<HelperSpec>? DebugCrew;
+
+    /// <summary>Debug builds only (--memo type): this rule change three seconds into the shift.</summary>
+    public static SantaEventType? DebugMemo;
+
+    /// <summary>Debug builds only (--tray toy,toy): these finished toys start on the out tray.</summary>
+    public static string[]? DebugTray;
 
     /// <summary>Debug builds only (--round N): start the run at round N.</summary>
     public static int DebugRound = 1;
@@ -155,6 +171,14 @@ public sealed class WorkshopController : IScreen
 
     public void Enter()
     {
+        if (DebugMemo is { } memo)
+        {
+            var real = _s.Content.Memos.FirstOrDefault(m => m.Type == memo);
+            _sim.State.EventPlan.Clear();
+            _sim.State.EventPlan.Add(new SantaEvent { Id = "debug", Type = memo, WarnAt = 1, StartAt = 3, EndAt = 40, StartCue = real?.StartCue ?? "rush_start" });
+        }
+        foreach (var toy in DebugTray ?? [])
+            _sim.State.Tray.Add(toy == Item.CoalId ? Item.Coal(_sim.State.NextId()) : new Item { ToyId = toy, Stage = ItemStage.Assembled, Revision = _sim.State.NextId() });
         for (long i = 0, n = _sim.Tuning.Ticks(DebugSkip); i < n; i++) _sim.Step(PlayerCommand.None);
         _sim.DrainEvents();
         if (DebugCarry != null) _sim.State.CarriedItem = DebugCarry;
@@ -307,7 +331,8 @@ public sealed class WorkshopController : IScreen
         if ((_sim.State.RecyclePromptOpen || _sim.State.PunchPromptOpen || _sim.State.Cart.PickOpen) && back) cancel = true;
         else if (pause) { _pause.Pause(); return; }
 
-        var floorMove = _camera.ToFloorDirection(_s.Input.Move());
+        var floorMove = _camera.ToFloorDirection(Wobbly(_s.Input.Move()));
+        if (_sim.State.MoveLocked) floorMove = (0, 0); // keys still held from walking up: the elf stays at its work
         var (mx, my) = _player.ReadMove(floorMove, working: _sim.State.IsWorking,
             faceWork: FaceWorkDirection(), dt: 1f / _sim.Tuning.TicksPerSecond);
         if (DebugPause) { DebugPause = false; _pause.Pause(); return; }
@@ -352,6 +377,7 @@ public sealed class WorkshopController : IScreen
         _sim.Step(new PlayerCommand(mx, my, interact, cancel, partKey));
 
         var events = _sim.DrainEvents();
+        _world.Helpers.AfterStep(_sim.State);
         // Taking hold of the cart turns the elf to face it at once, so the handle is in their hands.
         if (events.Any(e => e.Type == SimEventType.CartGrabbed) && _sim.State.Cart.Direction is var (cx, cy))
             _player.FaceInstantly(MathF.Atan2((float)cx, (float)cy) * 180f / MathF.PI);
@@ -378,6 +404,8 @@ public sealed class WorkshopController : IScreen
         _camera.Update(_pause.Blocking || picking || asking ? System.Numerics.Vector2.Zero : _s.Input.Look(), DrawnPosition,
             CurrentWork(), Raylib.GetFrameTime(), DrawnFacing);
         _world.PlayerAt = DrawnPosition;
+        _world.DoorsLit = _sim.State.Delivered >= _sim.Quota;
+        if (!_pause.Blocking) WorldView.Weather.FollowShift(_sim, Raylib.GetFrameTime());
         _world.HoveredSpool = _sim.State.RibbonPick != null ? SpoolUnderPointer() : -1;
         _world.HoveredPiece = PieceUnderPointer();
         _world.GuideTarget = _pause.Blocking ? null : TutorialGuide.Next(_sim)?.Station;
@@ -399,6 +427,15 @@ public sealed class WorkshopController : IScreen
         if (RibbonPickStation is { } station && !_pause.Blocking)
             _world.DrawSpoolLabels(ui, station, i => _s.Input.Label(InputAction.Part1 + i));
         _pause.Draw(ui);
+    }
+
+    /// <summary>A tipsy shift (the tavern's dare): the way the elf walks wanders to and fro. Standing still is still still.</summary>
+    private System.Numerics.Vector2 Wobbly(System.Numerics.Vector2 move)
+    {
+        float w = (float)_sim.State.Modifiers.Wobble;
+        if (w <= 0 || move == System.Numerics.Vector2.Zero) return move;
+        float t = _sim.State.Tick / 60f, a = w * 0.55f * MathF.Sin(t * 1.9f) * MathF.Sin(t * 0.7f + 1);
+        return new(move.X * MathF.Cos(a) - move.Y * MathF.Sin(a), move.X * MathF.Sin(a) + move.Y * MathF.Cos(a));
     }
 
     // Sounds that come from watching the state rather than from one event.
@@ -479,7 +516,7 @@ public sealed class WorkshopController : IScreen
             NextQuota: passed ? _sim.Tuning.QuotaFor(_run.Mode, _run.Round + 1) : 0,
             BestScore: _s.Best.For(_run.Mode), BestRound: _s.Best.RoundFor(_run.Mode), NewBest: newBest,
             Unlocked: unlocked.Select(u => u.Name).ToList(), Spirit: st.Spirit,
-            NextNote: passed ? NextRoundNote(_run.Round + 1) : "", CartNote: CartNote());
+            NextNote: passed ? NextRoundNote(_run.Round + 1) : "", CartNote: CartNote(), ByHelpers: st.HelperDelivered);
 
         _s.Scenes.Switch(new ResultsController(_s, summary));
     }

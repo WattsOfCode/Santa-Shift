@@ -14,6 +14,14 @@ public sealed class InteractionController(GameContent content, IInputService inp
 {
     public Feedback Feedback { get; } = new();
 
+    /// <summary>The helpers on screen, so they can react out loud. Set by the workshop.</summary>
+    public Views.World.HelperView? Helpers { get; set; }
+
+    private void Say(string? name, string occasion)
+    {
+        if (_sim?.State.Helpers.FirstOrDefault(h => h.Name == name) is { } h) Helpers?.Say(h, occasion);
+    }
+
     public bool ReadInteract() => input.ConsumePressed(InputAction.Interact);
 
     public void Handle(IReadOnlyList<SimEvent> events)
@@ -64,6 +72,34 @@ public sealed class InteractionController(GameContent content, IInputService inp
                 case SimEventType.RibbonComplete:
                     audio.Play(SoundIds.RibbonComplete);
                     break;
+                case SimEventType.TrayPlaced:
+                case SimEventType.TrayTaken:
+                    audio.Play(SoundIds.KitPickup, pitch: e.Type == SimEventType.TrayPlaced ? 0.85f : 1.05f);
+                    break;
+                case SimEventType.HelperTied:
+                    audio.Play(SoundIds.RibbonComplete, pitch: 1.2f);
+                    break;
+                case SimEventType.HelperRestocked:
+                    audio.Play(SoundIds.BinRestock, pitch: 1.1f);
+                    break;
+                case SimEventType.HelperPlaced:
+                    audio.Play(SoundIds.KitPickup, pitch: 0.75f);
+                    break;
+                case SimEventType.HelperUpset:
+                    audio.Play(SoundIds.HelperUpset);
+                    if (_sim is { State.RuleShifts: [.., var last] })
+                        Say(e.Helper, System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(last.ToString()));
+                    break;
+                case SimEventType.HelperCalmed:
+                    audio.Play(SoundIds.HelperChirp);
+                    Say(e.Helper, "calmed");
+                    if (e.Text != null) Feedback.ShowToast(e.Text, ToastKind.Success, 90);
+                    break;
+                case SimEventType.Delivered when e.Helper != null:
+                    audio.Play(e.ToyId == Item.CoalId ? SoundIds.CoalDelivered : SoundIds.DeliverySuccess, pitch: 1.12f);
+                    if (e.Text != null) Feedback.ShowToast($"{e.Helper}: {e.Text}", ToastKind.Success, 90);
+                    if (e.OrderId % 3 == 0) Say(e.Helper, "delivered");
+                    break;
                 case SimEventType.Delivered:
                     audio.Play(e.ToyId == Item.CoalId ? SoundIds.CoalDelivered : SoundIds.DeliverySuccess);
                     if (e.Text != null) Feedback.ShowToast(e.Text, ToastKind.Success);
@@ -94,6 +130,8 @@ public sealed class InteractionController(GameContent content, IInputService inp
                 case SimEventType.QuotaMet:
                     audio.Play(SoundIds.PolicyChime);
                     Feedback.ShowSanta(e.SantaLine, e.Text);
+                    if (e.Type == SimEventType.PolicyStarted && _sim?.State.Events.CocoaActive(_sim.State.Tick) == true)
+                        foreach (var h in _sim.State.Helpers) Helpers?.Say(h, "cocoaBreak");
                     break;
                 case SimEventType.ShiftEnded:
                     audio.Play(SoundIds.ShiftEnd);
@@ -118,7 +156,7 @@ public sealed class InteractionController(GameContent content, IInputService inp
         Feedback.ShowLetter($"New letter from {letter.Child}, {letter.Age} ({toy}): \"{letter.Line}\"");
         if (order.Naughty)
         {
-            audio.Play(SoundIds.PolicyChime);
+            audio.Play(SoundIds.CoalBell); // the warning bell over the furnace
             Feedback.ShowSanta(content.Dialogue.Cue("naughty_order")?.Santa, content.Dialogue.Message("naughty_order", letter.Child));
         }
     }

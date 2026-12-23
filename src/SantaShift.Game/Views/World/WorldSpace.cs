@@ -20,6 +20,9 @@ public sealed class WorldSpace
     /// <summary>The camera views draw with. The workshop's camera controller updates it every frame.</summary>
     public Camera3D Camera { get; set; }
 
+    /// <summary>The lighting, so a view can light what it draws as another place (set once at startup).</summary>
+    public Lighting? Lighting { get; set; }
+
     public int TargetWidth { get; private set; }
     public int TargetHeight { get; private set; }
 

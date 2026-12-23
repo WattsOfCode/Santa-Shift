@@ -21,7 +21,7 @@ public sealed class AssemblyPanelView
         var toy = sim.Content.FindToy(game.ToyId);
         var d = sim.Content.Dialogue;
         var a = sim.Tuning.Assembly;
-        bool show = a.ShowRecipes(sim.State.Mode, sim.State.Round);
+        bool show = sim.ShowRecipes;
         float height = Top + game.Recipes.Count * RecipeRow + 4;
         float y = bottom - height;
 

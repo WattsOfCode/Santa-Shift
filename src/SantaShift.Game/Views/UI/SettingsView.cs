@@ -8,7 +8,7 @@ namespace SantaShift.Game.Views.UI;
 public sealed class SettingsView
 {
     private const float X = 150, Y = 46, W = 660, H = 448;
-    private const float RowsTop = Y + 112, RowH = 30;
+    private const float RowsTop = Y + 112, RowH = 28;
 
     // Ids of the clickable areas (see Hits).
     public const int CloseId = 1;
@@ -27,6 +27,7 @@ public sealed class SettingsView
         [ControlBindings.Interact] = "Use / pick up", [ControlBindings.Part1] = "Part 1",
         [ControlBindings.Part2] = "Part 2", [ControlBindings.Part3] = "Part 3", [ControlBindings.Part4] = "Part 4",
         [ControlBindings.CameraLeft] = "Turn camera left", [ControlBindings.CameraRight] = "Turn camera right",
+        [ControlBindings.Drift] = "Sled: drift / brake", [ControlBindings.Throw] = "Throw snowball",
     };
 
     public void Draw(UiCanvas ui, SettingsMenu m)
@@ -152,6 +153,7 @@ public sealed class SettingsView
             Settings.Unlimited => "Unlimited",
             var fps => $"{fps} fps",
         });
+        Toggle(ui, m, SettingsMenu.WinterBreaksRow, "Winter breaks between rounds (off: straight to work)", st.WinterBreaks);
         DrawStartOver(ui, m);
     }
 
@@ -225,7 +227,7 @@ public sealed class SettingsView
         for (int i = 0; i < 3; i++) ui.Text(heads[i], colX[i] + cellW / 2, RowsTop - 22, 13, Palette.Ice, Align.Center);
 
         var actions = ControlBindings.Actions;
-        const float rowH = 22;
+        const float rowH = 19;
         for (int r = 0; r < actions.Length; r++)
         {
             int row = r + 1;
@@ -233,14 +235,14 @@ public sealed class SettingsView
             bool selected = m.Row == row;
             Hits.Add(RowId(row), X + 20, y - 3, W - 40, rowH - 2);
             if (selected) ui.FillRounded(X + 20, y - 3, W - 40, rowH - 2, Palette.WithAlpha(Palette.Gold, 35), 0.3f);
-            ui.Text(ActionNames[actions[r]], X + 40, y, 17, selected ? Palette.Gold : Palette.Snow);
+            ui.Text(ActionNames[actions[r]], X + 40, y - 1, 15, selected ? Palette.Gold : Palette.Snow);
             for (int col = 0; col < 3; col++)
             {
                 bool cell = selected && m.Column == col;
                 string text = cell && m.Capturing ? "Press..."
                     : col < ControlBindings.KeySlots ? InputNames.Key(c.KeyAt(actions[r], col)) : InputNames.Button(c.PadFor(actions[r]));
                 ui.FillRounded(colX[col], y - 2, cellW, rowH - 4, cell ? (m.Capturing ? Palette.Berry : Palette.Gold) : Palette.WithAlpha(Palette.Snow, 28), 0.35f);
-                ui.Text(ui.Fit(text, 15, cellW - 8), colX[col] + cellW / 2, y + 1, 15, cell && !m.Capturing ? Palette.Ink : Palette.Snow, Align.Center);
+                ui.Text(ui.Fit(text, 14, cellW - 8), colX[col] + cellW / 2, y - 1, 14, cell && !m.Capturing ? Palette.Ink : Palette.Snow, Align.Center);
                 Hits.Add(CellId(row, col), colX[col], y - 2, cellW, rowH - 4);
             }
         }
@@ -254,6 +256,6 @@ public sealed class SettingsView
 
         var input = m.Input;
         ui.Text($"Click a slot, then press the new key.    {input.Label(InputAction.ClearBinding)} clears a slot.    Esc / Start always pause.",
-            X + W / 2, ry + 32, 13, Palette.Shade(Palette.Snow, 0.65f), Align.Center);
+            X + W / 2, ry + 28, 13, Palette.Shade(Palette.Snow, 0.65f), Align.Center);
     }
 }

@@ -33,13 +33,58 @@ public sealed class CameraController
     private readonly ShoulderCameraSettings _shoulder;
 
     public CameraController(ChaseCameraSettings cfg, ShoulderCameraSettings shoulder, WorldSpace world, GameContent content)
+        : this(cfg, shoulder, world, content.Floor, cfg.MaxHeight)
     {
+        // The workshop's bins, ribbon table and supply sled stand against walls the camera backs into; the shelves too.
+        MetreBox Metres(Point2 centre, double w, double d) => new() { X = world.ToWorld(centre).X, Z = world.ToWorld(centre).Z, W = w, D = d };
+        Solid =
+        [
+            .. content.Stations.Where(s => s.Type is StationType.Dispenser or StationType.Ribbon or StationType.Supply or StationType.Shipping)
+                .Select(s => (Metres(new Point2(s.Body.X, s.Body.Y), world.Metres(s.Body.W), world.Metres(s.Body.H)), s.Type is StationType.Dispenser or StationType.Ribbon ? 1.0 : 1.5)),
+            .. content.Props.Where(p => p.Model == "prop_kit_shelves").Select(p => (Metres(p.Position, 1.0, 0.9), 3.2)),
+        ];
+    }
+
+    /// <summary>A camera kept inside other bounds than the workshop's (the yard, the tavern).</summary>
+    public CameraController(ChaseCameraSettings cfg, ShoulderCameraSettings shoulder, WorldSpace world, FloorBounds bounds, float maxHeight)
+    {
+        _maxHeight = maxHeight;
         _cfg = cfg;
         _shoulder = shoulder;
         _world = world;
-        _floor = content.Floor;
+        _floor = bounds;
         PitchDegrees = DebugStartPitch ?? cfg.PitchDegrees;
         YawDegrees = DebugStartYaw ?? 0;
+    }
+
+    private readonly float _maxHeight;
+
+    /// <summary>
+    /// Things the camera must not end up inside (metres, and how tall): it moves in closer to the elf instead. Low ones it can
+    /// look over are no trouble once it is above them.
+    /// </summary>
+    public IReadOnlyList<(MetreBox Box, double Height)> Solid { get; init; } = [];
+
+    /// <summary>Turns the camera to look the way an elf facing <paramref name="facingDegrees"/> looks (0 = +Z).</summary>
+    public void LookAlong(float facingDegrees)
+    {
+        YawDegrees = facingDegrees + 180;
+        _steadyTime = 0;
+        _followVelocity = 0;
+        _mouseMovedSinceInput = true;
+    }
+
+    /// <summary>The furthest the camera can sit from the elf towards <paramref name="position"/> without entering a building.</summary>
+    private Vector3 ClearOf(Vector3 target, Vector3 position)
+    {
+        if (Solid.Count == 0) return position;
+        for (float t = 0.15f; t <= 1.001f; t += 0.05f)
+        {
+            var p = Vector3.Lerp(target, position, t);
+            foreach (var (b, height) in Solid)
+                if (p.Y < height + 0.15 && Math.Abs(p.X - b.X) < b.W / 2 + 0.2 && Math.Abs(p.Z - b.Z) < b.D / 2 + 0.2) return Vector3.Lerp(target, position, Math.Max(0.12f, t - 0.07f));
+        }
+        return position;
     }
 
     /// <summary>0 = normal chase view, 1 = fully over the elf's shoulder.</summary>
@@ -99,13 +144,14 @@ public sealed class CameraController
             fov += (_shoulder.FovDegrees - fov) * t;
         }
 
+        position = ClearOf(target, position);
         // Keep the camera inside the room so walls never block the view of the elf.
         var min = _world.ToWorld(new Point2(_floor.Left, _floor.Top));
         var max = _world.ToWorld(new Point2(_floor.Right, _floor.Bottom));
         float m = _cfg.WallMargin;
         position.X = Math.Clamp(position.X, min.X + m, max.X - m);
         position.Z = Math.Clamp(position.Z, min.Z + m, max.Z - m);
-        position.Y = Math.Clamp(position.Y, 0.3f, _cfg.MaxHeight); // stay under the ceiling beams
+        position.Y = Math.Clamp(position.Y, 0.3f, _maxHeight); // stay under the ceiling beams
 
         _world.Camera = new Camera3D
         {

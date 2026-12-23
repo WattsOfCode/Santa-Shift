@@ -5,7 +5,7 @@
 {
   "name": "The Tipsy Reindeer",
   "bounds": { "minX": -5.35, "minZ": -3.3, "maxX": 5.35, "maxZ": 3.85 },
-  "start": { "x": 0, "z": 3.1 },
+  "start": { "x": 0, "z": 1.6 },
 
   // Seconds between speech bubbles (at least, at most), and the same just after the bell rings or you walk in from a shift.
   "chatSeconds": [6, 12], "busyChatSeconds": [1.2, 3], "bubbleSeconds": 5,

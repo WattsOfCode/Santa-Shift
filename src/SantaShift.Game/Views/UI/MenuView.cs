@@ -10,7 +10,7 @@ public sealed class MenuView
 {
     /// <param name="time">Seconds, for the drifting snow and swaying baubles.</param>
     /// <param name="reducedMotion">Keeps everything still.</param>
-    /// <param name="selected">The highlighted item: 0 start, 1 mode, 2 unlocks, 3 settings, 4 quit.</param>
+    /// <param name="selected">The highlighted item: 0 start, 1 mode, 2 village, 3 unlocks, 4 settings, 5 quit.</param>
     public void DrawTitle(UiCanvas ui, GameMode mode, int best, int bestRound, double time, bool reducedMotion, int selected,
         IInputService input)
     {
@@ -22,7 +22,7 @@ public sealed class MenuView
         ui.Text("Finish your shift in Santa's workshop while your boss keeps shifting the rules.", 480, 184, 16, Palette.Snow, Align.Center);
 
         string modeText = mode == GameMode.Relaxed ? "Relaxed" : "Standard";
-        string[] items = ["Start shift", $"Mode:  {modeText}", "Unlocks", "Settings", "Quit"];
+        string[] items = ["Start shift", $"Mode:  {modeText}", "Visit the village", "Unlocks", "Settings", "Quit"];
         float y = TitleItemsTop;
         for (int i = 0; i < items.Length; i++, y += TitleItemStep)
             MenuItem(ui, items[i], y, i == selected, arrows: i == 1);
@@ -35,8 +35,8 @@ public sealed class MenuView
             480, 508, 14, Palette.Shade(Palette.Snow, 0.65f), Align.Center);
     }
 
-    private const float TitleItemsTop = 222, TitleItemStep = 44, ItemWidth = 300, ItemHeight = 40;
-    private const int TitleItemCount = 5;
+    private const float TitleItemsTop = 214, TitleItemStep = 38, ItemWidth = 300, ItemHeight = 34;
+    private const int TitleItemCount = 6;
 
     /// <summary>Which title menu button is under <paramref name="p"/> (logical 960 x 540 coordinates), or -1.</summary>
     public static int TitleItemAt(Vector2 p)
@@ -53,14 +53,14 @@ public sealed class MenuView
         const float w = ItemWidth, h = ItemHeight, x = 480 - w / 2;
         ui.FillRounded(x, y, w, h, selected ? Palette.Gold : Palette.WithAlpha(Palette.Ink, 200), 0.45f);
         if (!selected) ui.OutlineRounded(x, y, w, h, Palette.WithAlpha(Palette.Snow, 70), 1.5f, 0.45f);
-        ui.Text(text, 480, y + 9, 22, selected ? Palette.Ink : Palette.Snow, Align.Center);
+        ui.Text(text, 480, y + 7, 20, selected ? Palette.Ink : Palette.Snow, Align.Center);
         if (!selected) return;
         Festive.HollySprig(ui, x + 4, y + 4, 1f, 1f, 0.55f, -0.2f);
         Festive.HollySprig(ui, x + w - 4, y + 4, -1f, 1f, 0.55f, 0.2f);
         if (arrows)
         {
-            ui.Text("<", x + 30, y + 9, 22, Palette.Ink);
-            ui.Text(">", x + w - 30, y + 9, 22, Palette.Ink, Align.Right);
+            ui.Text("<", x + 30, y + 7, 20, Palette.Ink);
+            ui.Text(">", x + w - 30, y + 7, 20, Palette.Ink, Align.Right);
         }
     }
 
@@ -100,13 +100,14 @@ public sealed class MenuView
             ("Use / pick up", K(ControlBindings.Interact), B(ControlBindings.Interact)),
             ("Hammer parts", string.Join(" ", ControlBindings.PartActions.Select(K)) + " or click",
                 string.Join(" ", ControlBindings.PartActions.Select(B))),
+            ("Drift / snowball", $"{K(ControlBindings.Drift)} / {K(ControlBindings.Throw)}", $"{B(ControlBindings.Drift)} / {B(ControlBindings.Throw)}"),
             ("Pause", "Esc", "Start"),
         ];
         float ry = py + 80;
         foreach (var (what, keys, pad) in rows)
         {
             ui.Line(px + 20, ry - 6, px + pw - 20, ry - 6, 1, Palette.WithAlpha(Palette.Snow, 25));
-            ui.Text(what, px + 24, ry + 2, 17, Palette.Snow);
+            ui.Text(ui.Fit(what, 16, 150), px + 24, ry + 2, 16, Palette.Snow);
             ui.Text(ui.Fit(keys, 16, 130), px + 230, ry + 3, 16, Palette.Gold, Align.Center);
             ui.Text(ui.Fit(pad, 16, 130), px + 370, ry + 3, 16, Palette.Gold, Align.Center);
             ry += 40;

@@ -34,7 +34,8 @@ public sealed class PerkPickController : IScreen
         _view = new PerkPickView();
         var t = services.Content.Tuning;
         var pool = services.Progress.AvailablePerks(services.Content.Perks, services.Content.Unlocks);
-        Offers = run.OfferPerks(pool, t.PerkOffers, t.BonusPerkMargin, Random.Shared.Next());
+        int crew = run.Crew(services.Content, beforeFirstRound ? 1 : run.Round + 1).Count;
+        Offers = run.OfferPerks(pool, t.PerkOffers, t.BonusPerkMargin, Random.Shared.Next(), crew, services.Content.HasTray ? t.Helpers.MaxCrew : 0);
     }
 
     /// <summary>The screen after a passed round: the perk pick if there is anything to offer, otherwise the next round.</summary>
@@ -43,8 +44,12 @@ public sealed class PerkPickController : IScreen
         var pick = new PerkPickController(services, run);
         if (pick.Offers.Count > 0) return pick;
         run.StartNextRound();
-        return new WorkshopController(services, run);
+        return NextShift(services, run);
     }
+
+    /// <summary>What comes before the next shift: a break outside, or straight to work with Settings > Game > Winter breaks off.</summary>
+    private static IScreen NextShift(GameServices services, RunProgress run) =>
+        services.Content.Winter.HasYard && services.Settings.WinterBreaks ? new YardController(services, run) : new WorkshopController(services, run);
 
     public void FixedUpdate()
     {
@@ -74,7 +79,7 @@ public sealed class PerkPickController : IScreen
         _s.Audio.Play(SoundIds.PerkPick);
         _run.AddPerk(perk);
         if (!BeforeFirstRound) _run.StartNextRound();
-        _s.Scenes.Switch(new WorkshopController(_s, _run));
+        _s.Scenes.Switch(BeforeFirstRound ? new WorkshopController(_s, _run) : NextShift(_s, _run));
     }
 
     private System.Numerics.Vector2 PointerUi() =>
@@ -87,7 +92,16 @@ public sealed class PerkPickController : IScreen
         var t = _s.Content.Tuning;
         _view.Draw(ui, _s.Content.Dialogue, _run, Offers, _selected, Offers.Count > t.PerkOffers && !BeforeFirstRound,
             BeforeFirstRound, t.QuotaFor(_run.Mode, BeforeFirstRound ? 1 : _run.Round + 1), _s.Input, Raylib.GetTime(), _s.Settings.ReducedMotion,
-            AssemblyWarning(t));
+            AssemblyWarning(t), HelperText);
+    }
+
+    /// <summary>For a card that hires: who it is and what they do ("Tinsel, ribbon elf. Ties ribbons...").</summary>
+    private string? HelperText(Perk perk)
+    {
+        if (_run.WouldHire(perk, _s.Content) is not { } who) return null;
+        var d = _s.Content.Dialogue;
+        string role = who.Role.ToString().ToLowerInvariant();
+        return $"{who.Name}, {d.Message("role_" + role)}. {d.Message($"helper_{role}_does")}";
     }
 
     /// <summary>The warning for next round's bench change, if the bench changes.</summary>

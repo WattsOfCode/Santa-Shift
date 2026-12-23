@@ -17,6 +17,12 @@ public sealed class ElfFigure(IAssetLibrary assets)
     /// <summary>The hat colour (an unlock), or null for the model's own red.</summary>
     public Color? Hat { get; set; }
 
+    /// <summary>Things worn: a model made in the elf's rest pose, its colour, and whether it goes with the head (or the chest).</summary>
+    public List<(string Model, Color Tint, bool OnHead)> Worn { get; } = [];
+
+    /// <summary>A model held in the right hand (a mug), or null.</summary>
+    public string? InHand { get; set; }
+
     /// <summary>True once the elf model has animations (then the caller's bob isn't needed).</summary>
     public bool IsAnimated => _animator?.IsAnimated ?? false;
 
@@ -33,6 +39,19 @@ public sealed class ElfFigure(IAssetLibrary assets)
         using (App.FrameProfiler.Time("elf draw"))
             Raylib.DrawModelEx(model, at, Vector3.UnitY, facingDegrees, Vector3.One, Color.White);
         SetHat(model, null); // the model is shared: the workshop elves keep their red hats
+
+        if (Worn.Count > 0 || InHand != null)
+        {
+            var world = Raymath.MatrixMultiply(Raymath.MatrixRotateY(facingDegrees * MathF.PI / 180f), Raymath.MatrixTranslate(at.X, at.Y, at.Z));
+            foreach (var (name, tint, onHead) in Worn)
+                if (assets.TryGetModel(name, out var worn) && _animator.WornTransform(model, onHead, out var bone))
+                {
+                    worn.Transform = Raymath.MatrixMultiply(bone, world);
+                    Raylib.DrawModel(worn, Vector3.Zero, 1f, tint);
+                }
+            if (InHand != null && assets.TryGetModel(InHand, out var held) && _animator.HoldPoint(model, out var hand))
+                Raylib.DrawModelEx(held, Raymath.Vector3Transform(hand, world) - new Vector3(0, 0.05f, 0), Vector3.UnitY, facingDegrees, Vector3.One, Color.White);
+        }
 
         string? tool = pose.Activity switch
         {

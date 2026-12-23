@@ -1,4 +1,4 @@
-﻿using SantaShift.Core.Content;
+using SantaShift.Core.Content;
 using SantaShift.Game.App;
 
 namespace SantaShift.Game;
@@ -56,12 +56,23 @@ public static class Program
         string? shot = null;
         int frame = 90;
         bool workshop = false, list = false, perks = false;
+        string? outside = null, saves = null;
+        int? bot = null;
+        int botFrames = 20000;
         for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "--screenshot" && i + 1 < args.Length) shot = Path.GetFullPath(args[++i]);
             else if (args[i] == "--frame" && i + 1 < args.Length && int.TryParse(args[++i], out int f)) frame = f;
             else if (args[i] == "--workshop") workshop = true;
             else if (args[i] == "--list") list = true;
+            else if (args[i] == "--outside" && i + 1 < args.Length) outside = args[++i];
+            else if (args[i] == "--bot" && i + 1 < args.Length && int.TryParse(args[++i], out int seed)) bot = seed;
+            else if (args[i] == "--bot-frames" && i + 1 < args.Length && int.TryParse(args[++i], out int frames)) botFrames = frames;
+            else if (args[i] == "--saves" && i + 1 < args.Length) saves = Path.GetFullPath(args[++i]);
+            else if (args[i] == "--crew" && i + 1 < args.Length)
+                Controllers.WorkshopController.DebugCrew = args[++i].Split(',').Select(r => Enum.Parse<Core.Models.HelperRole>(r, true)).Select((r, n) => new Core.Models.HelperSpec(r + " " + n, r)).ToList();
+            else if (args[i] == "--memo" && i + 1 < args.Length) Controllers.WorkshopController.DebugMemo = Enum.Parse<Core.Models.SantaEventType>(args[++i], true);
+            else if (args[i] == "--tray" && i + 1 < args.Length) Controllers.WorkshopController.DebugTray = args[++i].Split(',');
             else if (args[i] == "--perks") perks = true;
             else if (args[i] == "--profile") FrameProfiler.Enabled = true;
             else if (args[i] == "--profile-capped") FrameProfiler.Enabled = FrameProfiler.KeepFrameRate = true;
@@ -109,7 +120,7 @@ public static class Program
             else if (args[i] == "--yaw" && i + 1 < args.Length && float.TryParse(args[++i], System.Globalization.CultureInfo.InvariantCulture, out float yaw)) Controllers.CameraController.DebugStartYaw = yaw;
             else if (args[i] == "--pitch" && i + 1 < args.Length && float.TryParse(args[++i], System.Globalization.CultureInfo.InvariantCulture, out float pitch)) Controllers.CameraController.DebugStartPitch = pitch;
         }
-        return new LaunchOptions { ScreenshotPath = shot, ScreenshotFrame = frame, StartInWorkshop = workshop, StartOnList = list, StartOnPerks = perks };
+        return new LaunchOptions { ScreenshotPath = shot, ScreenshotFrame = frame, StartInWorkshop = workshop, StartOnList = list, StartOnPerks = perks, StartOutside = outside, SaveFolder = saves, BotSeed = bot, BotFrames = botFrames };
 #else
         return new LaunchOptions();
 #endif

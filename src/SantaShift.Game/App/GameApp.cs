@@ -22,6 +22,16 @@ public sealed class LaunchOptions
 
     /// <summary>Start on the perk pick after a round passed well over quota (debug).</summary>
     public bool StartOnPerks { get; init; }
+
+    /// <summary>Start outside on a break (debug): "yard", "tavern", "sled", "range", "advent" or "shop".</summary>
+    public string? StartOutside { get; init; }
+
+    /// <summary>Let a bot press things at random with this seed (debug), and stop after this many frames.</summary>
+    public int? BotSeed { get; init; }
+    public int BotFrames { get; init; } = 20000;
+
+    /// <summary>Keep saves in this folder instead of the player's (debug).</summary>
+    public string? SaveFolder { get; init; }
 }
 
 /// <summary>
@@ -91,10 +101,14 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
         ToyPictures.PaintAll(content, assets); // the toy pictures on kit crates and bin signs
         var audio = RaylibAudioService.Create(Path.Combine(contentDir, "audio"));
 
-        var save = new SaveData(new JsonFileStore(JsonFileStore.DefaultDirectory));
+        var save = new SaveData(new JsonFileStore(options.SaveFolder ?? JsonFileStore.DefaultDirectory));
         var settings = save.LoadSettings();
-        var input = new PlayerInputService(settings.Controls);
-        input.UseSettings(settings);
+        var player = new PlayerInputService(settings.Controls);
+        player.UseSettings(settings);
+        IInputService input = player;
+#if DEBUG
+        if (options.BotSeed is { } seed) input = new BotInputService(seed);
+#endif
         var best = save.LoadBest();
         var progress = save.LoadProgress();
         if (!save.SaveSettings(settings)) save = new SaveData(new MemoryStore()); // can't write: keep playing without saves
@@ -113,24 +127,29 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
             Settings = settings,
             Best = best,
             Progress = progress,
-            PauseOnFocusLoss = options.ScreenshotPath == null,
+            PauseOnFocusLoss = options.ScreenshotPath == null && options.BotSeed == null,
         };
+        services.World.Lighting = lighting;
+        if (content.Winter.HasYard) // build the hills and the forest now, not in the middle of play
+            _ = new WorldView(content, assets, services.World).Outdoors;
 
         var target = Raylib.LoadRenderTexture(render.InternalWidth, render.InternalHeight);
         Raylib.SetTextureFilter(target.Texture, TextureFilter.Bilinear);
         var font = UiFont.Load(contentDir);
 
         services.Scenes.Switch(
-            options.StartInWorkshop ? new WorkshopController(services, WorkshopController.NewRunProgress(services, settings.PreferredMode))
+            options.StartOutside is { } place ? YardController.Debug(services, place)
+            : options.StartInWorkshop ? new WorkshopController(services, WorkshopController.NewRunProgress(services, settings.PreferredMode))
             : options.StartOnList ? WorkshopController.NewRun(services, settings.PreferredMode)
             : options.StartOnPerks ? DebugPerkPick(services, settings.PreferredMode)
             : new TitleController(services));
 
         double accumulator = 0;
         int frame = 0;
+        var visited = new Dictionary<string, int>(); // screens a bot has been through
         int frameRate = int.MinValue, cap = 0; // none applied yet
         var pacer = new FramePacer();
-        while (!Raylib.WindowShouldClose() && !services.Scenes.QuitRequested)
+        while (!Raylib.WindowShouldClose() && (!services.Scenes.QuitRequested || options.BotSeed != null))
         {
             if (frameRate != services.Settings.FrameRate) cap = ApplyFrameRate(frameRate = services.Settings.FrameRate);
             services.Scenes.ApplyPendingSwitch();
@@ -149,7 +168,7 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
                 screen.FrameUpdate();
             }
             audio.UpdateMusic(screen.Music, Raylib.GetFrameTime());
-            audio.UpdateFire(screen.FireVolume, Raylib.GetFrameTime());
+            audio.UpdateAmbience(screen.Ambience, Raylib.GetFrameTime());
 
             WorldEffects.ReducedMotion = services.Settings.ReducedMotion;
             // The 3D picture follows the window's size (times the resolution setting), so edges stay crisp instead of
@@ -184,6 +203,13 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
             FrameProfiler.EndFrame();
 
             frame++;
+            if (options.BotSeed != null)
+            {
+                if (accumulator < StepSeconds) accumulator = StepSeconds; // a bot plays as fast as the machine goes
+                string where = screen.GetType().Name;
+                visited[where] = visited.GetValueOrDefault(where) + 1;
+                if (frame >= options.BotFrames) { Console.WriteLine("[bot] ok: " + string.Join(", ", visited.Select(v => $"{v.Key} {v.Value}"))); break; }
+            }
             if (options.ScreenshotPath != null && frame == options.ScreenshotFrame)
             {
                 var image = Raylib.LoadImageFromScreen();

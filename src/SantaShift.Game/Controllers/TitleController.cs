@@ -14,7 +14,7 @@ namespace SantaShift.Game.Controllers;
 /// </summary>
 public sealed class TitleController(GameServices s) : IScreen
 {
-    public enum Item { Start, Mode, Unlocks, Settings, Quit }
+    public enum Item { Start, Mode, Village, Unlocks, Settings, Quit }
     private static readonly int ItemCount = Enum.GetValues<Item>().Length;
 
     private readonly WorldView _world = new(s.Content, s.Assets, s.World);
@@ -76,6 +76,7 @@ public sealed class TitleController(GameServices s) : IScreen
         {
             case Item.Start: s.Scenes.Switch(WorkshopController.NewRun(s, s.Settings.PreferredMode)); break;
             case Item.Mode: ToggleMode(); break;
+            case Item.Village: if (s.Content.Winter.HasYard) s.Scenes.Switch(new YardController(s, null)); break;
             case Item.Unlocks: _unlocks.Open(); break;
             case Item.Settings: _settings.Open(); break;
             case Item.Quit: s.Scenes.RequestQuit(); break;

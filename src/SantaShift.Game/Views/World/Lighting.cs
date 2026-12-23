@@ -6,6 +6,26 @@ using SantaShift.Game.App;
 namespace SantaShift.Game.Views.World;
 
 /// <summary>
+/// How a place is lit: its point lights and the light and haze around them. The workshop, the snowy night outside and the
+/// tavern each have one; drawing can switch between them within a frame (the yard seen through the workshop's windows).
+/// </summary>
+public sealed class LightScene
+{
+    public IReadOnlyList<RoomLight> Lights { get; init; } = [];
+    public float[] AmbientSky { get; set; } = [0.1f, 0.1f, 0.1f];
+    public float[] AmbientGround { get; set; } = [0.1f, 0.1f, 0.1f];
+    public Vector3 Direction { get; set; } = new(-0.35f, -1f, -0.45f);
+    public float[] DirectionalColor { get; set; } = [0, 0, 0];
+    public float[] FogColor { get; set; } = [0, 0, 0];
+    public float FogDensity { get; set; }
+
+    /// <summary>The soft light by the camera that keeps the elf readable (0 = none).</summary>
+    public float Fill { get; set; } = 0.45f;
+
+    internal int[] Order = [];
+}
+
+/// <summary>
 /// Source-based lighting: the light in the room comes from its fireplace, lanterns, windows and tree
 /// (point lights from room_layout.json), plus soft ambient light and glowing materials.
 /// One forward pass: per-pixel point lights with smooth falloff, warm/cool ambient, emission, tone mapping and haze.
@@ -173,21 +193,27 @@ public sealed class Lighting : IDisposable
             float v = clamp(1.0 - vignette * dot(uv, uv) * 2.2, 0.0, 1.0);
             float luma = dot(c.rgb, vec3(0.299, 0.587, 0.114));
             c.rgb = mix(vec3(luma), c.rgb, saturation);
-            finalColor = vec4(c.rgb * v, c.a);
+            finalColor = vec4(c.rgb * v, 1.0); // the picture is solid, whatever see-through sprites left in its alpha
         }
         """;
 
     private readonly LightingSettings _cfg;
-    private readonly IReadOnlyList<RoomLight> _lights;
+    /// <summary>The workshop's own light, from room.blend and render.json.</summary>
+    public LightScene Indoors { get; }
+
+    private LightScene _scene;
+    private double _time;
+    private Vector3 _camera, _focus;
+    private bool _still;
     private readonly int _maxLights;
     private readonly float[] _pos = new float[MaxLights * 3];
     private readonly float[] _color = new float[MaxLights * 3];
     private readonly float[] _radius = new float[MaxLights];
-    private readonly int[] _order;
     private readonly ShaderSlots[] _shaders;
 
     /// <summary>A lit shader and its per-frame uniform locations.</summary>
-    private sealed record ShaderSlots(Shader Shader, int Count, int Pos, int Color, int Radius, int View);
+    private sealed record ShaderSlots(Shader Shader, int Count, int Pos, int Color, int Radius, int View,
+        int Sky, int Ground, int Dir, int DirColor, int Fog, int FogDensity);
 
     /// <summary>The lit shader for still models.</summary>
     public Shader Shader { get; }
@@ -203,8 +229,18 @@ public sealed class Lighting : IDisposable
     public Lighting(LightingSettings cfg, IReadOnlyList<RoomLight> lights)
     {
         _cfg = cfg;
-        _lights = lights;
-        _order = Enumerable.Range(0, lights.Count).ToArray();
+        bool lit = lights.Count > 0;
+        _scene = Indoors = new LightScene
+        {
+            Lights = lights,
+            AmbientSky = lit ? cfg.AmbientSky : cfg.FallbackAmbient,
+            AmbientGround = lit ? cfg.AmbientGround : cfg.FallbackAmbient,
+            Direction = Vector3.Normalize(cfg.DirectionalDirection.ToVector()),
+            DirectionalColor = lit ? cfg.DirectionalColor : cfg.FallbackDirectionalColor,
+            FogColor = cfg.FogColor,
+            FogDensity = cfg.FogDensity,
+            Fill = cfg.PlayerFill,
+        };
         _maxLights = Math.Clamp(cfg.MaxLightsForQuality(), 0, MaxLights);
 
         Shader = Raylib.LoadShaderFromMemory(VertexShader, FragmentShader);
@@ -224,15 +260,8 @@ public sealed class Lighting : IDisposable
         if (!IsValid) { _shaders = []; return; }
 
         _shaders = SkinsOnGpu ? [Slots(Shader), Slots(Skinned)] : [Slots(Shader)];
-        bool hasRoomLights = lights.Count > 0;
         foreach (var s in _shaders)
         {
-            SetVec3(s.Shader, "ambientSky", hasRoomLights ? cfg.AmbientSky : cfg.FallbackAmbient);
-            SetVec3(s.Shader, "ambientGround", hasRoomLights ? cfg.AmbientGround : cfg.FallbackAmbient);
-            SetVec3(s.Shader, "dirLightDir", Vector3.Normalize(cfg.DirectionalDirection.ToVector()));
-            SetVec3(s.Shader, "dirLightColor", hasRoomLights ? cfg.DirectionalColor : cfg.FallbackDirectionalColor);
-            SetVec3(s.Shader, "fogColor", cfg.FogColor);
-            SetFloat(s.Shader, "fogDensity", cfg.FogForQuality() ? cfg.FogDensity : 0f);
             SetFloat(s.Shader, "exposure", cfg.Exposure);
             SetFloat(s.Shader, "emissiveBoost", cfg.EmissiveBoost);
         }
@@ -254,7 +283,9 @@ public sealed class Lighting : IDisposable
         // The glTF emissive colour is moved into the specular slot (see Apply), which Raylib uploads for us.
         s.Locs[(int)ShaderLocationIndex.ColorSpecular] = Raylib.GetShaderLocation(s, "colEmission");
         return new ShaderSlots(s, Raylib.GetShaderLocation(s, "lightCount"), Raylib.GetShaderLocation(s, "lightPos"),
-            Raylib.GetShaderLocation(s, "lightColor"), Raylib.GetShaderLocation(s, "lightRadius"), Raylib.GetShaderLocation(s, "viewPos"));
+            Raylib.GetShaderLocation(s, "lightColor"), Raylib.GetShaderLocation(s, "lightRadius"), Raylib.GetShaderLocation(s, "viewPos"),
+            Raylib.GetShaderLocation(s, "ambientSky"), Raylib.GetShaderLocation(s, "ambientGround"), Raylib.GetShaderLocation(s, "dirLightDir"),
+            Raylib.GetShaderLocation(s, "dirLightColor"), Raylib.GetShaderLocation(s, "fogColor"), Raylib.GetShaderLocation(s, "fogDensity"));
     }
 
     /// <summary>
@@ -319,18 +350,36 @@ public sealed class Lighting : IDisposable
     /// <param name="focus">The point the camera looks at (the elf in play). A soft fill light sits between it and the camera.</param>
     public void Update(double time, Vector3 cameraPosition, Vector3 focus, bool reducedMotion)
     {
-        if (!IsValid) return;
+        (_time, _camera, _focus, _still) = (time, cameraPosition, focus, reducedMotion);
+        Use(Indoors);
+    }
 
-        bool fill = _cfg.PlayerFill > 0 && _maxLights > 0;
+    /// <summary>The scene in use, so a view can put it back after drawing somewhere else.</summary>
+    public LightScene Current => _scene;
+
+    /// <summary>
+    /// Lights everything drawn from now on as this place. Raylib sends shapes it has batched up at the next model or mode
+    /// change, so switch between models, not in the middle of a run of shapes.
+    /// </summary>
+    public void Use(LightScene scene)
+    {
+        if (!IsValid) return;
+        _scene = scene;
+        var (time, cameraPosition, focus, reducedMotion) = (_time, _camera, _focus, _still);
+        var lights = scene.Lights;
+        if (scene.Order.Length != lights.Count) scene.Order = Enumerable.Range(0, lights.Count).ToArray();
+        var order = scene.Order;
+
+        bool fill = scene.Fill > 0 && _maxLights > 0;
         int roomSlots = fill ? _maxLights - 1 : _maxLights;
-        int count = Math.Min(roomSlots, _lights.Count);
-        if (count < _lights.Count)
-            Array.Sort(_order, (a, b) => Score(a, cameraPosition).CompareTo(Score(b, cameraPosition)));
+        int count = Math.Min(roomSlots, lights.Count);
+        if (count < lights.Count)
+            Array.Sort(order, (a, b) => Score(lights[a], cameraPosition).CompareTo(Score(lights[b], cameraPosition)));
 
         for (int k = 0; k < count; k++)
         {
-            var l = _lights[_order[k]];
-            float f = reducedMotion ? 1f : 1f + (float)l.Flicker * 0.5f * Noise(time, _order[k]);
+            var l = lights[order[k]];
+            float f = reducedMotion ? 1f : 1f + (float)l.Flicker * 0.5f * Noise(time, order[k]);
             float intensity = (float)l.Intensity * f;
             _pos[k * 3] = (float)l.X; _pos[k * 3 + 1] = (float)l.Y; _pos[k * 3 + 2] = (float)l.Z;
             _color[k * 3] = (float)l.Color[0] * intensity;
@@ -344,9 +393,9 @@ public sealed class Lighting : IDisposable
             var p = focus + (cameraPosition - focus) * 0.35f + new Vector3(0, 0.4f, 0);
             var c = _cfg.PlayerFillColor;
             _pos[count * 3] = p.X; _pos[count * 3 + 1] = p.Y; _pos[count * 3 + 2] = p.Z;
-            _color[count * 3] = c[0] * _cfg.PlayerFill;
-            _color[count * 3 + 1] = c[1] * _cfg.PlayerFill;
-            _color[count * 3 + 2] = c[2] * _cfg.PlayerFill;
+            _color[count * 3] = c[0] * scene.Fill;
+            _color[count * 3 + 1] = c[1] * scene.Fill;
+            _color[count * 3 + 2] = c[2] * scene.Fill;
             _radius[count] = 3.5f;
             count++;
         }
@@ -361,13 +410,18 @@ public sealed class Lighting : IDisposable
                 Raylib.SetShaderValueV(s.Shader, s.Radius, _radius, ShaderUniformDataType.Float, count);
             }
             Raylib.SetShaderValue(s.Shader, s.View, cameraPosition, ShaderUniformDataType.Vec3);
+            Raylib.SetShaderValue(s.Shader, s.Sky, V(scene.AmbientSky), ShaderUniformDataType.Vec3);
+            Raylib.SetShaderValue(s.Shader, s.Ground, V(scene.AmbientGround), ShaderUniformDataType.Vec3);
+            Raylib.SetShaderValue(s.Shader, s.Dir, Vector3.Normalize(scene.Direction), ShaderUniformDataType.Vec3);
+            Raylib.SetShaderValue(s.Shader, s.DirColor, V(scene.DirectionalColor), ShaderUniformDataType.Vec3);
+            Raylib.SetShaderValue(s.Shader, s.Fog, V(scene.FogColor), ShaderUniformDataType.Vec3);
+            Raylib.SetShaderValue(s.Shader, s.FogDensity, _cfg.FogForQuality() ? scene.FogDensity : 0f, ShaderUniformDataType.Float);
         }
     }
 
     /// <summary>Lower = more important: distance compared with how far and how brightly the light reaches.</summary>
-    private float Score(int i, Vector3 p)
+    private static float Score(RoomLight l, Vector3 p)
     {
-        var l = _lights[i];
         float d = Vector3.Distance(new Vector3((float)l.X, (float)l.Y, (float)l.Z), p);
         return d / (float)(l.Radius * Math.Sqrt(l.Intensity));
     }
@@ -376,11 +430,7 @@ public sealed class Lighting : IDisposable
     private static float Noise(double t, int seed) =>
         (float)(0.55 * Math.Sin(t * 9.1 + seed * 1.7) + 0.3 * Math.Sin(t * 17.3 + seed * 3.1) + 0.15 * Math.Sin(t * 31.7 + seed));
 
-    private static void SetVec3(Shader s, string name, float[] v) =>
-        Raylib.SetShaderValue(s, Raylib.GetShaderLocation(s, name), new Vector3(v[0], v[1], v[2]), ShaderUniformDataType.Vec3);
-
-    private static void SetVec3(Shader s, string name, Vector3 v) =>
-        Raylib.SetShaderValue(s, Raylib.GetShaderLocation(s, name), v, ShaderUniformDataType.Vec3);
+    private static Vector3 V(float[] v) => new(v[0], v[1], v[2]);
 
     private static void SetFloat(Shader s, string name, float v) =>
         Raylib.SetShaderValue(s, Raylib.GetShaderLocation(s, name), v, ShaderUniformDataType.Float);

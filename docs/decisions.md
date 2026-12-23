@@ -501,3 +501,37 @@ Format (GDD section 28): date, decision, reason, affected systems, validation, s
   robot 4.5 m; the outer two stayed put and the bear and boat bins moved. Supply crates go in the boat bin in any
   round (it gives no kits before round 5).
 - **Affects:** room.blend layout markers (bear moved, boat marker added), room_layout.json (re-exported), stations.json.
+
+## 2026-12-22: Winter update: helpers, a bigger workshop, the world outside and winter breaks
+- **Source:** the developer's Expansion Update Design Plan and its five prompt documents (kept outside the repository).
+- **Open questions in the plan, settled here (all are data, so easy to change):**
+  - *Break rewards:* looks only, bought with gift tokens. Two small exceptions, both for one shift: cocoa's Warm Mittens
+    (ribbons and coal 10% quicker) and the Tipsy Shift dare (weave about for 15% more points, opt in at the bar).
+  - *Helper availability:* a runner is free from round 2 of every run; more come from perk cards, and three lifetime unlocks
+    add one from round 1.
+  - *Yard size:* 51 x 27 m of walkable yard, one place with the hills behind it, all loaded at startup, so there is no hitch.
+  - *Endless break:* yes, for everyone: "Visit the village" on the title screen.
+  - *Tavern name:* The Tipsy Reindeer.
+- **Use key ("cancels on frame zero"):** two causes. A bounced press answered its own question, and move keys still held from
+  walking up counted as walking off. Now presses within 150 ms are ignored (`interactDebounceSeconds`), and held keys don't
+  cancel work until they are let go.
+- **Helpers:** a state machine per elf on a fixed waypoint graph with every route worked out at load. They are pushed aside
+  softly and never block the player. They use the same delivery rules; their deliveries count fully for the quota and score 80%.
+- **Memos:** GDD 10.3's pool, five of the ten. One ribbon event and one rush always stay; the first shift never changes.
+  "Kits follow": a toy craze moves kits between bins so Santa's sack still adds up.
+- **Workshop:** 28 x 13 m (was 23 x 9), built by `make_workshop_room.py`; real window openings on the north and east walls.
+  The old door is replaced by the courtyard doors, with the punch clock beside them.
+- **World outside:** hills, forest and sled run are meshes made in code from `yard.json`, the one exception to "every object is
+  a Blender model": the rules steer along the same curve, so the picture and the physics can't disagree. Solid things draw
+  first, then the outside, then the sky, so hidden parts cost little.
+- **Bindings:** drift and throw are rebindable. Bench keys and outdoor keys may share a key or button (they are never wanted
+  together); everything else still may not. Shift is not a default (GDD 3).
+- **Music outdoors:** the plan asked for a music-box version of the main theme. That tune belongs to its composer, so the yard
+  and tavern have new arrangements of public-domain carols instead. Near the doors the shift's own tune is heard through a
+  low-pass filter.
+- **Saves:** new fields only; progress from version 5 loads with everything kept.
+- **Validation:** 280 tests (new: helpers, memos, use key, sledding, snowballs, tavern, progress, and a robot player that works
+  whole shifts to check the quotas in the bigger room: alone it starts missing letters in round 5, with one runner it misses
+  none). A random-input bot (`--bot seed`, debug builds) ran through every screen without an error. About 3.0 ms a frame in
+  the workshop on the development PC (v5: 1.9 ms). Not measured on integrated graphics.
+- **Supersedes:** the 2026-11-07 door note ("shut for now"), "Outside the jam scope: a second room, moving NPCs" (GDD 5).

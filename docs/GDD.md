@@ -116,6 +116,11 @@ perks between rounds, the Christmas Spirit meter, unlocks across runs, controlle
 arrows, the punch clock (end a shift early), toy pictures on kit crates and bins, and a 120 fps frame-rate setting.
 These replace the original "optional after release" list.
 
+**Winter update (2026-12-22, after the jam):** helper elves and the out tray, Santa's memos (Section 10.3), a 28 x 13 m
+workshop with a living world outside its windows, and winter breaks: the yard, sledding, snowballs, snowmen, the village, the
+tavern, gift tokens and an advent calendar. See the decision log. Positions in Section 13 are the jam version's; the current ones
+are in `stations.json` and `room_layout.json`.
+
 ### Outside the jam scope
 
 Multiplayer, online leaderboards, accounts, backend services, mobile or touch controls, combat, moving NPC crowds, a
@@ -328,7 +333,11 @@ after 5 s; the requirement stays on the card.
 5. **One active rule change at a time**, apart from a pending rush token.
 6. **Data-driven:** each is an event type in `events.json`, tested in `EventTests`.
 
-### 10.3 Proposed rule changes (SHIFT) **(proposed)**
+### 10.3 Proposed rule changes (SHIFT) **(five built)**
+
+**Built 2026-12-22** as memos in `events.json`: 1 Brand refresh, 2 Toy craze, 3 Coal audit, 5 Retooled bench and 8 Cocoa break
+(deadlines stop for 12 s; the shift clock runs on). From round 2 they replace two of the four events, from round 5 three. The rest
+of this section is the original proposal.
 
 Today every round has the same timetable, so the "boss shifts the rules" pitch is weaker than it could be. Proposal:
 keep the four built events in round 1 (they match the lesson), then from round 2 Santa draws 4 events per round from a

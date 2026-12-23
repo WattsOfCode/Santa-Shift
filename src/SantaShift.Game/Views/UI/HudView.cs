@@ -39,6 +39,8 @@ public sealed class HudView(GameContent content, IInputService input)
         Hits.Clear();
 
         if (!state.IsWorking) world.DrawLabels(ui, sim.SelectedStation(), state, sim.CartSelected()); // labels would cover the close-up work
+        if (!state.IsWorking) world.Helpers.DrawTags(ui, state, sim.SelectedHelper());
+        DrawCrew(ui, state);
         DrawProgressBar(ui, sim, world);
         _assembly.Draw(ui, sim, input, (UiCanvas.Width - AssemblyPanelView.Width) / 2, 486 - 8);
         if (sim.State.Assembly != null) world.DrawPieceLabels(ui, sim.State, i => input.Label(InputAction.Part1 + i));
@@ -202,6 +204,28 @@ public sealed class HudView(GameContent content, IInputService input)
         Hits.Add(CartPushHit, x + 12, by, w - 24, 26);
         ui.Text($"{input.Label(InputAction.Interact)}  {d.Message("cart_push_button")}", x + w / 2, by + 4, 16,
             pushHot ? Palette.Ink : Palette.Snow, Align.Center);
+    }
+
+    /// <summary>
+    /// The crew down the right-hand side: each helper's hat, name and job at a glance. One who needs setting straight turns
+    /// red with its picture (a question mark, a bell), so the player knows whom to look for.
+    /// </summary>
+    private static void DrawCrew(UiCanvas ui, RunState state)
+    {
+        float y = 118;
+        foreach (var h in state.Helpers)
+        {
+            bool help = h.NeedsHelp;
+            bool pulse = help && (WorldEffects.ReducedMotion || (state.Tick / 20) % 2 == 0);
+            float w = ui.MeasureText(h.Name, 14) + 32, x = UiCanvas.Width - 10 - w;
+            ui.FillRounded(x, y, w, 21, pulse ? Palette.Berry : Palette.WithAlpha(Palette.Ink, 200), 0.5f);
+            var hat = HelperView.HatOf(h.Role);
+            ui.Triangle(new(x + 7, y + 15), new(x + 21, y + 15), new(x + 16, y + 3), hat);
+            ui.FillRounded(x + 6, y + 13, 16, 4, Palette.Snow, 0.5f);
+            ui.Text(h.Name, x + 26, y + 3, 14, Palette.Snow);
+            if (h.Emote is not (HelperEmote.None or HelperEmote.Happy)) HelperView.DrawEmote(ui, h.Emote, x - 14, y + 11, 0.62f, state.Tick / 60.0);
+            y += 25;
+        }
     }
 
     /// <summary>The guided first round: which lesson this is and what to do now, under the Santa strip.</summary>

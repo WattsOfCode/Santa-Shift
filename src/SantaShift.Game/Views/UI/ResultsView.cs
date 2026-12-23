@@ -8,7 +8,7 @@ public sealed record ResultsSummary(
     RunProgress Run, bool Passed, string Heading, string ReviewLabel, string SantaLine,
     int Delivered, int Quota, int Missed, int Unfinished, int RoundScore, int BestStreak,
     int NextQuota, int BestScore, int BestRound, bool NewBest, IReadOnlyList<string> Unlocked, double Spirit,
-    string NextNote = "", string CartNote = "");
+    string NextNote = "", string CartNote = "", int ByHelpers = 0);
 
 /// <summary>End of a round: "Round complete" (continue) or "Game over" (run finished).</summary>
 public sealed class ResultsView
@@ -26,7 +26,7 @@ public sealed class ResultsView
         ui.Text($"\"{r.SantaLine}\"  - Santa", 480, 136, 16, Palette.Ice, Align.Center);
 
         float y = 180;
-        Row(ui, "Delivered", $"{r.Delivered} / {r.Quota}", y);
+        Row(ui, "Delivered", $"{r.Delivered} / {r.Quota}" + (r.ByHelpers > 0 ? $"   ({r.ByHelpers} by your crew)" : ""), y);
         Row(ui, "Missed", r.Missed.ToString(), y += 25);
         Row(ui, "Unfinished", r.Unfinished.ToString(), y += 25);
         Row(ui, "Best streak", r.BestStreak.ToString(), y += 25);

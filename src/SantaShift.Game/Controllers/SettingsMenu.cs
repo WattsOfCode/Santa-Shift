@@ -51,7 +51,7 @@ public sealed class SettingsMenu(GameServices s)
     /// <summary>The progress was just erased (the row says so until the menu closes).</summary>
     public bool ResetDone { get; private set; }
 
-    public const int ResetProgressRow = 9;
+    public const int WinterBreaksRow = 9, ResetProgressRow = 10;
 
     /// <param name="canResetProgress">False from the pause menu: progress can only be erased between runs.</param>
     public void Open(SettingsTab tab = SettingsTab.Sound, bool canResetProgress = true)
@@ -248,6 +248,9 @@ public sealed class SettingsMenu(GameServices s)
                     st.FrameRate = rates[(at + (step < 0 ? rates.Length - 1 : 1)) % rates.Length]; // applied by the game loop
                 }
                 break;
+            case WinterBreaksRow:
+                if (step != 0 || confirm) st.WinterBreaks = !st.WinterBreaks;
+                break;
             case ResetProgressRow:
                 // Two presses, like the punch clock: the first asks, the second erases. Left / right never trigger it.
                 if (!confirm) return;
@@ -289,6 +292,13 @@ public sealed class SettingsMenu(GameServices s)
     {
         var input = s.Input;
         double waited = Raylib.GetTime() - _captureStarted;
+        // A mouse button first: the right one would otherwise read as "back".
+        if (Column < ControlBindings.KeySlots && waited >= CaptureGraceSeconds && input.TryCaptureMouse(out string mouse))
+        {
+            s.Settings.Controls.SetKey(ControlBindings.Actions[Row - 1], Column, mouse);
+            EndCapture();
+            return;
+        }
         bool cancel = input.ConsumePressed(InputAction.Back) && Column < ControlBindings.KeySlots
                       || input.ConsumePressed(InputAction.Pause) && Column == ControlBindings.KeySlots
                       || waited > CaptureTimeoutSeconds;

@@ -34,7 +34,8 @@ public sealed class PerkPickView
     }
 
     public void Draw(UiCanvas ui, DialogueBook d, RunProgress run, IReadOnlyList<Perk> offers, int selected, bool extraCard,
-        bool headStart, int nextQuota, IInputService input, double time, bool still, string? assemblyWarning = null)
+        bool headStart, int nextQuota, IInputService input, double time, bool still, string? assemblyWarning = null,
+        Func<Perk, string?>? detail = null)
     {
         ui.Fill(0, 0, UiCanvas.Width, UiCanvas.Height, Palette.WithAlpha(Palette.Ink, 200));
         Festive.Snowfall(ui, time, 50, moving: !still);
@@ -60,7 +61,7 @@ public sealed class PerkPickView
             DrawIcon(ui, perk.Effect, x + CardW / 2, y + 66);
             float nameSize = ui.MeasureText(perk.Name, 20) <= CardW - 16 ? 20 : 17;
             ui.Text(ui.Fit(perk.Name, nameSize, CardW - 12), x + CardW / 2, y + 133, nameSize, Palette.Ink, Align.Center);
-            Wrap(ui, perk.Description, x + CardW / 2, y + 162, CardW - 26, 15, Palette.Shade(Palette.Ink, 1.5f));
+            Wrap(ui, detail?.Invoke(perk) ?? perk.Description, x + CardW / 2, y + 162, CardW - 26, 15, Palette.Shade(Palette.Ink, 1.5f));
             int have = run.Stacks(perk.Id);
             string stacks = have > 0 ? $"You have {have} of {perk.MaxStacks}" : $"Up to {perk.MaxStacks}";
             ui.Text(stacks, x + CardW / 2, y + CardH - 26, 13, Palette.Shade(Palette.Ink, 1.9f), Align.Center);
@@ -72,7 +73,7 @@ public sealed class PerkPickView
             480, assemblyWarning != null ? 440 : 432, 15, Palette.Ice, Align.Center);
 
         string arrows = input.UsingGamepad ? "D-pad" : "Arrows / mouse";
-        ui.Text($"{arrows}  Choose      {input.Label(InputAction.Confirm)}  Take it and start the next round",
+        ui.Text($"{arrows}  Choose      {input.Label(InputAction.Confirm)}  Take it",
             480, 500, 15, Palette.Shade(Palette.Snow, 0.7f), Align.Center);
     }
 
@@ -104,6 +105,35 @@ public sealed class PerkPickView
                 ui.Triangle(new Vector2(cx + 20, cy + 4), new Vector2(cx + 38, cy - 8), new Vector2(cx + 24, cy + 20), Palette.Pine);
                 ui.Circle(cx + 38, cy - 8, 5, Palette.Gold);
                 for (int i = 0; i < 3; i++) ui.Line(cx - 52, cy - 12 + i * 12, cx - 32, cy - 12 + i * 12, 3, Palette.Ice);
+                break;
+            case PerkEffect.HireHelper: // a little elf with a plus
+            case PerkEffect.DoubleShift:
+                for (int i = 0; i < (effect == PerkEffect.DoubleShift ? 2 : 1); i++)
+                {
+                    float ox = effect == PerkEffect.DoubleShift ? cx - 24 + i * 48 : cx - 12;
+                    var hat = i == 0 ? Palette.Hex("#3F7FB5") : Palette.Hex("#D9588A");
+                    ui.FillRounded(ox - 15, cy + 12, 30, 26, hat, 0.4f);
+                    ui.Triangle(new Vector2(ox - 30, cy - 4), new Vector2(ox - 12, cy - 7), new Vector2(ox - 12, cy + 3), Palette.Hex("#789E3D"));
+                    ui.Triangle(new Vector2(ox + 30, cy - 4), new Vector2(ox + 12, cy - 7), new Vector2(ox + 12, cy + 3), Palette.Hex("#789E3D"));
+                    ui.Circle(ox, cy, 15, Palette.Hex("#789E3D"));
+                    ui.Triangle(new Vector2(ox - 16, cy - 8), new Vector2(ox + 16, cy - 8), new Vector2(ox + 5, cy - 42), hat);
+                    ui.FillRounded(ox - 17, cy - 13, 34, 8, Palette.Snow, 0.5f);
+                    ui.Circle(ox + 5, cy - 42, 5, Palette.Snow);
+                    ui.Circle(ox - 5, cy + 1, 2.2f, Palette.Ink);
+                    ui.Circle(ox + 5, cy + 1, 2.2f, Palette.Ink);
+                }
+                if (effect == PerkEffect.HireHelper)
+                {
+                    ui.Fill(cx + 30, cy - 4, 24, 8, Palette.Gold);
+                    ui.Fill(cx + 38, cy - 12, 8, 24, Palette.Gold);
+                }
+                break;
+            case PerkEffect.HelperSpeed: // a bootlace bow and speed lines
+                ui.FillRounded(cx - 26, cy - 24, 24, 38, Palette.Hex("#3F7FB5"), 0.3f);
+                ui.FillRounded(cx - 30, cy + 8, 58, 18, Palette.Hex("#3F7FB5"), 0.6f);
+                foreach (int side in new[] { -1, 1 }) ui.Triangle(new Vector2(cx - 14, cy - 8), new Vector2(cx - 14 + side * 17, cy - 17), new Vector2(cx - 14 + side * 17, cy + 1), Palette.Gold);
+                ui.Circle(cx - 14, cy - 8, 4, Palette.Snow);
+                for (int i = 0; i < 4; i++) ui.Line(cx - 62, cy - 18 + i * 12, cx - 36, cy - 18 + i * 12, 3, Palette.Ice);
                 break;
             case PerkEffect.BenchTime: // a hammer and a clock face
                 ui.Circle(cx + 14, cy, 26, Palette.Snow);

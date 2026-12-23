@@ -209,3 +209,20 @@ To go back to the built-in grey-box room, delete `room.glb` and `room_layout.jso
 Keep walls at least 3 m tall: the camera follows behind the elf inside the room. The camera also stays below
 `maxHeight` in `render.json` (3.0 m). Keep hanging things out of the middle of the room or above 3 m; wall-mounted
 decorations are safest.
+
+## The winter update's models
+
+`tools/blender/make_winter_models.py` builds the arched windows, courtyard doors, out tray, furnace nook, helpers' vests and
+everything outdoors and in the tavern; `make_workshop_room.py` builds `room.blend` (the 28 x 13 m workshop; it replaces
+`make_starter_room.py`, whose prop placer it uses). Export with `export.ps1 <names>`. Notes:
+
+- Snow heaps sink below the ground on purpose, so their exports warn about the lowest point.
+- `prop_window_arched` must match the hole cut in the wall (`WINDOW_W`, `WINDOW_SILL`, `WINDOW_TOP`) and the glass the game draws
+  in it (`Views/World/WindowGlass.cs`).
+- Worn things (`elf_scarf`, `elf_vest_*`, `yard_moustache`) are modelled on the elf in its rest pose; the game moves them with the
+  `chest` or `head` bone. The elf has four new actions: **`Sit`**, **`Cheer`** (arms only, laid over the walk), **`Throw`** and
+  **`Drink`** (right arm and head).
+- Models tinted in the game (scarf, sled, gate pennant) are near-white.
+- Budgets: buildings (`village_*`) 25,000 triangles, `tavern_room` 30,000.
+- A station marker in room.blend can carry its model's turn as a `yaw` property instead of being turned itself.
+- Moving furniture? Check `waypoints.json` too: `HelperTests` fails if a helper's aisle is blocked.

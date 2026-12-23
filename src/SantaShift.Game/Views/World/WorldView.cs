@@ -32,6 +32,137 @@ public sealed class WorldView
         _items = new ItemView(content, assets);
         _stations = new StationView(assets, world, _items);
         _player = new PlayerView(assets, world, _items);
+        Helpers = new HelperView(content, assets, world, _items);
+    }
+
+    /// <summary>The helper elves (they remember where each one was a step ago, so motion is smooth).</summary>
+    public HelperView Helpers { get; }
+
+    // The world outside and the window glass are shared by every screen's view, like the effects.
+    private static OutdoorView? _outdoors;
+    private static WindowGlass? _glass;
+    private WindowGlass Glass => _glass ??= new WindowGlass();
+
+    /// <summary>The world outside the windows. Its meshes are built once, on first use (GameApp asks for it at startup).</summary>
+    public OutdoorView Outdoors => _outdoors ??= new OutdoorView(_content, _assets, _world);
+
+    /// <summary>The hour and weather outside.</summary>
+    public static Weather Weather { get; } = new();
+
+    /// <summary>0 = the courtyard doors are shut, 1 = wide open.</summary>
+    public float DoorsOpen { get; set; }
+
+    /// <summary>The lanterns by the courtyard doors are lit: the quota is met, or it is break time.</summary>
+    public bool DoorsLit { get; set; }
+
+    /// <summary>How the player is dressed besides the hat: a scarf's colour, or null.</summary>
+    public Color? PlayerScarf { set => _player.Scarf = value; }
+
+    /// <summary>The view out of the windows (when any is in sight), drawn after the room; then the workshop's own light again.</summary>
+    private void DrawOutside()
+    {
+        if (!_content.Winter.HasYard || !(_windowInSight = WindowInSight())) return;
+        Outdoors.Draw(Weather, Raylib.GetTime(), near: false, shell: false);
+        _world.Lighting?.Use(_world.Lighting.Indoors);
+    }
+
+    private bool _windowInSight;
+
+    /// <summary>Whether any window or the courtyard doors could be on screen: ahead of the camera, within its widest angle.</summary>
+    private bool WindowInSight()
+    {
+        var eye = _world.Camera.Position;
+        var ahead = Vector3.Normalize(_world.Camera.Target - eye);
+        foreach (var p in _content.Props)
+        {
+            if (p.Model is not ("prop_window_arched" or "prop_double_door")) continue;
+            var to = _world.ToWorld(p.Position, 2) - eye;
+            float d = to.Length();
+            if (d < 3 || Vector3.Dot(to / d, ahead) > 0.42f) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Glass, snow in the air outside and the door lanterns' glow: after everything solid.</summary>
+    private void DrawWindows()
+    {
+        if (!_content.Winter.HasYard) return;
+        if (!_windowInSight) return;
+        Outdoors.DrawAir(Weather, Raylib.GetTime(), indoors: true);
+        Glass.Draw(_content.Props, _world, Weather.Storm);
+        if (DoorsLit) DrawDoorGlow();
+    }
+
+    private void DrawDoorGlow()
+    {
+        if (_content.Props.FirstOrDefault(p => p.Model == "prop_double_door") is not { } door) return;
+        float flicker = WorldEffects.ReducedMotion ? 1 : 0.9f + 0.1f * MathF.Sin((float)Raylib.GetTime() * 7);
+        Raylib.BeginBlendMode(BlendMode.Additive);
+        Rlgl.DisableDepthMask();
+        foreach (int side in new[] { -1, 1 })
+        {
+            var at = OnDoor(door, side * 1.72f, 1.93f, 0.16f);
+            Raylib.DrawBillboard(_world.Camera, Outdoors.Soft, at, 1.5f * flicker, new Color(255, 190, 95, 170));
+            Raylib.DrawBillboard(_world.Camera, Outdoors.Soft, at, 0.35f, new Color(255, 240, 200, 230));
+        }
+        Rlgl.EnableDepthMask();
+        Raylib.EndBlendMode();
+    }
+
+    /// <summary>A point by its place on the door frame: across it, up, and out from the wall into the room.</summary>
+    private Vector3 OnDoor(Prop door, float across, float up, float into)
+    {
+        float yaw = (float)door.Yaw * MathF.PI / 180f;
+        var right = new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw));
+        var forward = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw));
+        return _world.ToWorld(door.Position) + right * across + forward * into + new Vector3(0, up, 0);
+    }
+
+    /// <summary>The two leaves of the courtyard doors, swinging outwards.</summary>
+    public void DrawDoors()
+    {
+        if (_content.Props.FirstOrDefault(p => p.Model == "prop_double_door") is not { } door) return;
+        if (!_assets.TryGetModel(AssetLibrary.DoorLeafModel, out var leaf)) return;
+        float open = DoorsOpen * 105;
+        Raylib.DrawModelEx(leaf, OnDoor(door, -1.3f, 0, -0.05f), Vector3.UnitY, (float)door.Yaw + open, Vector3.One, Color.White);
+        Raylib.DrawModelEx(leaf, OnDoor(door, 1.3f, 0, -0.05f), Vector3.UnitY, (float)door.Yaw + 180 - open, Vector3.One, Color.White);
+    }
+
+    /// <summary>The inside of the workshop as seen from the yard through the open doors.</summary>
+    public void DrawInsideFromYard()
+    {
+        _world.Lighting?.Use(_world.Lighting.Indoors);
+        DrawRoomShell();
+        foreach (var s in _content.Stations) _stations.Draw(s, selected: false);
+        DrawDoors();
+    }
+
+    /// <summary>What waits on the out tray: finished toys and coal, one to a pad.</summary>
+    private void DrawTray(Station tray, RunState state)
+    {
+        var centre = _world.ToWorld(new Point2(tray.Body.X, tray.Body.Y));
+        for (int i = 0; i < state.Tray.Count; i++)
+        {
+            var at = centre + new Vector3(-0.6f + (i % 4) * 0.4f, 0.615f + (i / 4) * 0.35f, 0);
+            _items.Draw(state.Tray[i], at, 0.72f, 90);
+        }
+    }
+
+    /// <summary>
+    /// The rack behind the ribbon table: a rod for each colour with its spare spools, which thin out as ribbon is used and
+    /// fill up again.
+    /// </summary>
+    private void DrawRibbonRack(RunState? state)
+    {
+        if (_content.Props.FirstOrDefault(p => p.Model == "prop_ribbon_rack") is not { } rack) return;
+        var foot = _world.ToWorld(rack.Position);
+        var colours = _content.Tuning.RibbonColors;
+        for (int row = 0; row < Math.Min(3, colours.Length); row++)
+        {
+            int left = state?.RibbonSpools(colours[row].Id) ?? RunState.RibbonRackSpools;
+            for (int i = 0; i < left; i++)
+                _items.DrawSpool(foot + new Vector3(-0.72f + i * 0.29f, 1.65f - row * 0.35f - 0.1f, 0), 0, Palette.Hex(colours[row].Color), 1.7f);
+        }
     }
 
     /// <summary>Glows and window snow, shared by every screen's view (one small texture).</summary>
@@ -66,6 +197,8 @@ public sealed class WorldView
         Raylib.ClearBackground(Palette.Ink);
         Raylib.BeginMode3D(_world.Camera);
         DrawRoomShell();
+        DrawDoors();
+        DrawRibbonRack(null);
         foreach (var s in _content.Stations)
         {
             _stations.Draw(s, selected: false);
@@ -74,6 +207,8 @@ public sealed class WorldView
             if (s.Type == StationType.Ribbon) DrawRibbonTop(s, null);
         }
         DrawNpcs();
+        DrawOutside();
+        DrawWindows();
         Effects.Draw(_world, Raylib.GetTime());
         Raylib.EndMode3D();
     }
@@ -83,8 +218,10 @@ public sealed class WorldView
         Raylib.ClearBackground(Palette.Ink);
         Raylib.BeginMode3D(_world.Camera);
         DrawRoomShell();
+        DrawDoors();
 
         var state = sim.State;
+        DrawRibbonRack(state);
         var selected = state.IsWorking ? null : sim.SelectedStation(); // no outline in the way of the work
         using (App.FrameProfiler.Time("stations"))
             foreach (var s in _content.Stations)
@@ -94,13 +231,17 @@ public sealed class WorldView
                     DrawBenchTop(s, state.Assembly?.StationId == s.Id ? state.Assembly : null, state.CarriedItem);
                 if (s.Type == StationType.Coal && pose.Activity != ElfActivity.Shovelling) DrawShovelRest(s);
                 if (s.Type == StationType.Ribbon) DrawRibbonTop(s, state);
+                if (s.Type == StationType.Tray) DrawTray(s, state);
             }
 
+        using (App.FrameProfiler.Time("helpers")) Helpers.Draw(state);
         using (App.FrameProfiler.Time("npcs")) DrawNpcs();
         DrawCart(state, highlight: sim.CartSelected());
         using (App.FrameProfiler.Time("player")) _player.Draw(state, ElfAt(state), facingDegrees, bob, pose);
         if (GuideTarget != null)
             (_guide ??= new GuideArrowView(_content, _assets, _world)).Draw(ElfAt(state), GuideTarget, Raylib.GetTime(), WorldEffects.ReducedMotion);
+        using (App.FrameProfiler.Time("outside")) DrawOutside();
+        using (App.FrameProfiler.Time("windows")) DrawWindows();
         using (App.FrameProfiler.Time("effects")) Effects.Draw(_world, Raylib.GetTime());
         Raylib.EndMode3D();
     }
@@ -397,6 +538,14 @@ public sealed class WorldView
             if (s != selected && !empty && _world.DistanceFromCamera(anchor) > LabelRange) continue;
 
             var at = _world.ToUi(anchor);
+            if (s.Type == StationType.Tray && state is { Tray.Count: > 0 })
+            {
+                string waiting = $"{s.Label}  {state.Tray.Count}/{_content.Tuning.Helpers.TrayCapacity}";
+                float tw = ui.MeasureText(waiting, 14) + 12;
+                ui.FillRounded(at.X - tw / 2, at.Y - 20, tw, 20, s == selected ? Palette.Gold : Palette.WithAlpha(Palette.Ink, 200), 0.5f);
+                ui.Text(waiting, at.X, at.Y - 17, 14, s == selected ? Palette.Ink : Palette.Snow, Align.Center);
+                continue;
+            }
             string label = left is { } n ? $"{s.Label}  {(empty ? d.Message("bin_stock_empty") : d.Message("bin_stock", n))}" : s.Label;
             // A toy that joins later in the run (the boat): its bin says when.
             if (state != null && s.ToyId != null && _content.FindToy(s.ToyId) is { } later && !later.InRound(state.Round))

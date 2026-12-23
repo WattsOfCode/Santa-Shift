@@ -22,6 +22,16 @@ public sealed class PlayerView(IAssetLibrary assets, WorldSpace world, ItemView 
     public Color? Hat { get => _figure.Hat; set => _figure.Hat = value; }
     private float? _modelTop;
 
+    /// <summary>The player's scarf colour, or null for none.</summary>
+    public Color? Scarf
+    {
+        set
+        {
+            _figure.Worn.RemoveAll(w => w.Model == AssetLibrary.ScarfModel);
+            if (value is { } c) _figure.Worn.Add((AssetLibrary.ScarfModel, c, false));
+        }
+    }
+
     /// <param name="position">Where to draw the elf (between simulation steps, for smooth motion at high frame rates).</param>
     /// <param name="facingDegrees">0 = facing +Z.</param>
     /// <param name="bob">Small vertical offset for walking/working; 0 under reduced motion. Not used when the elf is animated.</param>

@@ -23,7 +23,7 @@ public class ControlBindingsTests : IDisposable
         foreach (var a in ControlBindings.Actions)
             foreach (var b in ControlBindings.Actions.Where(b => a != b && ControlBindings.Clash(a, b)))
             {
-                Assert.Empty(d.Keys[a].Intersect(d.Keys[b]).Where(k => k != ""));
+                Assert.DoesNotContain(d.Keys[a].Intersect(d.Keys[b]), k => k != "");
                 Assert.NotEqual(d.PadFor(a), d.PadFor(b));
             }
     }

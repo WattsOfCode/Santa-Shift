@@ -24,6 +24,9 @@ public interface IScreen
     /// <summary>The music track for this screen (see <see cref="Services.MusicIds"/>); null = silence. Crossfades on change.</summary>
     string? Music => Services.MusicIds.Menu;
 
+    /// <summary>Loops that play under the music here: wind, voices, the workshop heard through its doors.</summary>
+    Services.Ambience Ambience => new(Fire: FireVolume);
+
     /// <summary>How loud the fireplace crackle is on this screen, 0..1 (only the workshop has one).</summary>
     float FireVolume => 0f;
 

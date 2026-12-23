@@ -38,6 +38,17 @@ public sealed class AssetLibrary : IAssetLibrary
     /// <summary>The toy cart's parts, in the order they are built (tuning.json cart.parts): each holds just that piece.</summary>
     public static readonly string[] CartModels = ["cart_wheels.glb", "cart_tray.glb", "cart_handle.glb"];
 
+    public const string DoorLeafModel = "door_leaf.glb", ScarfModel = "elf_scarf.glb", MoustacheModel = "yard_moustache.glb", MugModel = "yard_mug.glb";
+
+    /// <summary>Models the winter update draws by name (the rest are named in yard.json and tavern.json).</summary>
+    public static readonly string[] WinterModels =
+    [
+        DoorLeafModel, ScarfModel, MoustacheModel, MugModel, "elf_vest_runner.glb", "elf_vest_ribbon.glb", "elf_vest_stocker.glb",
+        "yard_sled.glb", "yard_sled_gate.glb", "yard_ramp.glb", "yard_sled_hut.glb", "yard_token.glb", "yard_candy_ring.glb",
+        "yard_target_elf.glb", "yard_target_deer.glb", "yard_snowball.glb", "yard_snowman_face.glb", "yard_hat_top.glb", "yard_hat_santa.glb",
+        "yard_hat_bucket.glb", "yard_deer_shape.glb", "yard_sleigh_shape.glb", "tavern_room.glb",
+    ];
+
     private readonly string _modelDirectory;
     private readonly Dictionary<string, Model> _models = new();
     private readonly Dictionary<string, (nint Pointer, ModelAnimation[] List)> _animations = new();
@@ -91,6 +102,8 @@ public sealed class AssetLibrary : IAssetLibrary
         }
         foreach (var station in content.Stations) if (station.Model != null) names.Add(station.Model);
         foreach (var prop in content.Props) names.Add(PropFile(prop.Model));
+        names.UnionWith(WinterModels);
+        foreach (var prop in content.Winter.Yard.Props.Concat(content.Winter.Tavern.Props)) names.Add(PropFile(prop.Model));
 
         foreach (var name in names)
         {

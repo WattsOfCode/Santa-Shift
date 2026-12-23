@@ -48,6 +48,15 @@ public interface IInputService
         return 0;
     }
 
+    /// <summary>True while a rebindable action (a <see cref="ControlBindings"/> name) is held on the keyboard, mouse or controller.</summary>
+    bool IsHeld(string binding);
+
+    /// <summary>What to press for a rebindable action on the device used last.</summary>
+    string LabelFor(string binding);
+
+    /// <summary>For rebinding: the mouse button pressed this frame (any but the left, which clicks the menu).</summary>
+    bool TryCaptureMouse(out string button);
+
     /// <summary>Forgets pending presses. Called on every screen change so one press can't act twice.</summary>
     void Clear();
 
@@ -140,9 +149,12 @@ public sealed class PlayerInputService : IInputService
         (ControlBindings.Part4, [InputAction.Part4]),
         (ControlBindings.CameraLeft, []), // held, read by Look()
         (ControlBindings.CameraRight, []),
+        (ControlBindings.Drift, []),
+        (ControlBindings.Throw, []),
     ];
 
     private readonly Dictionary<string, KeyboardKey[]> _keys = new();
+    private readonly Dictionary<string, MouseButton[]> _mouse = new();
     private readonly Dictionary<string, GamepadButton?> _buttons = new();
     private ControlBindings _bindings = ControlBindings.Defaults();
 
@@ -160,12 +172,16 @@ public sealed class PlayerInputService : IInputService
     {
         _bindings = bindings;
         _keys.Clear();
+        _mouse.Clear();
         _buttons.Clear();
         foreach (var action in ControlBindings.Actions)
         {
             _keys[action] = Enumerable.Range(0, ControlBindings.KeySlots)
                 .Select(i => Enum.TryParse<KeyboardKey>(bindings.KeyAt(action, i), out var k) ? k : KeyboardKey.Null)
                 .Where(k => k != KeyboardKey.Null).ToArray();
+            _mouse[action] = Enumerable.Range(0, ControlBindings.KeySlots).Select(i => bindings.KeyAt(action, i))
+                .Where(k => k.StartsWith("Mouse")).Select(k => Enum.TryParse<MouseButton>(k[5..], out var m) ? m : (MouseButton?)null)
+                .Where(m => m != null).Select(m => m!.Value).ToArray();
             _buttons[action] = Enum.TryParse<GamepadButton>(bindings.PadFor(action), out var b) ? b : null;
         }
     }
@@ -182,6 +198,9 @@ public sealed class PlayerInputService : IInputService
         foreach (var (bind, actions) in BoundActions)
             foreach (var key in _keys[bind])
                 if (Raylib.IsKeyPressed(key)) { foreach (var a in actions) Latch(a); UsingGamepad = false; }
+        foreach (var (bind, actions) in BoundActions)
+            foreach (var button in _mouse[bind])
+                if (Raylib.IsMouseButtonPressed(button)) { foreach (var a in actions) Latch(a); UsingGamepad = false; }
 
         if (Raylib.GetMouseDelta().LengthSquared() > 4) UsingGamepad = false;
         if (Raylib.IsMouseButtonPressed(MouseButton.Left)) { Latch(InputAction.Click); UsingGamepad = false; }
@@ -216,14 +235,30 @@ public sealed class PlayerInputService : IInputService
             if (first) { (_capturedKey, _capturedKeyAt) = (key, now); first = false; } // first key this frame; the rest is dropped
     }
 
+    public bool IsHeld(string binding) => Held(binding);
+
+    public string LabelFor(string binding)
+    {
+        if (UsingGamepad) return InputNames.Button(_bindings.PadFor(binding));
+        return InputNames.Key(Enumerable.Range(0, ControlBindings.KeySlots).Select(i => _bindings.KeyAt(binding, i)).FirstOrDefault(k => k != "") ?? "");
+    }
+
+    public bool TryCaptureMouse(out string button)
+    {
+        foreach (var b in new[] { MouseButton.Right, MouseButton.Middle, MouseButton.Side, MouseButton.Extra })
+            if (Raylib.IsMouseButtonPressed(b)) { button = "Mouse" + b; return true; }
+        button = "";
+        return false;
+    }
+
     private bool Held(string bind) =>
-        _keys[bind].Any(k => Raylib.IsKeyDown(k)) || (_pad >= 0 && _buttons[bind] is { } b && Raylib.IsGamepadButtonDown(_pad, b));
+        _keys[bind].Any(k => Raylib.IsKeyDown(k)) || _mouse[bind].Any(m => Raylib.IsMouseButtonDown(m)) || (_pad >= 0 && _buttons[bind] is { } b && Raylib.IsGamepadButtonDown(_pad, b));
 
     public Vector2 Move()
     {
         float x = 0, y = 0;
         bool Down(string bind) =>
-            _keys[bind].Any(k => Raylib.IsKeyDown(k)) ||
+            _keys[bind].Any(k => Raylib.IsKeyDown(k)) || _mouse[bind].Any(m => Raylib.IsMouseButtonDown(m)) ||
             (_pad >= 0 && _buttons[bind] is { } b && Raylib.IsGamepadButtonDown(_pad, b));
         if (Down(ControlBindings.MoveLeft)) x -= 1;
         if (Down(ControlBindings.MoveRight)) x += 1;
@@ -334,6 +369,7 @@ public static class InputNames
         "Six" => "6", "Seven" => "7", "Eight" => "8", "Nine" => "9", "Zero" => "0",
         "LeftShift" => "L-Shift", "RightShift" => "R-Shift", "LeftControl" => "L-Ctrl", "RightControl" => "R-Ctrl",
         "LeftAlt" => "L-Alt", "RightAlt" => "R-Alt", "Escape" => "Esc", "Enter" => "Enter", "Backspace" => "Bksp",
+        "MouseLeft" => "Left click", "MouseRight" => "Right click", "MouseMiddle" => "Mid click", "MouseSide" => "Mouse 4", "MouseExtra" => "Mouse 5",
         "PageUp" => "PgUp", "PageDown" => "PgDn", "CapsLock" => "Caps",
         _ when name.StartsWith("Kp") => "Num " + name[2..],
         _ => name,

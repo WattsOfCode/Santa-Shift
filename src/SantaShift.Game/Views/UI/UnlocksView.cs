@@ -25,9 +25,9 @@ public sealed class UnlocksView
             X + W / 2, Y + 50, 14, Palette.Ice, Align.Center);
 
         float y = Y + 78;
-        const float rowH = 40;
+        const float rowH = 30.5f;
         DrawRow(ui, "Classic Red Hat", "The elf's own hat.", true, 1, 1, "", row == 0, p.Hat == "", Palette.Hex("#BA2D33"), y);
-        Hits.Add(0, X + 18, y - 4, W - 36, 36);
+        Hits.Add(0, X + 18, y - 3, W - 36, 29);
         for (int i = 0; i < unlocks.Count; i++)
         {
             var u = unlocks[i];
@@ -36,7 +36,7 @@ public sealed class UnlocksView
             var swatch = u.Reward == UnlockReward.Hat ? Palette.Hex(u.Value) : (Raylib_cs.Color?)null;
             DrawRow(ui, u.Name, u.Description, have, p.Value(u.Stat), u.Target, StatName(u.Stat), row == i + 1,
                 u.Reward == UnlockReward.Hat && p.Hat == u.Id, swatch, y);
-            Hits.Add(i + 1, X + 18, y - 4, W - 36, 36);
+            Hits.Add(i + 1, X + 18, y - 3, W - 36, 29);
         }
 
         ui.Text($"{(input.UsingGamepad ? "D-pad" : "Arrows or mouse")}  Choose      {input.Label(InputAction.Confirm)}  Wear hat      " +
@@ -46,18 +46,18 @@ public sealed class UnlocksView
     private static void DrawRow(UiCanvas ui, string name, string text, bool have, int value, int target, string stat,
         bool selected, bool wearing, Raylib_cs.Color? swatch, float y)
     {
-        if (selected) ui.FillRounded(X + 18, y - 4, W - 36, 36, Palette.WithAlpha(Palette.Gold, 40), 0.3f);
+        if (selected) ui.FillRounded(X + 18, y - 3, W - 36, 29, Palette.WithAlpha(Palette.Gold, 40), 0.3f);
         float tx = X + 40;
         if (swatch is { } c) // a hat colour
         {
-            ui.Triangle(new(tx, y + 26), new(tx + 22, y + 26), new(tx + 11, y + 2), have ? c : Palette.WithAlpha(c, 70));
-            ui.Circle(tx + 11, y + 2, 4, Palette.Snow);
-            ui.FillRounded(tx - 2, y + 24, 26, 6, Palette.Snow, 0.5f);
+            ui.Triangle(new(tx + 1, y + 20), new(tx + 21, y + 20), new(tx + 11, y + 1), have ? c : Palette.WithAlpha(c, 70));
+            ui.Circle(tx + 11, y + 1, 3.5f, Palette.Snow);
+            ui.FillRounded(tx - 1, y + 18, 24, 5, Palette.Snow, 0.5f);
         }
         else Festive.Berry(ui, tx + 11, y + 14, 8, have ? 1f : 0.35f);
 
-        ui.Text(name, tx + 36, y, 18, have ? (selected ? Palette.Gold : Palette.Snow) : Palette.Shade(Palette.Snow, 0.55f));
-        ui.Text(ui.Fit(text, 13, 300), tx + 36, y + 19, 13, Palette.Shade(Palette.Snow, have ? 0.75f : 0.5f));
+        ui.Text(name, tx + 36, y - 2, 16, have ? (selected ? Palette.Gold : Palette.Snow) : Palette.Shade(Palette.Snow, 0.55f));
+        ui.Text(ui.Fit(text, 12, 330), tx + 36, y + 14, 12, Palette.Shade(Palette.Snow, have ? 0.75f : 0.5f));
 
         float bx = X + W - 270, bw = 130;
         if (wearing) ui.Text("WEARING", X + W - 40, y + 6, 15, Palette.Gold, Align.Right);

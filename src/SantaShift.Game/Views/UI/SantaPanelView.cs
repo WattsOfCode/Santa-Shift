@@ -1,3 +1,4 @@
+using SantaShift.Core.Models;
 using SantaShift.Core.Rules;
 
 namespace SantaShift.Game.Views.UI;
@@ -40,7 +41,21 @@ public sealed class SantaPanelView
             int secs = (int)Math.Ceiling((double)(e.RushWindowEndTick - sim.State.Tick) / sim.Tuning.TicksPerSecond);
             parts.Add($"POLICY: new orders are RUSH ({secs}s)");
         }
-        else if (e.PendingRush) parts.Add("POLICY: the next new order is RUSH");
+        if (e.Memo is { } memo && sim.State.Tick < e.MemoEndTick)
+        {
+            int secs = (int)Math.Ceiling((double)(e.MemoEndTick - sim.State.Tick) / sim.Tuning.TicksPerSecond);
+            parts.Add(memo switch
+            {
+                SantaEventType.RibbonColour => $"MEMO: new orders all need a {sim.Tuning.FindRibbon(e.DecreedColour)?.Name.ToUpperInvariant()} ribbon ({secs}s)",
+                SantaEventType.ToyCraze => $"MEMO: new orders all want a {sim.Content.FindToy(e.CrazeToy ?? "")?.Name.ToUpperInvariant()} ({secs}s)",
+                SantaEventType.CoalAudit when e.CoalOrdersLeft > 0 => $"MEMO: the next {e.CoalOrdersLeft} new orders are COAL",
+                SantaEventType.RetooledBench => $"MEMO: the bench lists no build keys ({secs}s)",
+                SantaEventType.CocoaBreak => $"COCOA BREAK: no deadline moves ({secs}s)",
+                _ => "",
+            });
+            parts.RemoveAll(p => p == "");
+        }
+        if (e.PendingRush && !sim.State.RushShift) parts.Add("POLICY: the next new order is RUSH");
         return string.Join("   ", parts);
     }
 

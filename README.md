@@ -19,6 +19,9 @@ Built in C# with .NET 10 and [Raylib-cs](https://github.com/ChrisDill/Raylib-cs)
 | Esc | Start | Pause (Esc also cancels the recycle prompt) |
 | Arrows, Enter, Esc, or the mouse (click; right click backs out) | D-pad, A, B | Menus |
 
+| F | X | On the sled: drift (hold while steering), or brake |
+| Left click / V | RB | At the snowball range: hold to aim, let go to throw |
+
 Every key and button above (except pause and the menu keys) can be changed in **Settings > Controls**, from the
 title screen or the pause menu; prompts show whatever you bound. Settings also has volumes (master, music, effects,
 mute), reduced motion and look speed for the mouse and the stick. The pause menu lists your current controls.
@@ -60,14 +63,32 @@ keeps your settings and controls.
 
 **Kit bins run out.** When a shift starts, Santa fills the bins once with one kit for every toy the shift's letters
 will ask for (the label says how many are left). Nothing tops them up during the shift. Botch or scrap a kit and that
-bin comes up short: its label turns red, and you have to fetch a supply crate from the **supply sled** against the right
+bin comes up short: its label turns red, and you have to fetch a supply crate from the **supply sled** against the west
 wall and carry it to the bin (E) to restock it (2 kits per crate, `resupplyKits` in tuning.json). The guided first round
 is one kit short on purpose, so its last lesson order teaches the sled. Without a supply station in `stations.json`, bins
 never run out. Every kit crate and bin sign shows its toy's picture (painted at startup from the order-card icons).
 
-**Punch out early.** The punch clock on the left wall, by the workshop door, ends the shift: press E there, then E again
+**Helper elves.** From round 2 Pip the runner works for you: leave finished toys and coal on the **out tray** beside the bench
+and Pip ships them. Perk cards hire more (a ribbon elf ties ribbons on toys waiting on the tray, a stocker refills bins and
+shovels coal), make them faster or double them up, and three lifetime unlocks put them on your crew from round 1. Santa's rule
+changes throw them: a rush sends them running in circles, a new ribbon colour leaves the ribbon elf tying the old one. Press use
+beside one to set it straight. The list on the right of the screen shows who needs you. Tuned in `tuning.json > helpers`; names
+and mutterings in `helpers.json`; the aisles they walk in `waypoints.json`.
+
+**Santa's memos.** From round 2 some of a shift's four rule changes are swapped for memos: every order in one ribbon colour, one
+toy in demand, a coal audit, a bench with no instructions, or a cocoa break when no deadline moves. The pool is in `events.json`.
+
+**Winter breaks.** After you pick a perk, the courtyard doors open. Ring the bell beside them to go straight to the next shift,
+or stay out as long as you like: a sled run with gates, ramps and medals, a snowball range, hot cocoa (Warm Mittens for the next
+shift), snowmen that are still there next time, and a village with a tavern, a hat shop, a stable and a very full post office.
+At the **Tipsy Reindeer** the patrons gossip about the shift you just worked. Gift tokens buy hats, scarves, sleds and lights for
+the village, and the **advent calendar** has 24 doors with goals that count on shifts and breaks alike. **Visit the village** on
+the title screen is the same place with no clock at all. Settings > Game > Winter breaks turns breaks off. Everything out there
+is data: `yard.json`, `tavern.json`, `advent.json`, `shop.json`.
+
+**Punch out early.** The punch clock on the east wall, by the courtyard doors, ends the shift: press E there, then E again
 to confirm (move or Esc to cancel), or click Punch out / Keep working. The shift is scored as if time had run out, so with the quota met it's a safe pass;
-short of it, the run ends. The door beside it is shut for now (a solid fixture a later update can open).
+short of it, the run ends.
 
 **Frame rate.** The game draws at 120 fps by default (Settings > Game > Frame rate: 60, 120, 144, match display or
 unlimited) while the rules step at 60 Hz, with movement smoothed between steps. On a laptop running on battery, NVIDIA

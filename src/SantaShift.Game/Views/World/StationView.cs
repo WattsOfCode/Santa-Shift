@@ -18,6 +18,7 @@ public sealed class StationView(IAssetLibrary assets, WorldSpace world, ItemView
         StationType.Recycle => 0.75f,
         StationType.Coal => 0.35f,
         StationType.Supply => 1.35f, // top of the stack of crates
+        StationType.Tray => 0.6f,
         StationType.Clock => 1.27f,  // top of the clock, under the elf's card
         _ => 0.8f,
     };
@@ -137,6 +138,10 @@ public sealed class StationView(IAssetLibrary assets, WorldSpace world, ItemView
             case StationType.Recycle:
                 Raylib.DrawCylinder(c, w / 2, w / 2 * 0.85f, h, 14, Palette.Pine);
                 Raylib.DrawCylinder(c + new Vector3(0, h, 0), w / 2 + 0.03f, w / 2 + 0.03f, 0.05f, 14, Palette.Shade(Palette.Pine, 0.7f));
+                break;
+            case StationType.Tray:
+                Raylib.DrawCube(c + new Vector3(0, h - 0.05f, 0), w, 0.1f, d, Palette.Wood);
+                Raylib.DrawCube(c + new Vector3(0, (h - 0.1f) / 2, 0), w - 0.3f, h - 0.1f, d - 0.3f, Palette.WoodDark);
                 break;
             case StationType.Coal:
                 Raylib.DrawCylinder(c, w / 2 * 0.85f, w / 2, h, 12, Palette.Ink);                     // scuttle
