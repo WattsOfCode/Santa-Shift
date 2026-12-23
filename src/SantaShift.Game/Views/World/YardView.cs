@@ -40,11 +40,16 @@ public sealed class YardView
 
     public OutdoorView Outdoors => _workshop.Outdoors;
 
+    /// <summary>The villagers on their rounds.</summary>
+    public NpcCrew Crew { get; }
+
     public YardView(GameContent content, IAssetLibrary assets, WorldSpace world, WorldView workshop)
     {
         (_content, _assets, _world, _workshop) = (content, assets, world, workshop);
         _player = new ElfFigure(assets);
         foreach (var e in content.Winter.Yard.Elves) _villagers.Add(new ElfFigure(assets) { Hat = Palette.Hex(e.Hat) });
+        var yard = content.Winter.Yard;
+        Crew = new NpcCrew(assets, new NpcRounds(yard.Stops, yard.Walkers, yard.Bounds, new YardWalk(yard.Bounds, yard.Colliders, 1), _random.Next(), workshop.Outdoors.Paths.Height));
         workshop.DoorsOpen = 1;
         workshop.DoorsLit = true;
     }
@@ -205,6 +210,7 @@ public sealed class YardView
             }
             _villagers[i].Draw(at, yaw, new ElfPose(walking, ElfActivity.None, 0), dt);
         }
+        Crew.Draw(time, dt, Outdoors.Paths.Height);
     }
 
     /// <summary>Villagers who can be heard muttering: where their bubbles go.</summary>
@@ -212,6 +218,8 @@ public sealed class YardView
     {
         for (int i = 0; i < _villagers.Count; i++)
             if (Present(i)) yield return (_content.Winter.Yard.Elves[i].Topic, Villager(i, time).At + new Vector3(0, 1.45f, 0));
+        foreach (var npc in Crew.Rounds.All)
+            yield return (npc.Hidden ? "" : npc.Spec.Topic, NpcCrew.Head(npc) + new Vector3(0, (float)Outdoors.Paths.Height(npc.X, npc.Z), 0));
     }
 
     private void Ball(Vector3 foot, float radius)

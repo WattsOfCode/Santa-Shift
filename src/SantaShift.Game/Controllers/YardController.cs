@@ -173,6 +173,7 @@ public sealed class YardController : IScreen
         _fade = Math.Max(0, _fade - Dt / 0.3f);
         UpdateEffect();
         if (_place == Place.Tavern) _chat.Update(Dt);
+        UpdateCrew();
 
         if (_panel != Panel.None) { UpdatePanel(); return; }
         if (_s.PauseOnFocusLoss && !Raylib.IsWindowFocused()) { OpenPause(); return; }
@@ -181,7 +182,7 @@ public sealed class YardController : IScreen
         {
             case Place.Yard: UpdateWalking(_yardWalk, _yardCamera, _winter.Yard.Spots); break;
             case Place.Tavern: UpdateWalking(_tavernWalk, _tavernCamera, _winter.Tavern.Spots); break;
-            case Place.Santa: UpdateWalking(_hallWalk, _hallCamera, _winter.North.Santa.Spots); break;
+            case Place.Santa: UpdateWalking(_hallWalk, _hallCamera, _hallSpots); break;
             case Place.Quarters: UpdateWalking(_barnWalk, _barnCamera, _winter.North.Quarters.Spots); break;
             case Place.Sled: UpdateSled(); break;
             case Place.Range: UpdateRange(); break;
@@ -190,6 +191,42 @@ public sealed class YardController : IScreen
             default: UpdateResult(); break;
         }
     }
+
+    /// <summary>Debug builds (--busy tock:play,mrs:stir): puts people at a stop to look at.</summary>
+    public static string[] DebugBusy = [];
+
+    /// <summary>Everybody else about the place gets on with their rounds, whatever panel is open.</summary>
+    private void UpdateCrew()
+    {
+        var crew = _place switch
+        {
+            Place.Yard or Place.Range or Place.RangeDone => _yard.Crew,
+            Place.Tavern => _tavern.Crew,
+            Place.Santa => _rooms.HallCrew,
+            Place.Quarters => _rooms.BarnCrew,
+            _ => null,
+        };
+        crew?.Rounds.Update(Dt, Afoot ? _at : null, _place == Place.Santa && _voice is { Who: "mrs" } ? _rooms.Mrs : null);
+        if (crew != null && DebugBusy.Length > 0)
+        {
+            foreach (var order in DebugBusy)
+                if (order.Split(':') is [var who, var what] && crew.Rounds.All.FirstOrDefault(n => n.Spec.Id == who) is { } n) crew.Rounds.Send(n, what);
+            DebugBusy = [];
+        }
+        if (_place != Place.Santa) return;
+        // Her plate goes where she goes; and nobody walks through Mrs Claus.
+        var mrs = _rooms.Mrs;
+        if (_hallSpots.Count == 0) _hallSpots.AddRange(_winter.North.Santa.Spots);
+        int i = _hallSpots.FindIndex(s => s.Id == "cookies");
+        if (Math.Abs(_hallSpots[i].X - mrs.X) + Math.Abs(_hallSpots[i].Z - mrs.Z) > 0.02) _hallSpots[i] = _hallSpots[i].MovedTo(mrs.X, mrs.Z);
+        double dx = _at.X - mrs.X, dz = _at.Z - mrs.Z, d = Math.Sqrt(dx * dx + dz * dz);
+        if (d is >= 0.72 or < 0.001) return;
+        var aside = (mrs.X + dx / d * 0.72, mrs.Z + dz / d * 0.72);
+        if (!_hallWalk.Blocked(aside.Item1, aside.Item2)) _at = aside;
+    }
+
+    /// <summary>The spots in Santa's house, with Mrs Claus's wherever she is.</summary>
+    private readonly List<YardSpot> _hallSpots = [];
 
     private void GoTo(Action change) => _afterFade ??= change;
 
@@ -421,7 +458,7 @@ public sealed class YardController : IScreen
     private void Order(Drink drink)
     {
         (_effect, _effectLeft, _effectLength) = (drink.Effect, drink.Seconds, drink.Seconds);
-        _drinking = 1.4f;
+        (_sip, _drinking) = _random.Next(5) switch { 0 => (ElfGesture.Gulp, 2.6f), 1 => (ElfGesture.Toast, 2.4f), 2 => (ElfGesture.Blow, 3.1f), 3 => (ElfGesture.Slurp, 2.7f), _ => (ElfGesture.Drink, 1.4f) };
         _s.Audio.Play(SoundIds.Sip);
         _pendingLine = (drink.Lines[_random.Next(drink.Lines.Length)], drink.Effect, _time + 1.5);
         Watch(() => { Progress.Tally("drinks"); Progress.TallyOnce("drink:" + drink.Id, "drinks_tried"); });
@@ -429,6 +466,9 @@ public sealed class YardController : IScreen
     }
 
     private (string Line, DrinkEffect Effect, double At)? _pendingLine;
+
+    /// <summary>How this drink goes down.</summary>
+    private ElfGesture _sip = ElfGesture.Drink;
 
     private void UpdateEffect()
     {
@@ -723,7 +763,7 @@ public sealed class YardController : IScreen
                 _s.Audio.Play(SoundIds.HoHo, 0.96f + 0.08f * (float)_random.NextDouble());
                 return true;
             case "cookies":
-                Speak("mrs", home.CookieLines[Deal(ref _cookieLines, home.CookieLines.Length)], Over(home.MrsClausAt, 1.95f));
+                Speak("mrs", home.CookieLines[Deal(ref _cookieLines, home.CookieLines.Length)], new Vector3((float)_rooms.Mrs.X, 1.95f, (float)_rooms.Mrs.Z));
                 Tally("cookies_eaten");
                 _s.Audio.Play(SoundIds.Sip, 1.2f);
                 _drinking = 0;
@@ -884,6 +924,7 @@ public sealed class YardController : IScreen
         _praise = null;
         _voice = null;
         _place = Place.Baking;
+        _rooms.HallCrew.Rounds.Send(_rooms.Mrs, "table"); // she comes over to watch
         _s.Input.Clear();
         _s.Audio.Play(SoundIds.UiConfirm);
     }
@@ -1113,7 +1154,7 @@ public sealed class YardController : IScreen
         _elf.Yaw = facing;
         bool walking = _legs.Walking && _panel == Panel.None && Afoot;
         _elf.Pose = new ElfPose(walking, _place == Place.Range ? ElfActivity.Throwing : ElfActivity.None, _throws, Pushing: _snow.Rolling && _place == Place.Yard,
-            Cheering: _stunned > 0, Drinking: _drinking > 0);
+            Cheering: _stunned > 0, Gesture: _drinking > 0 ? _sip : ElfGesture.None);
         _elf.Effect = _effect;
         _elf.EffectStrength = EffectStrength;
         _elf.Steam = _cocoaLeft > 0;
@@ -1199,7 +1240,7 @@ public sealed class YardController : IScreen
                 break;
             case Place.Baking: DrawBakingUi(ui); break;
             case Place.Santa:
-                _yard.DrawLabels(ui, _winter.North.Santa.Spots, _near, elf);
+                _yard.DrawLabels(ui, _hallSpots, _near, elf);
                 DrawVoice(ui);
                 DrawWalkUi(ui);
                 break;

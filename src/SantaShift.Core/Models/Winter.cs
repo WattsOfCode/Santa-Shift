@@ -52,6 +52,9 @@ public sealed class YardSpot
 
     /// <summary>Height of its floating label (metres).</summary>
     public double LabelHeight { get; init; } = 2;
+
+    /// <summary>The same spot somewhere else, for somebody who walks about.</summary>
+    public YardSpot MovedTo(double x, double z) => new() { Id = Id, X = x, Z = z, Reach = Reach, Label = Label, Prompt = Prompt, LabelHeight = LabelHeight };
 }
 
 /// <summary>A model standing in the yard.</summary>
@@ -75,7 +78,49 @@ public sealed class YardTrail
     public List<double[]> Points { get; init; } = [];
 }
 
-/// <summary>An elf about the village, standing or strolling between two points.</summary>
+/// <summary>Somewhere people on their rounds stop to do something for a while (see <see cref="Rules.NpcRounds"/>).</summary>
+public sealed class NpcStop
+{
+    public string Id { get; init; } = "";
+
+    /// <summary>What is done here: sit, lounge, drink, warm, talk, look, think, cheer, dance, clap, laugh, stretch, wave, hammer, shovel, throw, play, ride,
+    /// fetch (picks up a toy to carry), deliver, inside (gone through a door); and for Mrs Claus offer, serve, stir, wash, dust, pet, admire.</summary>
+    public string Do { get; init; } = "look";
+    public double X { get; init; }
+    public double Z { get; init; }
+
+    /// <summary>Above 0 for a seat: how far off the floor they sit. They are drawn sitting.</summary>
+    public double Y { get; init; }
+    public double Yaw { get; init; }
+
+    /// <summary>How long they stay: at least and at most.</summary>
+    public double[] Seconds { get; init; } = [10, 24];
+
+    /// <summary>Only for this one (an <see cref="NpcSpec.Id"/>); empty for anybody.</summary>
+    public string? For { get; init; }
+}
+
+/// <summary>Somebody with rounds to do.</summary>
+public sealed class NpcSpec
+{
+    public string Id { get; init; } = "";
+    public string Hat { get; init; } = "";
+
+    /// <summary>1 is an ordinary elf. About one in ten is a head shorter.</summary>
+    public double Size { get; init; } = 1;
+    public double Speed { get; init; } = 1.4;
+
+    /// <summary>Which of the tavern's chat topics they mutter about, out in the village.</summary>
+    public string Topic { get; init; } = "banter";
+
+    /// <summary>A stop kept for them, which they come back to between outings.</summary>
+    public string? Home { get; init; }
+
+    /// <summary>Goes only to stops marked for them.</summary>
+    public bool Own { get; init; }
+}
+
+/// <summary>An elf about the village who stays put, or strolls between two points.</summary>
 public sealed class YardElf
 {
     public double X { get; init; }
@@ -101,6 +146,10 @@ public sealed class YardLayout
     public List<MetreBox> Colliders { get; init; } = [];
     public List<RoomLight> Lights { get; init; } = [];
     public List<YardElf> Elves { get; init; } = [];
+
+    /// <summary>Where the villagers on their rounds stop, and who they are.</summary>
+    public List<NpcStop> Stops { get; init; } = [];
+    public List<NpcSpec> Walkers { get; init; } = [];
 
     /// <summary>Where finished snowmen stand, in the order they are built (the oldest melts when all are taken).</summary>
     public List<MetrePoint> SnowmanSpots { get; init; } = [];
@@ -235,6 +284,12 @@ public sealed class TavernSeat
     /// <summary>Standing (behind the bar) instead of sitting.</summary>
     public bool Standing { get; init; }
 
+    /// <summary>Gets up now and then for a turn round the room, and comes back to this seat.</summary>
+    public bool Roams { get; init; }
+
+    /// <summary>1 is an ordinary elf.</summary>
+    public double Size { get; init; } = 1;
+
     /// <summary>Up on the stage: this instrument (a model worn on the chest), played with some bounce.</summary>
     public string? Plays { get; init; }
     public double Y { get; init; }
@@ -254,6 +309,10 @@ public class InteriorLayout
     public List<YardProp> Props { get; init; } = [];
     public List<MetreBox> Colliders { get; init; } = [];
     public List<RoomLight> Lights { get; init; } = [];
+
+    /// <summary>Where the people on their rounds stop in here, and who they are.</summary>
+    public List<NpcStop> Stops { get; init; } = [];
+    public List<NpcSpec> Walkers { get; init; } = [];
 }
 
 /// <summary>Elf Row, Santa's house, the Reindeer Quarters and the sleigh flight (northpole.json).</summary>
@@ -313,7 +372,9 @@ public sealed class SantaHome : InteriorLayout
     public string[] GlobeLines { get; init; } = [];
     public MetrePoint SantaAt { get; init; } = new();
     public double SantaYaw { get; init; }
-    public MetrePoint MrsClausAt { get; init; } = new();
+
+    /// <summary>Where Mrs Claus leaves her tray on the kitchen table.</summary>
+    public MetrePoint TrayAt { get; init; } = new();
     public MetrePoint TreeAt { get; init; } = new();
 
     /// <summary>Tokens in the present under the tree (one after each shift).</summary>

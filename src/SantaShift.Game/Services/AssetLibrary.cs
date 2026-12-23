@@ -46,7 +46,8 @@ public sealed class AssetLibrary : IAssetLibrary
         DoorLeafModel, ScarfModel, MoustacheModel, MugModel, "elf_vest_runner.glb", "elf_vest_ribbon.glb", "elf_vest_stocker.glb",
         "yard_sled.glb", "yard_sled_gate.glb", "yard_ramp.glb", "yard_sled_hut.glb", "yard_token.glb", "yard_candy_ring.glb",
         "yard_target_elf.glb", "yard_target_deer.glb", "yard_snowball.glb", "yard_snowman_face.glb", "yard_hat_top.glb", "yard_hat_santa.glb",
-        "yard_hat_bucket.glb", "yard_reindeer.glb", "yard_sleigh.glb", "yeti.glb", "santa_figure.glb", "mrs_claus.glb", "santa_hall.glb", "quarters_room.glb",
+        "yard_hat_bucket.glb", "yard_reindeer.glb", "yard_sleigh.glb", "yeti.glb", "santa_figure.glb", "santa_head.glb", "santa_upper.glb", "santa_fore.glb", "santa_mug.glb", "santa_page.glb", "santa_roll.glb", "santa_quill.glb",
+        "mrs_claus.glb", "mrs_head.glb", "mrs_upper.glb", "mrs_fore.glb", "mrs_foot.glb", "mrs_tray.glb", "mrs_spoon.glb", "mrs_duster.glb", "santa_hall.glb", "quarters_room.glb",
         "elf_accordion.glb", "elf_drum.glb", "elf_fiddle.glb", "yard_deer_shape.glb", "yard_sleigh_shape.glb", "tavern_room.glb", "deco_star.glb",
     ];
 

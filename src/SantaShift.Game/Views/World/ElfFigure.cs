@@ -20,6 +20,9 @@ public sealed class ElfFigure(IAssetLibrary assets)
     /// <summary>Things worn: a model made in the elf's rest pose, its colour, and whether it goes with the head (or the chest).</summary>
     public List<(string Model, Color Tint, bool OnHead)> Worn { get; } = [];
 
+    /// <summary>1 is an ordinary elf; some are a head shorter.</summary>
+    public float Scale { get; set; } = 1;
+
     /// <summary>A model held in the right hand (a mug), or null.</summary>
     public string? InHand { get; set; }
 
@@ -37,12 +40,12 @@ public sealed class ElfFigure(IAssetLibrary assets)
         using (App.FrameProfiler.Time("elf skinning")) _animator.Update(model, dt, pose);
         SetHat(model, Hat);
         using (App.FrameProfiler.Time("elf draw"))
-            Raylib.DrawModelEx(model, at, Vector3.UnitY, facingDegrees, Vector3.One, Color.White);
+            Raylib.DrawModelEx(model, at, Vector3.UnitY, facingDegrees, new Vector3(Scale), Color.White);
         SetHat(model, null); // the model is shared: the workshop elves keep their red hats
 
         if (Worn.Count > 0 || InHand != null)
         {
-            var world = Raymath.MatrixMultiply(Raymath.MatrixRotateY(facingDegrees * MathF.PI / 180f), Raymath.MatrixTranslate(at.X, at.Y, at.Z));
+            var world = World(at, facingDegrees);
             foreach (var (name, tint, onHead) in Worn)
                 if (assets.TryGetModel(name, out var worn) && _animator.WornTransform(model, onHead, out var bone))
                 {
@@ -50,7 +53,7 @@ public sealed class ElfFigure(IAssetLibrary assets)
                     Raylib.DrawModel(worn, Vector3.Zero, 1f, tint);
                 }
             if (InHand != null && assets.TryGetModel(InHand, out var held) && _animator.HoldPoint(model, out var hand))
-                Raylib.DrawModelEx(held, Raymath.Vector3Transform(hand, world) - new Vector3(0, 0.05f, 0), Vector3.UnitY, facingDegrees, Vector3.One, Color.White);
+                Raylib.DrawModelEx(held, Raymath.Vector3Transform(hand, world) - new Vector3(0, 0.05f, 0), Vector3.UnitY, facingDegrees, new Vector3(Scale), Color.White);
         }
 
         string? tool = pose.Activity switch
@@ -61,13 +64,15 @@ public sealed class ElfFigure(IAssetLibrary assets)
         };
         if (tool != null && assets.TryGetModel(tool, out var toolModel) && _animator.ToolTransform(model, pose.Activity, out var local))
         {
-            var elfWorld = Raymath.MatrixMultiply(Raymath.MatrixRotateY(facingDegrees * MathF.PI / 180f),
-                Raymath.MatrixTranslate(at.X, at.Y, at.Z));
+            var elfWorld = World(at, facingDegrees);
             toolModel.Transform = Raymath.MatrixMultiply(local, elfWorld);
             Raylib.DrawModel(toolModel, Vector3.Zero, 1f, Color.White);
         }
         return true;
     }
+
+    private Matrix4x4 World(Vector3 at, float facingDegrees) => Raymath.MatrixMultiply(Raymath.MatrixScale(Scale, Scale, Scale),
+        Raymath.MatrixMultiply(Raymath.MatrixRotateY(facingDegrees * MathF.PI / 180f), Raymath.MatrixTranslate(at.X, at.Y, at.Z)));
 
     /// <summary>
     /// Recolours the hat: the elf material closest to the hat's berry red (found once). Raylib keeps no material names,
@@ -96,8 +101,7 @@ public sealed class ElfFigure(IAssetLibrary assets)
         world = default;
         if (_animator == null || !assets.TryGetModel(AssetLibrary.ElfModel, out var model) || !_animator.CanCarry || !_animator.HoldPoint(model, out var local))
             return false;
-        var elfWorld = Raymath.MatrixMultiply(Raymath.MatrixRotateY(facingDegrees * MathF.PI / 180f),
-            Raymath.MatrixTranslate(at.X, at.Y, at.Z));
+        var elfWorld = World(at, facingDegrees);
         world = Raymath.Vector3Transform(local, elfWorld);
         return true;
     }

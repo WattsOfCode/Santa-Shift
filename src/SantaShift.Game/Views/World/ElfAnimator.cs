@@ -4,7 +4,13 @@ using Raylib_cs;
 namespace SantaShift.Game.Views.World;
 
 /// <summary>What the elf's hands are busy with.</summary>
-public enum ElfActivity { None, Hammering, Shovelling, Sitting, Throwing }
+public enum ElfActivity { None, Hammering, Shovelling, Sitting, Throwing, Lounging, Dancing }
+
+/// <summary>
+/// Something done with the arms and head over whatever the legs are doing: each is an elf action of the same name. Drink, Gulp, Toast, Blow and
+/// Slurp are ways to empty a mug held in the right hand.
+/// </summary>
+public enum ElfGesture { None, Drink, Gulp, Toast, Blow, Slurp, Wave, Clap, Laugh, Talk, Think, Stretch, Rub, Keys, Cheer }
 
 /// <summary>What the elf is doing this frame, for its animation.</summary>
 /// <param name="Swings">Counts hammer swings; each increase plays one swing.</param>
@@ -12,8 +18,9 @@ public enum ElfActivity { None, Hammering, Shovelling, Sitting, Throwing }
 /// <param name="Pushing">Pushing the toy cart: both arms take the Push pose (hands on its handle) over the walk.</param>
 /// <param name="Cheering">Both arms up and waving over whatever the legs do: a cheer, or a panic.</param>
 /// <param name="Drinking">Lifting a mug in the right hand.</param>
+/// <param name="Gesture">Anything else for the arms and head; played from the start each time it changes.</param>
 public readonly record struct ElfPose(bool Walking, ElfActivity Activity, int Swings, bool Carrying = false, bool Pushing = false,
-    bool Cheering = false, bool Drinking = false)
+    bool Cheering = false, bool Drinking = false, ElfGesture Gesture = ElfGesture.None)
 {
     public bool Hammering => Activity == ElfActivity.Hammering;
 }
@@ -27,14 +34,14 @@ public readonly record struct ElfPose(bool Walking, ElfActivity Activity, int Sw
 /// </summary>
 public sealed class ElfAnimator
 {
-    private enum Clip { Idle, Walk, Work, Shovel, Carry, Push, Sit, Cheer, Throw, Drink }
+    private enum Clip { Idle, Walk, Work, Shovel, Carry, Push, Sit, Cheer, Throw, Drink, Gulp, Toast, Blow, Slurp, Wave, Clap, Laugh, Talk, Think, Stretch, Rub, Keys, Dance, Lounge }
 
     /// <summary>Raylib samples glTF animations at 60 frames per second.</summary>
     private const float FramesPerSecond = 60f;
     private const float BlendSeconds = 0.15f;
     private const string HandBone = "hand.R";
 
-    private readonly ModelAnimation?[] _clips = new ModelAnimation?[10];
+    private readonly ModelAnimation?[] _clips = new ModelAnimation?[Enum.GetValues<Clip>().Length];
     private readonly int _hand = -1;
     private readonly int _chest = -1, _head = -1;
     private readonly bool _gpu;
@@ -44,6 +51,10 @@ public sealed class ElfAnimator
     private readonly int[] _drinkBones = [];
     private float _carryWeight, _pushWeight, _cheerWeight, _drinkWeight;
     private float _drinkTime;
+
+    private readonly int[] _gestureBones = [];
+    private ElfGesture _gesture;
+    private float _gestureWeight, _gestureTime;
 
     /// <summary>The bones the Push pose takes over: both arms, reaching to the cart's handle. The legs keep walking.</summary>
     private static readonly string[] PushBones = ["upper_arm.L", "forearm.L", "hand.L", "upper_arm.R", "forearm.R", "hand.R"];
@@ -83,6 +94,7 @@ public sealed class ElfAnimator
         _carryBones = CarryBones.Select(b => Array.IndexOf(names, b)).Where(i => i >= 0).ToArray();
         _pushBones = PushBones.Select(b => Array.IndexOf(names, b)).Where(i => i >= 0).ToArray();
         _drinkBones = CarryBones.Append("head").Select(b => Array.IndexOf(names, b)).Where(i => i >= 0).ToArray();
+        _gestureBones = PushBones.Append("head").Append("hat").Select(b => Array.IndexOf(names, b)).Where(i => i >= 0).ToArray();
         _head = Array.IndexOf(names, "head");
         if (_hand < 0) return;
 
@@ -107,6 +119,9 @@ public sealed class ElfAnimator
             ElfActivity.Shovelling when Has(Clip.Shovel) => Clip.Shovel,
             ElfActivity.Sitting when Has(Clip.Sit) => Clip.Sit,
             ElfActivity.Throwing when Has(Clip.Throw) => Clip.Throw,
+            ElfActivity.Lounging when Has(Clip.Lounge) => Clip.Lounge,
+            ElfActivity.Lounging when Has(Clip.Sit) => Clip.Sit,
+            ElfActivity.Dancing when Has(Clip.Dance) => Clip.Dance,
             _ => pose.Walking && Has(Clip.Walk) ? Clip.Walk : Has(Clip.Idle) ? Clip.Idle : _current,
         };
         if (wanted != _current)
@@ -127,12 +142,22 @@ public sealed class ElfAnimator
         bool drinking = pose.Drinking && Has(Clip.Drink);
         _drinkTime = drinking || _drinkWeight > 0 ? _drinkTime + dt : 0;
         _drinkWeight = Math.Clamp(_drinkWeight + (drinking ? dt : -dt) / BlendSeconds, 0f, 1f);
+        // One gesture fades out before the next begins.
+        _gestureTime += dt;
+        if (pose.Gesture != _gesture)
+        {
+            _gestureWeight -= dt / BlendSeconds;
+            if (_gestureWeight <= 0) (_gesture, _gestureWeight, _gestureTime) = (pose.Gesture, 0, 0);
+        }
+        else if (_gesture != ElfGesture.None) _gestureWeight = Math.Min(1, _gestureWeight + dt / BlendSeconds);
         // The arms take one layered pose at a time: the cart's handle (pushing means empty hands) or a carried item.
         SkeletonPoser.Overlay? overlay =
             _cheerWeight > 0f && _clips[(int)Clip.Cheer] is { } cheer
                 ? new SkeletonPoser.Overlay(cheer, _time * FramesPerSecond % Math.Max(1, cheer.KeyFrameCount - 1), Smooth(_cheerWeight), _pushBones, _chest)
             : _drinkWeight > 0f && _clips[(int)Clip.Drink] is { } drink
                 ? new SkeletonPoser.Overlay(drink, Math.Min(_drinkTime * FramesPerSecond, drink.KeyFrameCount - 1), Smooth(_drinkWeight), _drinkBones, _chest)
+            : _gestureWeight > 0f && Enum.TryParse<Clip>(GestureNames[(int)_gesture], out var play) && _clips[(int)play] is { } gesture
+                ? new SkeletonPoser.Overlay(gesture, _gestureTime * FramesPerSecond % Math.Max(1, gesture.KeyFrameCount - 1), Smooth(_gestureWeight), _gestureBones, _chest)
             : _pushWeight > 0f && _pushWeight >= _carryWeight && _clips[(int)Clip.Push] is { } push
                 ? new SkeletonPoser.Overlay(push, _time * FramesPerSecond % Math.Max(1, push.KeyFrameCount - 1), Smooth(_pushWeight), _pushBones, _chest)
             : _carryWeight > 0f && _clips[(int)Clip.Carry] is { } carry
@@ -182,6 +207,8 @@ public sealed class ElfAnimator
         local = elf.BoneMatrices[bone];
         return true;
     }
+
+    private static readonly string[] GestureNames = Enum.GetNames<ElfGesture>();
 
     private static float Smooth(float t) => t * t * (3 - 2 * t);
 

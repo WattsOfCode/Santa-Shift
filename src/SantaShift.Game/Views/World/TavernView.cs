@@ -16,7 +16,10 @@ public sealed class TavernView
     private readonly WorldSpace _world;
     private readonly YardView _yard;
     private readonly LightScene _light;
-    private readonly List<(ElfFigure Figure, TavernSeat Seat, string? Name)> _patrons = [];
+    private readonly List<(ElfFigure Figure, TavernSeat Seat, string? Name, Walker? Roamer)> _patrons = [];
+
+    /// <summary>Everybody who gets up and walks about.</summary>
+    public NpcCrew Crew { get; }
 
     public TavernView(GameContent content, IAssetLibrary assets, WorldSpace world, YardView yard, IReadOnlyList<HelperSpec> crew)
     {
@@ -29,11 +32,20 @@ public sealed class TavernView
             Direction = indoors.Direction, DirectionalColor = [0.09f, 0.07f, 0.06f],
             FogColor = [0.08f, 0.045f, 0.025f], FogDensity = 0.014f, Fill = 0.4f,
         };
+        var tavern = content.Winter.Tavern;
+        // Those who roam have their own seat as a stop to come back to.
+        var stops = tavern.Seats.Select((s, i) => (s, i)).Where(x => x.s.Roams)
+            .Select(x => new NpcStop { Id = $"seat {x.i}", Do = "drink", X = x.s.X, Z = x.s.Z, Y = 0.1, Yaw = x.s.Yaw, Seconds = [16, 40], For = $"seat {x.i}" }).ToList();
+        var specs = stops.Select(s => new NpcSpec { Id = s.Id, Home = s.Id, Speed = 1.25 }).ToList();
+        Crew = new NpcCrew(assets, new NpcRounds([.. tavern.Stops, .. stops], [.. specs, .. tavern.Walkers], tavern.Bounds, new YardWalk(tavern.Bounds, tavern.Colliders, 1), Environment.TickCount));
         // Cameo seats go to the player's helpers, in their work vests, while there are any.
         int next = 0;
         foreach (var seat in content.Winter.Tavern.Seats)
         {
-            var figure = new ElfFigure(assets) { Hat = Palette.Hex(seat.Hat) };
+            // A roamer's figure is drawn by the crew, wherever they have got to.
+            var npc = seat.Roams ? Crew.Rounds.All.First(n => n.Spec.Id == $"seat {_patrons.Count}") : null;
+            var figure = npc != null ? Crew.Figure(npc) : new ElfFigure(assets);
+            (figure.Hat, figure.Scale) = (Palette.Hex(seat.Hat), (float)seat.Size);
             string? name = null;
             if (seat.Plays != null) figure.Worn.Add((AssetLibrary.PropFile(seat.Plays), Color.White, false));
             if (seat.Cameo && next < crew.Count)
@@ -43,7 +55,7 @@ public sealed class TavernView
                 figure.Worn.Add((HelperView.VestOf(who.Role), Color.White, false));
                 name = who.Name;
             }
-            _patrons.Add((figure, seat, name));
+            _patrons.Add((figure, seat, name, npc));
         }
     }
 
@@ -60,7 +72,8 @@ public sealed class TavernView
         float dt = Raylib.GetFrameTime();
         for (int i = 0; i < _patrons.Count; i++)
         {
-            var (figure, seat, _) = _patrons[i];
+            var (figure, seat, _, roamer) = _patrons[i];
+            if (roamer != null) continue;
             var at = new Vector3((float)seat.X, seat.Standing ? 0 : 0.1f, (float)seat.Z);
             if (seat.Plays != null) // the band: up on the stage, bobbing in time
             {
@@ -70,12 +83,13 @@ public sealed class TavernView
                 continue;
             }
             bool talking = chat.Bubbles.Any(b => b.Seat == i && b.Start <= chat.Seconds);
-            // Everybody drinks now and then, each in their own time.
-            double beat = (time + i * 3.7) % (9 + i % 4);
+            // Everybody drinks now and then, each in their own time and their own way.
             figure.InHand = seat.Standing ? null : AssetLibrary.MugModel;
             figure.Draw(at, (float)seat.Yaw + (talking ? 6 * MathF.Sin((float)time * 6) : 0),
-                new ElfPose(false, seat.Standing ? ElfActivity.None : ElfActivity.Sitting, 0, Drinking: !talking && !seat.Standing && beat < 1.4), dt);
+                new ElfPose(false, seat.Standing ? ElfActivity.None : i % 4 == 1 ? ElfActivity.Lounging : ElfActivity.Sitting, 0,
+                    Gesture: talking ? (i % 3 == 0 ? ElfGesture.Laugh : ElfGesture.Talk) : seat.Standing ? ElfMoves.Sitting(time, i * 37 + 5) : ElfMoves.Drinking(time, i * 37 + 5)), dt);
         }
+        Crew.Draw(time, dt);
         _yard.DrawPlayer(_yard.PlayerFigure, elf, time);
         DrawGlow(time);
         _yard.DrawSprites(elf, time);
@@ -143,6 +157,7 @@ public sealed class TavernView
     private Vector3 Head(int i)
     {
         var s = _patrons[i].Seat;
+        if (_patrons[i].Roamer is { } r) return NpcCrew.At(r) + new Vector3(0, r.Y > 0 ? 1.26f : 1.45f, 0);
         return new Vector3((float)s.X, s.Plays != null ? 1.55f : s.Standing ? 1.28f : 1.36f, (float)s.Z);
     }
 }

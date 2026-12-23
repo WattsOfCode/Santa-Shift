@@ -229,6 +229,11 @@ everything outdoors and in the tavern; `make_workshop_room.py` builds `room.blen
 - `room_decor.py` (`deco_*`: carpets, wreaths, garlands, hangings; 9,000 triangles), `fancy_arches.py` (`arch_*`: one model of carved arches
   for each room, standing at its origin; 40,000) and `furniture.py` (`furn_*`: Santa's furniture) are built by `make_northpole_models.py` too.
   Hung pieces are measured from the point they hang by, so the data gives their height (`y`). Carpets stay under 16 mm thick.
+- `puppets.py` (`santa_*`, `mrs_*`) builds Santa and Mrs Claus in pieces; `ClausView.cs` bends their arms to where the hands should be, so the
+  neck, shoulders and arm lengths are written in both files.
+- The elf's gestures (**`Gulp`**, **`Toast`**, **`Blow`**, **`Slurp`**, **`Wave`**, **`Clap`**, **`Laugh`**, **`Talk`**, **`Think`**, **`Stretch`**, **`Rub`**, **`Keys`**) use only the arms,
+  head and hat: the game lays them over sitting, standing or walking. **`Dance`** and **`Lounge`** use the whole body. New actions go in `ELF_ACTIONS`
+  (make_models.py), then `add_elf_actions.py`, then `export.ps1 elf`. An arm raised straight up vanishes behind the head: raise it out to the side (Z).
 - Furnishing a room? `WinterTests.Every_spot_in_every_room_can_be_walked_to` fails if something can no longer be reached.
 - A station marker in room.blend can carry its model's turn as a `yaw` property instead of being turned itself.
 - Moving furniture? Check `waypoints.json` too: `HelperTests` fails if a helper's aisle is blocked.

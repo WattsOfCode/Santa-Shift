@@ -20,6 +20,12 @@ public sealed class RoomView
     private readonly YardView _yard;
     private readonly LightScene _hall, _barn;
     private readonly CookieView _cookies;
+    private readonly ClausView _claus;
+
+    /// <summary>Who is about in Santa's house (Mrs Claus among them) and in the barn.</summary>
+    public NpcCrew HallCrew { get; }
+    public NpcCrew BarnCrew { get; }
+    public Walker Mrs { get; }
 
     /// <summary>When each reindeer last got a carrot (seconds), for the hop.</summary>
     private readonly Dictionary<string, double> _hops = new();
@@ -28,6 +34,10 @@ public sealed class RoomView
     {
         (_content, _assets, _world, _yard) = (content, assets, world, yard);
         _cookies = new CookieView(world);
+        _claus = new ClausView(assets);
+        NpcCrew Crew(InteriorLayout room) => new(assets, new NpcRounds(room.Stops, room.Walkers, room.Bounds, new YardWalk(room.Bounds, room.Colliders, 1), Environment.TickCount));
+        (HallCrew, BarnCrew) = (Crew(content.Winter.North.Santa), Crew(content.Winter.North.Quarters));
+        Mrs = HallCrew.Rounds.All.First(n => n.Spec.Id == "mrs");
         LightScene Scene(InteriorLayout room, float[] sky, float[] ground, float fog) => new()
         {
             Lights = room.Lights, AmbientSky = sky, AmbientGround = ground, Direction = new Vector3(0.3f, -1, 0.35f), DirectionalColor = [0.08f, 0.065f, 0.055f],
@@ -44,13 +54,14 @@ public sealed class RoomView
         if (_assets.TryGetModel(model, out var m)) Raylib.DrawModelEx(m, at, Vector3.UnitY, yaw, new Vector3(scale), tint ?? Color.White);
     }
 
-    private void Shell(InteriorLayout room, LightScene light)
+    /// <param name="leaveOut">A prop drawn by the caller, because it moves.</param>
+    private void Shell(InteriorLayout room, LightScene light, string leaveOut = "")
     {
         Raylib.ClearBackground(Palette.Ink);
         Raylib.BeginMode3D(_world.Camera);
         _world.Lighting?.Use(light);
         Put(AssetLibrary.PropFile(room.Room), Vector3.Zero, 0);
-        foreach (var p in room.Props) Put(AssetLibrary.PropFile(p.Model), new Vector3((float)p.X, (float)p.Y, (float)p.Z), (float)p.Yaw, (float)p.Scale);
+        foreach (var p in room.Props) if (p.Model != leaveOut) Put(AssetLibrary.PropFile(p.Model), new Vector3((float)p.X, (float)p.Y, (float)p.Z), (float)p.Yaw, (float)p.Scale);
     }
 
     // ================================================================ Santa's house
@@ -61,19 +72,24 @@ public sealed class RoomView
     {
         var home = _content.Winter.North.Santa;
         float t = WorldEffects.ReducedMotion ? 0 : (float)time;
-        Shell(home, _hall);
+        Shell(home, _hall, "furn_rocking_horse");
 
-        // The big man breathes, and shakes like a bowl full of jelly when he laughs.
         var chair = new Vector3((float)home.SantaAt.X, 0, (float)home.SantaAt.Z);
-        float shake = talking == "santa" ? 0.02f * MathF.Sin(t * 17) : 0, breath = 1 + 0.008f * MathF.Sin(t * 1.7f);
-        if (_assets.TryGetModel("santa_figure.glb", out var santa))
-            Raylib.DrawModelEx(santa, chair + new Vector3(0, shake, 0), Vector3.UnitY, (float)home.SantaYaw + (talking == "santa" ? 2.5f * MathF.Sin(t * 2.3f) : 0), new Vector3(1, breath, 1), Color.White);
-        // Mrs Claus turns to whoever comes near.
-        var mrs = new Vector3((float)home.MrsClausAt.X, 0, (float)home.MrsClausAt.Z);
-        var to = elf.At - mrs;
-        float turn = to.Length() < 4 ? MathF.Atan2(to.X, to.Z) * 57.3f : -70;
-        _mrsYaw += PlayerTurn(turn, _mrsYaw) * Math.Min(1, Raylib.GetFrameTime() * 4);
-        Put("mrs_claus.glb", mrs + new Vector3(0, talking == "mrs" ? 0.015f * MathF.Abs(MathF.Sin(t * 6)) : 0, 0), _mrsYaw);
+        float dt = Raylib.GetFrameTime();
+        _claus.DrawSanta(chair, (float)home.SantaYaw, talking == "santa", elf.At, dt, t);
+        _claus.DrawMrs(Mrs, talking == "mrs", elf.At, new Vector3((float)home.TrayAt.X, 0.975f, (float)home.TrayAt.Z), dt, t);
+        HallCrew.Draw(t, dt, skip: "mrs");
+        // The rocking horse rocks when somebody is on it.
+        if (home.Props.Find(p => p.Model == "furn_rocking_horse") is { } horse && _assets.TryGetModel("furn_rocking_horse.glb", out var rocker))
+        {
+            bool ridden = HallCrew.Rounds.All.Any(n => n.Doing == "ride");
+            Rlgl.PushMatrix();
+            Rlgl.Translatef((float)horse.X, 0, (float)horse.Z);
+            Rlgl.Rotatef((float)horse.Yaw, 0, 1, 0);
+            Rlgl.Rotatef(ridden ? 7 * MathF.Sin(t * 3.4f) : 0, 1, 0, 0);
+            Raylib.DrawModel(rocker, Vector3.Zero, (float)horse.Scale, Color.White);
+            Rlgl.PopMatrix();
+        }
 
         // The train round the tree, pulling two trucks.
         var tree = new Vector3((float)home.TreeAt.X, 0.05f, (float)home.TreeAt.Z);
@@ -132,8 +148,6 @@ public sealed class RoomView
         Finish(elf, time);
     }
 
-    private float _mrsYaw = -70;
-
     private static float PlayerTurn(float to, float from)
     {
         float d = (to - from) % 360;
@@ -164,6 +178,7 @@ public sealed class RoomView
             Rlgl.PopMatrix();
         }
         StarLanterns(t, BarnStars, 3.05f, 0.35f);
+        BarnCrew.Draw(t, Raylib.GetFrameTime());
         _yard.DrawPlayer(_yard.PlayerFigure, elf, time);
 
         Rlgl.DisableDepthMask();

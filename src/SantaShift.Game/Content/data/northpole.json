@@ -15,7 +15,7 @@
   "santa": {
     "room": "santa_hall", "ceiling": 5.2,
     "bounds": { "minX": -8.8, "minZ": -6.3, "maxX": 8.8, "maxZ": 6.35 }, "start": { "x": 0.75, "z": 2.7 },
-    "santaAt": { "x": 1.75, "z": -3.05 }, "santaYaw": -14, "mrsClausAt": { "x": 5.15, "z": -0.75 }, "treeAt": { "x": -2.25, "z": 2.5 },
+    "santaAt": { "x": 1.75, "z": -3.05 }, "santaYaw": -14, "trayAt": { "x": 6.02, "z": -0.02 }, "treeAt": { "x": -2.25, "z": 2.5 },
     "presentTokens": 3,   // the present under the tree: one after each shift
     "spots": [
       {"id": "out", "x": 0, "z": 5.9, "reach": 1.0, "label": "OUTSIDE", "prompt": "[use]  Go outside", "labelHeight": 3.0},
@@ -25,6 +25,36 @@
       {"id": "bake", "x": 5.05, "z": -2.75, "reach": 1.15, "label": "BAKING TABLE", "prompt": "[use]  Bake cookies with Mrs Claus", "labelHeight": 1.9},
       {"id": "globe", "x": -5.9, "z": 1.2, "reach": 1.4, "label": "THE GLOBE", "prompt": "[use]  Give it a spin", "labelHeight": 2.4},
       {"id": "present", "x": -2.6, "z": -0.2, "reach": 1.35, "label": "UNDER THE TREE", "prompt": "", "labelHeight": 1.7}
+    ],
+    // People on their rounds: each walks to a free stop, does something there for a while ("do": see NpcStop), gets up and goes on to another.
+    // y: how high the seat is, for the ones who sit. for: only for that one. size: 1 is an ordinary elf; one in ten or so is shorter.
+    "stops": [
+      {"id": "table", "do": "offer", "x": 5.15, "z": -0.75, "yaw": -70, "seconds": [16, 34], "for": "mrs"},
+      {"do": "serve", "x": 1, "z": -1.35, "yaw": 156, "seconds": [8, 14], "for": "mrs"},
+      {"do": "stir", "x": 7, "z": 2.3, "yaw": 75, "seconds": [12, 24], "for": "mrs"},
+      {"do": "wash", "x": 4.15, "z": -5.3, "yaw": 180, "seconds": [12, 24], "for": "mrs"},
+      {"do": "dust", "x": 7, "z": -5.35, "yaw": 180, "seconds": [12, 22], "for": "mrs"},
+      {"do": "pet", "x": -0.6, "z": -2.95, "yaw": 180, "seconds": [8, 14], "for": "mrs"},
+      {"do": "admire", "x": -0.05, "z": 1.2, "yaw": -59, "seconds": [9, 16], "for": "mrs"},
+      {"do": "dust", "x": -7.95, "z": 4.2, "yaw": -90, "seconds": [10, 18], "for": "mrs"},
+      {"do": "play", "x": -5.5, "y": 0.3, "z": -5.24, "yaw": 180, "seconds": [24, 50]},
+      {"do": "ride", "x": -4.3, "y": 0.5, "z": 5.15, "yaw": 150, "seconds": [14, 30]},
+      {"do": "sit", "x": 5.2, "y": 0.3, "z": 4.62, "yaw": 180, "seconds": [18, 40]},
+      {"do": "lounge", "x": 6.3, "y": 0.3, "z": 4.62, "yaw": 180, "seconds": [18, 40]},
+      {"do": "drink", "x": 3.95, "y": 0.28, "z": 3.15, "yaw": 90, "seconds": [18, 40]},
+      {"do": "fetch", "x": -5.4, "z": 5.15, "yaw": 0, "seconds": [4, 7]},
+      {"do": "deliver", "x": -3.2, "z": -0.6, "yaw": 30, "seconds": [4, 8]},
+      {"do": "cheer", "x": -0.25, "z": 3.9, "yaw": -125},
+      {"do": "think", "x": -6, "z": -0.9, "yaw": -120},
+      {"do": "warm", "x": -1.2, "z": -4, "yaw": 170},
+      {"do": "dance", "x": -4.6, "z": -3.9, "yaw": 170, "seconds": [10, 20]},
+      {"do": "clap", "x": -4.3, "z": -4.6, "yaw": -130},
+      {"do": "stretch", "x": 2.7, "z": 1.2, "yaw": -30}
+    ],
+    "walkers": [
+      {"id": "mrs", "speed": 0.95, "home": "table", "own": true},
+      {"id": "tock", "hat": "#3F7FB5"},
+      {"id": "pippin", "hat": "#E8BB57", "size": 0.76, "speed": 1.25}
     ],
     "props": [
       {"model": "santa_armchair", "x": 1.75, "z": -3.05, "yaw": -14},
@@ -112,7 +142,6 @@
       {"name": "desk", "x": -7.0, "z": -2.6, "w": 1.7, "d": 3.2},
       {"name": "globe", "x": -7.2, "z": 1.2, "w": 1.3, "d": 1.3},
       {"name": "table", "x": 6.6, "z": -1.6, "w": 1.9, "d": 3.8},
-      {"name": "mrs claus", "x": 5.15, "z": -0.75, "w": 0.8, "d": 0.8},
       {"name": "stove", "x": 8.1, "z": 2.6, "w": 1.4, "d": 1.6},
       {"name": "shelf a", "x": -8.75, "z": 4.2, "w": 0.6, "d": 2.0},
       {"name": "shelf b", "x": -8.75, "z": -5.3, "w": 0.6, "d": 2.0},
@@ -232,6 +261,30 @@
       {"id": "deer:Donner", "x": -3.4, "z": 1.75, "reach": 1.45, "label": "DONNER", "prompt": "[use]  Give Donner a carrot", "labelHeight": 2.62},
       {"id": "deer:Blitzen", "x": 3.4, "z": 1.75, "reach": 1.45, "label": "BLITZEN", "prompt": "[use]  Give Blitzen a carrot", "labelHeight": 2.62},
       {"id": "deer:Biscuit", "x": 6.8, "z": 1.75, "reach": 1.45, "label": "BISCUIT", "prompt": "[use]  Give Biscuit a carrot", "labelHeight": 2.62}
+    ],
+    // People on their rounds: each walks to a free stop, does something there for a while ("do": see NpcStop), gets up and goes on to another.
+    // y: how high the seat is, for the ones who sit. for: only for that one. size: 1 is an ordinary elf; one in ten or so is shorter.
+    "stops": [
+      {"do": "warm", "x": -6.8, "z": -2, "yaw": 180},
+      {"do": "warm", "x": 3.4, "z": -2, "yaw": 180},
+      {"do": "warm", "x": -3.4, "z": 2, "yaw": 0},
+      {"do": "warm", "x": 6.8, "z": 2, "yaw": 0},
+      {"do": "shovel", "x": -5, "z": 1.5, "yaw": 60, "seconds": [12, 24]},
+      {"do": "shovel", "x": 2, "z": -1.5, "yaw": -60, "seconds": [12, 24]},
+      {"do": "fetch", "x": -7.6, "z": -1.1, "yaw": -90, "seconds": [4, 8]},
+      {"do": "deliver", "x": 0.4, "z": -1.9, "yaw": 180, "seconds": [4, 8]},
+      {"do": "deliver", "x": -3.4, "z": -1.9, "yaw": 180, "seconds": [4, 8]},
+      {"do": "think", "x": -7.3, "z": 0.7, "yaw": -90},
+      {"do": "hammer", "x": 7.3, "z": -1.1, "yaw": 90, "seconds": [10, 22]},
+      {"do": "talk", "x": 1.5, "z": 1.6, "yaw": 100},
+      {"do": "laugh", "x": 2.7, "z": 1.6, "yaw": -90},
+      {"do": "stretch", "x": 5, "z": -1.4, "yaw": 20},
+      {"do": "dance", "x": -1.6, "z": 1.4, "yaw": 120, "seconds": [10, 20]}
+    ],
+    "walkers": [
+      {"id": "fern", "hat": "#2F8A52"},
+      {"id": "barley", "hat": "#8C6043"},
+      {"id": "quill", "hat": "#C8323A"}
     ],
     "props": [
       // decorations (room_decor.py)

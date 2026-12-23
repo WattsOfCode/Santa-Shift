@@ -90,15 +90,35 @@
     {"name": "tree", "x": -4.5, "y": 1.4, "z": 2.8, "color": [1, 0.7, 0.5], "intensity": 0.9, "radius": 3.2, "flicker": 0.15}
   ],
 
-  // cameo: one of your own helpers sits here once you have any. standing: behind the bar.
+  // People on their rounds: each walks to a free stop, does something there for a while ("do": see NpcStop), gets up and goes on to another.
+  // y: how high the seat is, for the ones who sit. for: only for that one. size: 1 is an ordinary elf; one in ten or so is shorter.
+  "stops": [
+    {"do": "warm", "x": -2.3, "z": -2.5, "yaw": -119, "seconds": [10, 22]},
+    {"do": "look", "x": 4.6, "z": 0.1, "yaw": 90},
+    {"do": "dance", "x": 1, "z": 2.3, "yaw": 60, "seconds": [12, 26]},
+    {"do": "dance", "x": 2, "z": 2.9, "yaw": 75, "seconds": [12, 26]},
+    {"do": "clap", "x": 1.3, "z": 3.1, "yaw": 95},
+    {"do": "think", "x": -1.1, "z": 1.4, "yaw": -70},
+    {"do": "talk", "x": -1.55, "z": 0.5, "yaw": -100},
+    {"do": "laugh", "x": -1.3, "z": 2.35, "yaw": -95},
+    {"do": "talk", "x": 1.35, "z": 0.6, "yaw": 60},
+    {"do": "drink", "x": 0.5, "z": -1.55, "yaw": 180, "seconds": [10, 20]},
+    {"do": "deliver", "x": -1.9, "z": 1.1, "yaw": -60, "seconds": [4, 8]},
+    {"do": "stretch", "x": -0.9, "z": -0.6, "yaw": 30},
+    {"do": "serve", "x": 1.7, "z": -1.5, "yaw": 180, "seconds": [5, 9], "for": "potboy"}
+  ],
+  "walkers": [
+    {"id": "potboy", "hat": "#4FB0A5", "size": 0.77, "speed": 1.2}
+  ],
+  // roams: gets up now and then and comes back. cameo: one of your own helpers sits here once you have any. standing: behind the bar.
   "seats": [
     {"x": -4.07, "z": -0.28, "yaw": 63.7, "topic": "cookies", "hat": "#F4F0DC"},
-    {"x": -2.55, "z": 0.51, "yaw": -118.6, "topic": "cookies", "hat": "#E89AB0"},
-    {"x": -3.64, "z": 3.14, "yaw": 121.0, "topic": "coal", "hat": "#3B3F6B"},
+    {"x": -2.55, "z": 0.51, "yaw": -118.6, "topic": "cookies", "hat": "#E89AB0", "roams": true},
+    {"x": -3.64, "z": 3.14, "yaw": 121.0, "topic": "coal", "hat": "#3B3F6B", "roams": true},
     {"x": -2.23, "z": 2.16, "yaw": -50.9, "topic": "coal", "hat": "#5A5A60", "cameo": true},
-    {"x": 2.17, "z": 1.78, "yaw": 132.5, "topic": "wrapping", "hat": "#C8323A"},
+    {"x": 2.17, "z": 1.78, "yaw": 132.5, "topic": "wrapping", "hat": "#C8323A", "roams": true},
     {"x": 3.6, "z": 0.88, "yaw": -68.0, "topic": "wrapping", "hat": "#2F8A52", "cameo": true},
-    {"x": 2.3, "z": -1.45, "yaw": 180, "topic": "banter", "hat": "#8C6043"},
+    {"x": 2.3, "z": -1.45, "yaw": 180, "topic": "banter", "hat": "#8C6043", "roams": true},
     {"x": 3.4, "z": -1.45, "yaw": 180, "topic": "banter", "hat": "#3F7FB5", "cameo": true},
     {"x": 4.5, "z": -1.45, "yaw": 180, "topic": "assembly", "hat": "#BA2D33"},
     {"x": 1.6, "z": -2.95, "yaw": 0, "topic": "barkeep", "hat": "#225E4C", "standing": true},

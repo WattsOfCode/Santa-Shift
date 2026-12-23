@@ -392,6 +392,7 @@ public class WinterTests
         foreach (var s in Winter.Tavern.Seats) Assert.True(Winter.Tavern.Chat.ContainsKey(s.Topic), s.Topic);
         foreach (var g in Winter.North.Santa.About) Assert.True(everything.Matches(g.Needs) || quiet.Matches(g.Needs), $"nothing sets off '{g.Needs}'");
         foreach (var e in Winter.Yard.Elves) Assert.True(Winter.Tavern.Chat.ContainsKey(e.Topic), e.Topic);
+        foreach (var w in Winter.Yard.Walkers) Assert.True(Winter.Tavern.Chat.ContainsKey(w.Topic), w.Topic);
         Assert.Equal(4, Winter.Tavern.Drinks.Select(d => d.Effect).Distinct().Count());
         foreach (var topic in new[] { "cookies", "wrapping", "assembly", "coal", "banter" }) Assert.True(Winter.Tavern.Chat[topic].Length >= 6);
     }
@@ -451,6 +452,84 @@ public class WinterTests
             foreach (var spot in room.Spots)
                 Assert.True(seen.Any(p => YardWalk.Nearest(room.Spots, p.X * step, p.Z * step) == spot), $"{room.Room}: nobody can get to {spot.Id}");
         }
+    }
+
+    // ---------------------------------------------------------------- people on their rounds
+
+    private static IEnumerable<(string Place, NpcRounds Rounds, YardWalk Walk, List<NpcStop> Stops)> Crews()
+    {
+        var yard = Winter.Yard;
+        var walk = new YardWalk(yard.Bounds, yard.Colliders, 1);
+        yield return ("yard", new NpcRounds(yard.Stops, yard.Walkers, yard.Bounds, walk, 5, new YardPaths(yard).Height), walk, yard.Stops);
+        foreach (InteriorLayout room in new InteriorLayout[] { Winter.Tavern, Winter.North.Santa, Winter.North.Quarters })
+        {
+            walk = new YardWalk(room.Bounds, room.Colliders, 1);
+            yield return (room.Room, new NpcRounds(room.Stops, room.Walkers, room.Bounds, walk, 5), walk, room.Stops);
+        }
+    }
+
+    [Fact]
+    public void Every_stop_on_the_rounds_can_be_walked_to()
+    {
+        foreach (var (place, rounds, _, stops) in Crews())
+        {
+            var first = rounds.Beside(stops[0])!.Value;
+            foreach (var s in stops)
+            {
+                var beside = rounds.Beside(s);
+                Assert.True(beside != null, $"{place}: nowhere to stand by '{s.Do}' at {s.X}, {s.Z}");
+                Assert.True(rounds.Route(first, beside.Value) != null, $"{place}: no way to '{s.Do}' at {s.X}, {s.Z}");
+            }
+        }
+    }
+
+    [Fact]
+    public void People_get_about_keep_clear_of_the_furniture_and_never_share_a_stop()
+    {
+        foreach (var (place, rounds, walk, _) in Crews())
+        {
+            var been = rounds.All.ToDictionary(n => n, _ => new HashSet<string>());
+            for (int tick = 0; tick < 60 * 60 * 8; tick++) // eight minutes
+            {
+                rounds.Update(1.0 / 60);
+                foreach (var n in rounds.All)
+                {
+                    if (n.Doing != "") been[n].Add($"{n.X:F1},{n.Z:F1}");
+                    if (n.Doing == "" && n.Walking && n.Y == 0 && tick % 20 == 0) Assert.False(!n.Settling && new[] { -0.06, 0.06 }.All(e => walk.Blocked(n.X + e, n.Z) && walk.Blocked(n.X, n.Z + e)), $"{place}: {n.Spec.Id} walks through something at {n.X:F2}, {n.Z:F2}");
+                }
+                if (tick % 60 == 0)
+                    foreach (var pair in rounds.All.Where(n => n.Doing != "").GroupBy(n => $"{n.X:F2},{n.Z:F2}")) Assert.True(pair.Count() == 1, $"{place}: {pair.Count()} at {pair.Key}");
+            }
+            foreach (var (n, places) in been) Assert.True(places.Count >= 3, $"{place}: {n.Spec.Id} only got to {places.Count} stops");
+        }
+    }
+
+    [Fact]
+    public void They_wait_for_the_player_and_then_go_by()
+    {
+        NpcStop[] stops = [new() { Do = "look", X = -4, Z = 0, Seconds = [1, 1] }, new() { Do = "look", X = 4, Z = 0, Seconds = [1, 1] }];
+        var bounds = new MetreRect { MinX = -6, MinZ = -3, MaxX = 6, MaxZ = 3 };
+        var rounds = new NpcRounds(stops, [new NpcSpec { Id = "a" }], bounds, new YardWalk(bounds, [], 1), 3);
+        var npc = rounds.All[0];
+        int waited = 0, crossings = 0;
+        string doing = "look";
+        for (int tick = 0; tick < 60 * 60; tick++)
+        {
+            rounds.Update(1.0 / 60, (0, 0)); // the player stands right in the middle
+            if (npc.Doing == "" && !npc.Walking && npc.Y == 0 && Math.Abs(npc.X) < 1) waited++;
+            if (doing == "" && npc.Doing != "") crossings++;
+            doing = npc.Doing;
+        }
+        Assert.True(waited > 30, "never waited");
+        Assert.True(crossings >= 3, $"only {crossings} crossings: stuck behind the player");
+    }
+
+    [Fact]
+    public void About_one_elf_in_ten_is_shorter()
+    {
+        var sizes = Winter.Yard.Elves.Select(_ => 1.0).Concat(Winter.Yard.Walkers.Select(w => w.Size)).Concat(Winter.Tavern.Seats.Select(s => s.Size)).Concat(Winter.Tavern.Walkers.Select(w => w.Size))
+            .Concat(Winter.North.Santa.Walkers.Where(w => w.Id != "mrs").Select(w => w.Size)).Concat(Winter.North.Quarters.Walkers.Select(w => w.Size)).ToList();
+        Assert.InRange(sizes.Count(s => s < 0.9) / (double)sizes.Count, 0.08, 0.15);
     }
 
     [Fact]

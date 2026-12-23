@@ -18,6 +18,7 @@ from make_winter_models import chimney, gable_roof, gable_wall, house_door, lit_
 import bpy  # noqa: E402
 import fancy_arches  # noqa: E402
 import furniture  # noqa: E402
+import puppets  # noqa: E402
 import room_decor  # noqa: E402
 import town_decor  # noqa: E402
 
@@ -847,73 +848,6 @@ def santa_armchair(c):
         sphere(f"Button.{k}", -0.36 + (k % 3) * 0.36, 0.38 + 0.02 * (k // 3), 0.95 + (k // 3) * 0.34, 0.035, "gold", c, segments=6, rings=4)
 
 
-def santa_figure(c):
-    """The big man himself, sitting back with his boots out and a mug on his knee. Sits on santa_armchair (same origin). Faces -Y."""
-    sphere("Belly", 0, -0.02, 1.1, 0.52, "berry", c, segments=18, rings=12, scale=(1.02, 0.98, 0.95))
-    sphere("Chest", 0, 0.12, 1.45, 0.42, "berry", c, segments=16, rings=10, scale=(1.1, 0.85, 0.95))
-    torus("Belt", 0, -0.02, 1.0, 0.51, 0.06, "ink", c, segments=(22, 6), rot=(0.12, 0, 0))
-    box("Buckle", 0, -0.56, 0.96, 0.24, 0.06, 0.18, "gold", c, rot=(0.1, 0, 0))
-    box("Buckle in", 0, -0.59, 1.0, 0.13, 0.04, 0.1, "ink", c, rot=(0.1, 0, 0))
-    for k in range(3):
-        sphere(f"Fur.{k}", 0, -0.5 + 0.055 * k * k, 1.2 + k * 0.17, 0.085, "snow", c, segments=8, rings=6)
-    for s in (-1, 1):
-        limb(f"Thigh.{s}", (s * 0.24, -0.1, 0.8), (s * 0.3, -0.72, 0.78), 0.23, 0.19, "berry", c, verts=12)
-        limb(f"Shin.{s}", (s * 0.3, -0.72, 0.76), (s * 0.34, -0.98, 0.32), 0.17, 0.14, "berry", c, verts=12)
-        torus(f"Boot trim.{s}", s * 0.335, -0.95, 0.4, 0.15, 0.06, "snow", c, rot=(-0.5, 0, 0), segments=(12, 6))
-        limb(f"Boot.{s}", (s * 0.335, -0.96, 0.38), (s * 0.35, -1.05, 0.1), 0.145, 0.13, "ink", c, verts=11)
-        sphere(f"Boot toe.{s}", s * 0.36, -1.2, 0.1, 0.14, "ink", c, segments=10, rings=6, scale=(0.95, 1.6, 0.75))
-        limb(f"Upper arm.{s}", (s * 0.42, 0.12, 1.62), (s * 0.66, -0.1, 1.22), 0.17, 0.14, "berry", c, verts=11)
-        end = (s * 0.42, -0.52, 1.16) if s > 0 else (-0.62, -0.42, 1.12)
-        limb(f"Forearm.{s}", (s * 0.66, -0.1, 1.22), end, 0.14, 0.12, "berry", c, verts=11)
-        torus(f"Cuff.{s}", end[0], end[1], end[2], 0.12, 0.05, "snow", c, rot=(math.pi / 2 - 0.2, 0, s * 0.4), segments=(12, 6))
-        sphere(f"Mitten.{s}", end[0] - s * 0.03, end[1] - 0.12, end[2], 0.12, "wall_green", c, segments=10, rings=7)
-        sphere(f"Eye.{s}", s * 0.1, -0.29, 2.02, 0.03, "ink", c, segments=7, rings=5)
-        sphere(f"Brow.{s}", s * 0.11, -0.29, 2.1, 0.055, "white", c, segments=8, rings=5, scale=(1.5, 0.6, 0.5))
-        sphere(f"Cheek.{s}", s * 0.17, -0.25, 1.92, 0.075, "cheek", c, segments=9, rings=6)
-        sphere(f"Moustache.{s}", s * 0.1, -0.33, 1.84, 0.085, "white", c, segments=9, rings=6, scale=(1.6, 0.8, 0.75))
-        sphere(f"Ear.{s}", s * 0.3, -0.02, 1.98, 0.06, "skin", c, segments=8, rings=5)
-        torus(f"Glasses.{s}", s * 0.1, -0.32, 2.0, 0.065, 0.009, "gold", c, rot=(math.pi / 2, 0, 0), segments=(12, 4))
-    sphere("Head", 0, -0.03, 1.98, 0.3, "skin", c, segments=16, rings=11, scale=(1, 0.95, 1.05))
-    sphere("Nose", 0, -0.35, 1.94, 0.062, "cheek", c, segments=9, rings=6)
-    for k, (x, y, z, r) in enumerate(((0, -0.26, 1.68, 0.2), (-0.17, -0.2, 1.76, 0.15), (0.17, -0.2, 1.76, 0.15), (0, -0.34, 1.5, 0.17), (-0.13, -0.32, 1.58, 0.14), (0.13, -0.32, 1.58, 0.14), (0, -0.4, 1.34, 0.12),
-                                      (-0.27, -0.05, 1.86, 0.11), (0.27, -0.05, 1.86, 0.11))):
-        sphere(f"Beard.{k}", x, y, z, r, "white", c, segments=10, rings=7)
-    torus("Hat trim", 0, 0.0, 2.2, 0.27, 0.075, "snow", c, rot=(-0.12, 0, 0), segments=(18, 7))
-    cone("Hat", 0.02, 0.05, 2.42, 0.27, 0.13, 0.42, "berry", c, verts=14, rot=(-0.15, 0.1, 0))
-    limb("Hat fold", (0.06, 0.09, 2.6), (0.34, 0.14, 2.42), 0.14, 0.05, "berry", c, verts=11)
-    sphere("Hat bobble", 0.37, 0.14, 2.37, 0.09, "snow", c, segments=9, rings=6)
-    cyl("Mug", 0.4, -0.72, 1.18, 0.08, 0.17, "Z", "wall_green", c, verts=12)
-    disc("Mug cocoa", 0.4, -0.72, 1.26, 0.07, 0.07, 0.01, "stout", c, verts=12)
-
-
-def mrs_claus(c):
-    """Mrs Claus with a tray of cookies, 1.75 m, facing -Y."""
-    cone("Skirt", 0, 0, 0.5, 0.46, 0.24, 1.0, "berry", c, verts=18)
-    torus("Hem", 0, 0, 0.05, 0.45, 0.05, "snow", c, segments=(20, 6))
-    sphere("Body", 0, 0, 1.12, 0.27, "berry", c, segments=14, rings=9, scale=(1, 0.85, 1.05))
-    box("Apron", 0, -0.27, 0.3, 0.42, 0.05, 0.75, "white", c, rot=(-0.22, 0, 0))
-    box("Apron top", 0, -0.24, 0.98, 0.26, 0.04, 0.26, "white", c, rot=(0.05, 0, 0))
-    bow(c, "Apron bow", 0, 0.25, 1.0, 0.7, "white")
-    for s in (-1, 1):
-        limb(f"Upper arm.{s}", (s * 0.24, 0, 1.28), (s * 0.34, -0.12, 1.02), 0.1, 0.08, "berry", c, verts=10)
-        limb(f"Forearm.{s}", (s * 0.34, -0.12, 1.02), (s * 0.24, -0.42, 1.03), 0.08, 0.065, "berry", c, verts=10)
-        sphere(f"Hand.{s}", s * 0.23, -0.46, 1.03, 0.06, "skin", c, segments=8, rings=6)
-        sphere(f"Eye.{s}", s * 0.075, -0.215, 1.6, 0.022, "ink", c, segments=6, rings=4)
-        sphere(f"Cheek.{s}", s * 0.11, -0.185, 1.53, 0.045, "cheek", c, segments=8, rings=5)
-        torus(f"Glasses.{s}", s * 0.075, -0.235, 1.595, 0.05, 0.007, "gold", c, rot=(math.pi / 2, 0, 0), segments=(12, 4))
-        sphere(f"Hair.{s}", s * 0.17, 0.0, 1.63, 0.12, "white", c, segments=9, rings=6)
-    torus("Collar", 0, 0, 1.37, 0.12, 0.04, "white", c, segments=(14, 6))
-    sphere("Head", 0, -0.02, 1.57, 0.21, "skin", c, segments=14, rings=10)
-    sphere("Nose", 0, -0.24, 1.55, 0.035, "cheek", c, segments=7, rings=5)
-    sphere("Hair top", 0, 0.03, 1.68, 0.2, "white", c, segments=12, rings=8, scale=(1.08, 1, 0.75))
-    sphere("Bun", 0, 0.08, 1.86, 0.12, "white", c, segments=10, rings=7)
-    sphere("Holly", 0.1, -0.1, 1.82, 0.05, "pine", c, segments=7, rings=5)
-    sphere("Holly berry", 0.1, -0.15, 1.83, 0.025, "berry", c, segments=6, rings=4)
-    box("Tray", 0, -0.55, 1.05, 0.62, 0.36, 0.03, "steel", c)
-    for k in range(8):
-        cyl(f"Cookie.{k}", -0.22 + (k % 4) * 0.147, -0.63 + (k // 4) * 0.16, 1.095, 0.06, 0.025, "Z", ("bear_light", "bear_fur")[k % 2], c, verts=9)
-
-
 def santa_tree(c):
     """The tree in Santa's hall: 5.4 m, thick with baubles, ribbon and lights, a train track round its foot."""
     cyl("Trunk", 0, 0, 0.35, 0.2, 0.7, "Z", "log_dark", c, verts=10)
@@ -954,9 +888,9 @@ MODELS = {
     "village_gingerbread": (village_gingerbread, True, False), "village_bunkhouse": (village_bunkhouse, True, False),
     "village_stump_house": (village_stump_house, True, False),
     "village_reindeer_quarters": (village_reindeer_quarters, True, False), "quarters_room": (quarters_room, True, False),
-    "santa_hall": (santa_hall, True, False), "santa_armchair": (santa_armchair, True, False), "santa_figure": (santa_figure, False, True),
-    "mrs_claus": (mrs_claus, True, False), "santa_tree": (santa_tree, True, False),
-    **town_decor.MODELS, **room_decor.MODELS, **fancy_arches.MODELS, **furniture.MODELS,
+    "santa_hall": (santa_hall, True, False), "santa_armchair": (santa_armchair, True, False), 
+    "santa_tree": (santa_tree, True, False),
+    **town_decor.MODELS, **room_decor.MODELS, **fancy_arches.MODELS, **furniture.MODELS, **puppets.MODELS,
 }
 
 

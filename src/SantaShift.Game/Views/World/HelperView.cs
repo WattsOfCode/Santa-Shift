@@ -93,7 +93,8 @@ public sealed class HelperView(GameContent content, IAssetLibrary assets, WorldS
             Raylib.DrawCylinder(at + new Vector3(0, 0.011f, 0), 0.3f, 0.3f, 0.01f, 14, Palette.Shadow);
             var activity = h.Working && h.Job?.Kind == HelperJobKind.FetchCoal ? ElfActivity.Shovelling : ElfActivity.None;
             look.Figure.InHand = cocoa ? AssetLibrary.MugModel : null;
-            var pose = new ElfPose(h.Walking && !cocoa, activity, 0, Carrying: h.Carried != null && !h.Working, Cheering: h.Phase == HelperPhase.Panic, Drinking: cocoa);
+            var pose = new ElfPose(h.Walking && !cocoa, activity, 0, Carrying: h.Carried != null && !h.Working, Cheering: h.Phase == HelperPhase.Panic,
+                Gesture: cocoa ? ElfMoves.Drinking(Raylib.GetTime(), h.Name.Sum(c => c) * 31) : ElfGesture.None);
             if (!look.Figure.Draw(at, look.Yaw, pose, dt)) continue;
             if (h.Carried != null)
             {

@@ -332,6 +332,128 @@ ELF_ACTIONS = {
         32: {"upper_arm.R": (85, 0, 0), "forearm.R": (88, 0, 0), "head": (-22, 0, 0), "chest": (-10, 0, 0), "hat": (20, 0, 0)},
         42: {"upper_arm.R": (45, 0, 0), "forearm.R": (45, 0, 0)},
     },
+    # ---- Gestures: arms and head only, laid over sitting, standing or walking (ElfGesture in the game).
+    # Head turns on Y and tips sideways on Z. For the right arm, Z above 0 brings the hand in towards the middle; the left is the mirror.
+    # The whole mug in one go, a gasp, and the back of the other hand across the mouth. 2.7 s.
+    "Gulp": {
+        0: {"upper_arm.R": (45, 0, 0), "forearm.R": (45, 0, 0)},
+        7: {"upper_arm.R": (84, 0, 0), "forearm.R": (88, 0, 0), "head": (-26, 0, 0), "hat": (20, 0, 0)},
+        16: {"upper_arm.R": (100, 0, 0), "forearm.R": (90, 0, 0), "head": (-40, 0, 0), "hat": (28, 0, 0)},
+        22: {"upper_arm.R": (96, 0, 0), "forearm.R": (92, 0, 0), "head": (-36, 0, 0), "hat": (22, 0, 0)},
+        28: {"upper_arm.R": (102, 0, 0), "forearm.R": (90, 0, 0), "head": (-42, 0, 0), "hat": (30, 0, 0)},
+        40: {"upper_arm.R": (104, 0, 0), "forearm.R": (90, 0, 0), "head": (-44, 0, 0), "hat": (30, 0, 0)},
+        47: {"upper_arm.R": (40, 0, -8), "forearm.R": (40, 0, 0), "head": (10, 0, 0), "hat": (-22, 0, 0)},
+        56: {"upper_arm.R": (40, 0, -8), "forearm.R": (42, 0, 0), "upper_arm.L": (82, 0, -14), "forearm.L": (92, 0, -10), "head": (0, 10, 0)},
+        66: {"upper_arm.R": (42, 0, -4), "forearm.R": (42, 0, 0), "upper_arm.L": (80, 0, 12), "forearm.L": (88, 0, 0), "head": (0, -12, 0)},
+        80: {"upper_arm.R": (45, 0, 0), "forearm.R": (45, 0, 0)},
+    },
+    # Cheers! Mug up high, a bounce, then a quick swig. 2.5 s.
+    "Toast": {
+        0: {"upper_arm.R": (45, 0, 0), "forearm.R": (45, 0, 0)},
+        9: {"upper_arm.R": (18, 0, -118), "forearm.R": (0, 0, -44), "head": (-14, 0, 6), "hat": (12, 0, 0), "upper_arm.L": (20, 0, 0), "forearm.L": (50, 0, 0)},
+        15: {"upper_arm.R": (20, 0, -132), "forearm.R": (0, 0, -34), "head": (-18, 0, -5), "hat": (-10, 0, 0), "upper_arm.L": (26, 0, 0), "forearm.L": (58, 0, 0)},
+        21: {"upper_arm.R": (18, 0, -118), "forearm.R": (0, 0, -44), "head": (-14, 0, 6), "hat": (12, 0, 0), "upper_arm.L": (20, 0, 0), "forearm.L": (50, 0, 0)},
+        34: {"upper_arm.R": (18, 0, -118), "forearm.R": (0, 0, -44), "head": (-14, 0, 0), "upper_arm.L": (20, 0, 0), "forearm.L": (50, 0, 0)},
+        45: {"upper_arm.R": (82, 0, 0), "forearm.R": (88, 0, 0), "head": (-22, 0, 0), "hat": (16, 0, 0)},
+        60: {"upper_arm.R": (85, 0, 0), "forearm.R": (88, 0, 0), "head": (-26, 0, 0), "hat": (20, 0, 0)},
+        74: {"upper_arm.R": (45, 0, 0), "forearm.R": (45, 0, 0)},
+    },
+    # Too hot: held in both hands under the nose, blow, blow, and one careful sip. 3.2 s.
+    "Blow": {
+        0: {"upper_arm.R": (45, 0, 0), "forearm.R": (45, 0, 0), "upper_arm.L": (30, 0, 0), "forearm.L": (25, 0, 0)},
+        12: {"upper_arm.R": (62, 0, 8), "forearm.R": (72, 0, 0), "upper_arm.L": (62, 0, -14), "forearm.L": (70, 0, -14), "head": (8, 0, 0)},
+        20: {"upper_arm.R": (62, 0, 8), "forearm.R": (70, 0, 0), "upper_arm.L": (62, 0, -14), "forearm.L": (68, 0, -14), "head": (15, 0, 4), "hat": (-10, 0, 0)},
+        28: {"upper_arm.R": (62, 0, 8), "forearm.R": (72, 0, 0), "upper_arm.L": (62, 0, -14), "forearm.L": (70, 0, -14), "head": (4, 0, 0), "hat": (6, 0, 0)},
+        38: {"upper_arm.R": (62, 0, 8), "forearm.R": (70, 0, 0), "upper_arm.L": (62, 0, -14), "forearm.L": (68, 0, -14), "head": (15, 0, -4), "hat": (-10, 0, 0)},
+        52: {"upper_arm.R": (76, 0, 8), "forearm.R": (84, 0, 0), "upper_arm.L": (74, 0, -14), "forearm.L": (82, 0, -14), "head": (-10, 0, 0), "hat": (8, 0, 0)},
+        74: {"upper_arm.R": (80, 0, 8), "forearm.R": (86, 0, 0), "upper_arm.L": (78, 0, -14), "forearm.L": (84, 0, -14), "head": (-15, 0, 0), "hat": (12, 0, 0)},
+        96: {"upper_arm.R": (45, 0, 0), "forearm.R": (45, 0, 0), "upper_arm.L": (30, 0, 0), "forearm.L": (25, 0, 0)},
+    },
+    # Two hands round the mug, eyes shut, bliss: a long slurp with a wriggle. 2.8 s.
+    "Slurp": {
+        0: {"upper_arm.R": (45, 0, 0), "forearm.R": (45, 0, 0), "upper_arm.L": (30, 0, 0), "forearm.L": (25, 0, 0)},
+        10: {"upper_arm.R": (78, 0, 8), "forearm.R": (86, 0, 0), "upper_arm.L": (76, 0, -14), "forearm.L": (84, 0, -14), "head": (-12, 0, 7), "hat": (10, 0, 6)},
+        28: {"upper_arm.R": (82, 0, 8), "forearm.R": (87, 0, 0), "upper_arm.L": (80, 0, -14), "forearm.L": (85, 0, -14), "head": (-18, 0, -7), "hat": (14, 0, -6)},
+        46: {"upper_arm.R": (86, 0, 8), "forearm.R": (88, 0, 0), "upper_arm.L": (84, 0, -14), "forearm.L": (86, 0, -14), "head": (-24, 0, 7), "hat": (18, 0, 6)},
+        66: {"upper_arm.R": (60, 0, 8), "forearm.R": (62, 0, 0), "upper_arm.L": (58, 0, -14), "forearm.L": (60, 0, -14), "head": (4, 0, -8), "hat": (-8, 0, 0)},
+        84: {"upper_arm.R": (45, 0, 0), "forearm.R": (45, 0, 0), "upper_arm.L": (30, 0, 0), "forearm.L": (25, 0, 0)},
+    },
+    # A big wave with the left hand (the right may hold a mug). Loops every 0.8 s.
+    "Wave": {
+        0: {"upper_arm.L": (14, 0, 116), "forearm.L": (0, 0, 74), "head": (-6, 0, 6), "hat": (0, 0, 6)},
+        12: {"upper_arm.L": (14, 0, 112), "forearm.L": (0, 0, 14), "head": (-6, 0, -2), "hat": (0, 0, -6)},
+        24: {"upper_arm.L": (14, 0, 116), "forearm.L": (0, 0, 74), "head": (-6, 0, 6), "hat": (0, 0, 6)},
+    },
+    # Clapping along. Loops every 0.5 s.
+    "Clap": {
+        0: {"upper_arm.R": (66, 0, -14), "forearm.R": (34, 0, 6), "upper_arm.L": (66, 0, 14), "forearm.L": (34, 0, -6), "head": (0, 0, 7), "hat": (0, 0, 5)},
+        7: {"upper_arm.R": (68, 0, 15), "forearm.R": (34, 0, 12), "upper_arm.L": (68, 0, -15), "forearm.L": (34, 0, -12), "head": (4, 0, 0), "hat": (-8, 0, 0)},
+        15: {"upper_arm.R": (66, 0, -14), "forearm.R": (34, 0, 6), "upper_arm.L": (66, 0, 14), "forearm.L": (34, 0, -6), "head": (0, 0, 7), "hat": (0, 0, 5)},
+    },
+    # Both hands on the belly and the head thrown back, shaking. Loops every 0.6 s.
+    "Laugh": {
+        0: {"upper_arm.R": (28, 0, 4), "forearm.R": (62, 0, 34), "upper_arm.L": (28, 0, -4), "forearm.L": (62, 0, -34), "head": (-24, 0, 5), "hat": (16, 0, 0)},
+        5: {"upper_arm.R": (34, 0, 4), "forearm.R": (66, 0, 34), "upper_arm.L": (34, 0, -4), "forearm.L": (66, 0, -34), "head": (-14, 0, 0), "hat": (2, 0, 0)},
+        9: {"upper_arm.R": (28, 0, 4), "forearm.R": (62, 0, 34), "upper_arm.L": (28, 0, -4), "forearm.L": (62, 0, -34), "head": (-24, 0, -5), "hat": (16, 0, 0)},
+        14: {"upper_arm.R": (34, 0, 4), "forearm.R": (66, 0, 34), "upper_arm.L": (34, 0, -4), "forearm.L": (66, 0, -34), "head": (-14, 0, 0), "hat": (2, 0, 0)},
+        18: {"upper_arm.R": (28, 0, 4), "forearm.R": (62, 0, 34), "upper_arm.L": (28, 0, -4), "forearm.L": (62, 0, -34), "head": (-24, 0, 5), "hat": (16, 0, 0)},
+    },
+    # Telling a story: one hand, then the other, then "it was THIS big". Loops every 3.2 s.
+    "Talk": {
+        0: {"upper_arm.R": (35, 0, 0), "forearm.R": (55, 0, 0), "upper_arm.L": (25, 0, 0), "forearm.L": (40, 0, 0)},
+        14: {"upper_arm.R": (62, 0, -22), "forearm.R": (42, 0, 0), "hand.R": (-20, 0, 0), "upper_arm.L": (25, 0, 0), "forearm.L": (42, 0, 0), "head": (-4, -12, 5)},
+        28: {"upper_arm.R": (40, 0, 0), "forearm.R": (62, 0, 0), "upper_arm.L": (30, 0, 0), "forearm.L": (48, 0, 0), "head": (6, 0, 0), "hat": (-8, 0, 0)},
+        42: {"upper_arm.R": (32, 0, 0), "forearm.R": (52, 0, 0), "upper_arm.L": (64, 0, 24), "forearm.L": (40, 0, 0), "hand.L": (-20, 0, 0), "head": (-4, 12, -5)},
+        60: {"upper_arm.R": (40, 0, -72), "forearm.R": (30, 0, 0), "upper_arm.L": (40, 0, 72), "forearm.L": (30, 0, 0), "head": (-10, 0, 0), "hat": (10, 0, 0)},
+        78: {"upper_arm.R": (42, 0, -80), "forearm.R": (28, 0, 0), "upper_arm.L": (42, 0, 80), "forearm.L": (28, 0, 0), "head": (-6, 0, 6), "hat": (4, 0, 0)},
+        96: {"upper_arm.R": (35, 0, 0), "forearm.R": (55, 0, 0), "upper_arm.L": (25, 0, 0), "forearm.L": (40, 0, 0)},
+    },
+    # Hmm: a hand to the chin, looking one way and the other. Loops every 3 s.
+    "Think": {
+        0: {"upper_arm.L": (70, 0, -12), "forearm.L": (100, 0, -12), "upper_arm.R": (22, 0, 10), "forearm.R": (70, 0, 36), "head": (6, -14, 7)},
+        38: {"upper_arm.L": (73, 0, -12), "forearm.L": (102, 0, -12), "upper_arm.R": (22, 0, 10), "forearm.R": (70, 0, 36), "head": (-8, -10, 9), "hat": (8, 0, 0)},
+        52: {"upper_arm.L": (70, 0, -12), "forearm.L": (100, 0, -12), "upper_arm.R": (22, 0, 10), "forearm.R": (70, 0, 36), "head": (4, 14, -6)},
+        90: {"upper_arm.L": (70, 0, -12), "forearm.L": (100, 0, -12), "upper_arm.R": (22, 0, 10), "forearm.R": (70, 0, 36), "head": (6, -14, 7)},
+    },
+    # A yawn and a stretch right up to the fingertips. 3 s.
+    "Stretch": {
+        0: {},
+        18: {"upper_arm.R": (10, 0, -84), "forearm.R": (0, 0, -120), "upper_arm.L": (10, 0, 84), "forearm.L": (0, 0, 120), "head": (-12, 0, 0), "hat": (8, 0, 0)},
+        38: {"upper_arm.R": (8, 0, -132), "forearm.R": (0, 0, -22), "upper_arm.L": (8, 0, 132), "forearm.L": (0, 0, 22), "head": (-28, 0, 0), "hat": (20, 0, 0)},
+        60: {"upper_arm.R": (8, 0, -140), "forearm.R": (0, 0, -14), "upper_arm.L": (8, 0, 140), "forearm.L": (0, 0, 14), "head": (-30, 0, 6), "hat": (22, 0, 4)},
+        74: {"upper_arm.R": (10, 0, -60), "forearm.R": (10, 0, -10), "upper_arm.L": (10, 0, 60), "forearm.L": (10, 0, 10), "head": (8, 0, 0), "hat": (-16, 0, 0)},
+        90: {},
+    },
+    # Hands rubbed together in front of a fire. Loops every 0.6 s.
+    "Rub": {
+        0: {"upper_arm.R": (52, 0, 12), "forearm.R": (30, 0, 10), "upper_arm.L": (44, 0, -12), "forearm.L": (42, 0, -10), "head": (6, 0, 3)},
+        9: {"upper_arm.R": (44, 0, 12), "forearm.R": (42, 0, 10), "upper_arm.L": (52, 0, -12), "forearm.L": (30, 0, -10), "head": (6, 0, -3)},
+        18: {"upper_arm.R": (52, 0, 12), "forearm.R": (30, 0, 10), "upper_arm.L": (44, 0, -12), "forearm.L": (42, 0, -10), "head": (6, 0, 3)},
+    },
+    # At the piano: hands hopping along the keys. Loops every 1.6 s.
+    "Keys": {
+        0: {"upper_arm.R": (46, 0, -8), "forearm.R": (38, 0, 0), "hand.R": (-14, 0, 0), "upper_arm.L": (40, 0, 8), "forearm.L": (46, 0, 0), "head": (6, 0, 6), "hat": (0, 0, 8)},
+        8: {"upper_arm.R": (40, 0, -4), "forearm.R": (48, 0, 0), "upper_arm.L": (46, 0, 14), "forearm.L": (38, 0, 0), "hand.L": (-14, 0, 0), "head": (2, 0, 3), "hat": (-8, 0, 0)},
+        16: {"upper_arm.R": (46, 0, -18), "forearm.R": (38, 0, 0), "hand.R": (-14, 0, 0), "upper_arm.L": (40, 0, 8), "forearm.L": (46, 0, 0), "head": (6, 0, -5), "hat": (0, 0, -8)},
+        24: {"upper_arm.R": (40, 0, -12), "forearm.R": (48, 0, 0), "upper_arm.L": (46, 0, 4), "forearm.L": (38, 0, 0), "hand.L": (-14, 0, 0), "head": (-8, 0, -6), "hat": (8, 0, 0)},
+        34: {"upper_arm.R": (52, 0, 4), "forearm.R": (36, 0, 0), "hand.R": (-14, 0, 0), "upper_arm.L": (52, 0, -2), "forearm.L": (36, 0, 0), "hand.L": (-14, 0, 0), "head": (10, 0, 0), "hat": (-12, 0, 0)},
+        48: {"upper_arm.R": (46, 0, -8), "forearm.R": (38, 0, 0), "hand.R": (-14, 0, 0), "upper_arm.L": (40, 0, 8), "forearm.L": (46, 0, 0), "head": (6, 0, 6), "hat": (0, 0, 8)},
+    },
+    # ---- Whole-body actions
+    # A jig: heels up one after the other, elbows out, hat flying. Loops every 1.07 s, in time with the tavern band.
+    "Dance": {
+        0: {"leg.L": (52, 0, 0), "foot.L": (-24, 0, 0), "leg.R": (-6, 0, 0), "upper_arm.L": (10, 0, 48), "forearm.L": (0, 0, -82), "upper_arm.R": (10, 0, -122), "forearm.R": (0, 0, -44), "chest": (-4, 12, 6), "head": (-6, 0, -8), "hat": (-10, 0, 10), "root.z": 0.07},
+        8: {"leg.L": (6, 0, 0), "leg.R": (6, 0, 0), "upper_arm.L": (14, 0, 80), "forearm.L": (0, 0, -30), "upper_arm.R": (14, 0, -80), "forearm.R": (0, 0, 30), "chest": (6, 0, 0), "hat": (12, 0, 0)},
+        16: {"leg.R": (52, 0, 0), "foot.R": (-24, 0, 0), "leg.L": (-6, 0, 0), "upper_arm.R": (10, 0, -48), "forearm.R": (0, 0, 82), "upper_arm.L": (10, 0, 122), "forearm.L": (0, 0, 44), "chest": (-4, -12, -6), "head": (-6, 0, 8), "hat": (-10, 0, -10), "root.z": 0.07},
+        24: {"leg.L": (6, 0, 0), "leg.R": (6, 0, 0), "upper_arm.L": (14, 0, 80), "forearm.L": (0, 0, -30), "upper_arm.R": (14, 0, -80), "forearm.R": (0, 0, 30), "chest": (6, 0, 0), "hat": (12, 0, 0)},
+        32: {"leg.L": (52, 0, 0), "foot.L": (-24, 0, 0), "leg.R": (-6, 0, 0), "upper_arm.L": (10, 0, 48), "forearm.L": (0, 0, -82), "upper_arm.R": (10, 0, -122), "forearm.R": (0, 0, -44), "chest": (-4, 12, 6), "head": (-6, 0, -8), "hat": (-10, 0, 10), "root.z": 0.07},
+    },
+    # Sitting back, feet swinging, propped on the left hand. Loops every 2 s.
+    "Lounge": {
+        0: {"leg.L": (92, 0, 5), "leg.R": (66, 0, -5), "foot.L": (-30, 0, 0), "foot.R": (-46, 0, 0), "chest": (-12, 0, -3), "head": (6, 0, 4), "upper_arm.L": (-24, -14, 0), "forearm.L": (6, 0, 0), "upper_arm.R": (45, 0, 0), "forearm.R": (45, 0, 0)},
+        30: {"leg.L": (66, 0, 5), "leg.R": (92, 0, -5), "foot.L": (-46, 0, 0), "foot.R": (-30, 0, 0), "chest": (-10, 0, 3), "head": (4, 0, -5), "hat": (-8, 0, 5), "upper_arm.L": (-24, -14, 0), "forearm.L": (6, 0, 0), "upper_arm.R": (48, 0, 0), "forearm.R": (50, 0, 0)},
+        60: {"leg.L": (92, 0, 5), "leg.R": (66, 0, -5), "foot.L": (-30, 0, 0), "foot.R": (-46, 0, 0), "chest": (-12, 0, -3), "head": (6, 0, 4), "upper_arm.L": (-24, -14, 0), "forearm.L": (6, 0, 0), "upper_arm.R": (45, 0, 0), "forearm.R": (45, 0, 0)},
+    },
 }
 
 

@@ -568,3 +568,16 @@ Format (GDD section 28): date, decision, reason, affected systems, validation, s
 - **Fixed:** the snow outside came up through the workshop floor in the north-east corner.
 - **Validation:** 290 tests, 8 random-input bot runs without an error. About 2.2 ms a frame in Santa's hall and 4.0 ms in the workshop (debug
   build, development PC). Not measured on integrated graphics.
+
+## 2026-12-23: People with somewhere to be
+- **Reason:** user request: NPCs that walk somewhere, do something, then get up and go again; Santa checking a long list; Mrs Claus walking about;
+  about one elf in ten shorter; more variety in the elves' animations, drinking included.
+- **Rounds:** `NpcRounds` (Core) sends each walker to a free stop, round the furniture, and on again after a while. Stops and walkers are data
+  (`stops`, `walkers` in yard, tavern and northpole.json). They are only for show: nobody blocks the player, and the workshop has none, so a
+  shift plays exactly as before.
+- **They wait for the player**, then go by after two seconds, so nobody can be stuck. Mrs Claus is the exception: she gently moves the player aside.
+- **Santa's minute:** cocoa, the List, the beard, forty winks. Talking to him pauses it. **Mrs Claus** keeps her cookie prompt wherever she goes, and
+  comes back to the table when baking starts.
+- **Drinking** has five styles, picked per elf and per sip, so a full tavern never lifts its mugs together.
+- **Reduced Motion** holds Santa's small movements still; people still walk, as the villagers did before.
+- **Validation:** see WinterTests (every stop can be reached; eight minutes of rounds with nobody walking through furniture or sharing a stop).
