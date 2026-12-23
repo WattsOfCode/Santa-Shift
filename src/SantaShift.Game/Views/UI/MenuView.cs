@@ -27,7 +27,7 @@ public sealed class MenuView
         SnowCapped(ui, "SANTA SHIFT", TitleX, 62, 74, 2.5f);
         ui.Text("You make the toys. Santa takes the credit.", TitleX + 2, 146, 20, Palette.Gold);
 
-        string[] labels = ["Start shift", "Mode", "Visit the village", "Unlocks", "Settings", "Quit"];
+        string[] labels = ["Start shift", "Mode", "Visit the village", "Unlocks", "Settings", .. OperatingSystem.IsBrowser() ? Array.Empty<string>() : ["Quit"]];
         for (int i = 0; i < labels.Length; i++)
         {
             var r = TitleItem(i);
@@ -73,7 +73,7 @@ public sealed class MenuView
         DrawTitleFacts(ui, mode, facts);
         string arrowsHint = input.UsingGamepad ? "D-pad" : "Arrows or mouse";
         string selectHint = input.UsingGamepad ? input.Label(InputAction.Confirm) : $"{input.Label(InputAction.Confirm)} or click";
-        ui.Text($"{arrowsHint}  Choose      {selectHint}  Select      {input.Label(InputAction.Back)}  Quit", TitleX + 2, 516, 14, Palette.Shade(Palette.Snow, 0.75f));
+        ui.Text($"{arrowsHint}  Choose      {selectHint}  Select{(OperatingSystem.IsBrowser() ? "" : $"      {input.Label(InputAction.Back)}  Quit")}", TitleX + 2, 516, 14, Palette.Shade(Palette.Snow, 0.75f));
     }
 
     private static readonly Color TitleNight = Palette.Hex("#0C1322");

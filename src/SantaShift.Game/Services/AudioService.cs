@@ -290,6 +290,7 @@ internal static unsafe class LowPass
 
     public static void Attach(IReadOnlyList<Music> streams)
     {
+        if (OperatingSystem.IsBrowser()) return; // no calls back from the sound code there: the tune is only quieter outside, not duller
         delegate* unmanaged[Cdecl]<void*, uint, void>[] slots = [&First, &Second, &Third, &Fourth];
         for (int i = 0; i < Math.Min(MaxStreams, streams.Count); i++)
         {

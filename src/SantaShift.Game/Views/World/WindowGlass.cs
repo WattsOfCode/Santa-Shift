@@ -58,7 +58,7 @@ public sealed class WindowGlass
 
     public unsafe WindowGlass()
     {
-        _shader = Raylib.LoadShaderFromMemory(Vertex, Fragment);
+        _shader = ShaderSource.Load(Vertex, Fragment);
         _valid = Raylib.IsShaderValid(_shader);
         var b = new MeshBuilder();
         b.Quad(new(-1.08f, 0.95f, -0.1f), new(1.08f, 0.95f, -0.1f), new(1.08f, 3.33f, -0.1f), new(-1.08f, 3.33f, -0.1f), Color.White);

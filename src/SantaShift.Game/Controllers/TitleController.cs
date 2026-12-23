@@ -16,7 +16,7 @@ namespace SantaShift.Game.Controllers;
 public sealed class TitleController(GameServices s) : IScreen
 {
     public enum Item { Start, Mode, Village, Unlocks, Settings, Quit }
-    private static readonly int ItemCount = Enum.GetValues<Item>().Length;
+    private static readonly int ItemCount = Enum.GetValues<Item>().Length - (OperatingSystem.IsBrowser() ? 1 : 0); // a web page can't close itself: no Quit
 
     private readonly WorldView _world = new(s.Content, s.Assets, s.World);
     private YardView? _yard;
@@ -75,7 +75,7 @@ public sealed class TitleController(GameServices s) : IScreen
         var pointer = UiCanvas.FromScreen(input.Pointer(), Raylib.GetScreenWidth(), Raylib.GetScreenHeight());
         bool moved = _lastPointer is { } last && Vector2.DistanceSquared(pointer, last) > 0.25f;
         _lastPointer = pointer;
-        int hovered = MenuView.TitleItemAt(pointer);
+        int hovered = MenuView.TitleItemAt(pointer) is var over && over < ItemCount ? over : -1;
         if (moved && hovered >= 0 && hovered != (int)_selected) Select(hovered);
         if (input.ConsumePressed(InputAction.Click) && hovered >= 0)
         {
@@ -90,7 +90,7 @@ public sealed class TitleController(GameServices s) : IScreen
 
         if (input.ConsumePressed(InputAction.ToggleMode) || (sideways && _selected == Item.Mode)) ToggleMode();
         else if (input.ConsumePressed(InputAction.Confirm)) Activate();
-        else if (input.ConsumePressed(InputAction.Back)) s.Scenes.RequestQuit();
+        else if (input.ConsumePressed(InputAction.Back) && !OperatingSystem.IsBrowser()) s.Scenes.RequestQuit();
     }
 
     private void Select(int index)

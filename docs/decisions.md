@@ -624,3 +624,15 @@ Format (GDD section 28): date, decision, reason, affected systems, validation, s
 - **Wardrobe:** 19 new things in six new slots (topper, face, nose, glasses, coat, back), one of each worn at once, and worn everywhere the
   player's elf appears. Looks only. Saved as `outfit` in progress.json; older saves load with nothing on.
 - **Shop screen:** five tabs, with the elf beside the panel as in a mirror. Picking something out shows it on the elf before it is bought.
+
+## 2026-12-23: A browser version
+- **Reason:** user request (players on itch.io can play without downloading). It is an addition: the downloads stay the main version.
+- **One game, not two:** `SantaShift.Web` compiles the desktop sources. What differs asks `OperatingSystem.IsBrowser()` or goes through
+  `BrowserPage` (the page fills in its hooks). `GameApp.Run` became `Start`, `Frame` and `Stop`, because a browser calls each frame itself.
+- **Shaders** stay written once, in GLSL 330; `ShaderSource` turns them into GLSL ES 300 for WebGL 2.
+- **Mouse:** Escape gives the mouse back to the player before the game sees the key, so losing the mouse pauses.
+- **Work-arounds, to try removing with later SDKs** (10.0.4xx): the link step runs at -O0 (its optimiser rejects its own flags); Raylib-cs isn't
+  compiled ahead of time (the compiler crashes on it); no audio callbacks, so no muffled tune.
+- **WebGL features by name:** Raylib only animates on the graphics card if it finds `OES_vertex_array_object`, which WebGL 2 has built in and no
+  longer lists. main.js lists it again: the tavern went from 35 to 60 frames a second.
+- First visits start on Medium graphics, and never in fullscreen.

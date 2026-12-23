@@ -49,7 +49,7 @@ public static class Program
 
     // Not precompiled: this method's debug half crashes .NET 10.0.8's ReadyToRun compiler (test builds with TOOLS defined).
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoOptimization)]
-    private static LaunchOptions ParseOptions(string[] args)
+    internal static LaunchOptions ParseOptions(string[] args)
     {
 #if DEBUG || TOOLS
         // Debug-only automation: --screenshot <file.png> [--frame N] [--workshop] [--yaw deg] [--pitch deg] [--profile]

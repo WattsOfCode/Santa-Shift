@@ -149,6 +149,17 @@ public sealed class Lighting : IDisposable
         }
         """;
 
+    private const string PostVertexShader = """
+        #version 330
+        in vec3 vertexPosition;
+        in vec2 vertexTexCoord;
+        in vec4 vertexColor;
+        uniform mat4 mvp;
+        out vec2 fragTexCoord;
+        out vec4 fragColor;
+        void main() { fragTexCoord = vertexTexCoord; fragColor = vertexColor; gl_Position = mvp * vec4(vertexPosition, 1.0); }
+        """;
+
     private const string PostShader = """
         #version 330
         in vec2 fragTexCoord;
@@ -242,11 +253,11 @@ public sealed class Lighting : IDisposable
             Fill = cfg.PlayerFill,
         };
 
-        Shader = Raylib.LoadShaderFromMemory(VertexShader, FragmentShader);
+        Shader = ShaderSource.Load(VertexShader, FragmentShader);
         IsValid = Raylib.IsShaderValid(Shader);
-        Skinned = IsValid ? Raylib.LoadShaderFromMemory(SkinnedVertexShader, FragmentShader) : default;
+        Skinned = IsValid ? ShaderSource.Load(SkinnedVertexShader, FragmentShader) : default;
         SkinsOnGpu = IsValid && Raylib.IsShaderValid(Skinned);
-        Post = Raylib.LoadShaderFromMemory(null!, PostShader);
+        Post = ShaderSource.Load(PostVertexShader, PostShader);
         UsePost = Raylib.IsShaderValid(Post); // always: it also smooths edges; vignette and grading follow the quality
         if (UsePost)
         {

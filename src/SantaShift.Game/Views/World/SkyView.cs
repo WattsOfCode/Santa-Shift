@@ -98,7 +98,7 @@ public sealed class SkyView
 
     public unsafe SkyView()
     {
-        _shader = Raylib.LoadShaderFromMemory(Vertex, Fragment);
+        _shader = ShaderSource.Load(Vertex, Fragment);
         _valid = Raylib.IsShaderValid(_shader);
         if (!_valid) return;
         _dome = Raylib.LoadModelFromMesh(Raylib.GenMeshSphere(1, 24, 48));

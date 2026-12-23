@@ -140,7 +140,7 @@ public sealed class SettingsView
     {
         var st = m.Settings;
         int hz = Raylib_cs.Raylib.GetMonitorRefreshRate(Raylib_cs.Raylib.GetCurrentMonitor());
-        Choice(ui, m, 1, "Frame rate", st.FrameRate switch
+        Choice(ui, m, 1, "Frame rate", OperatingSystem.IsBrowser() ? "Set by your browser" : st.FrameRate switch
         {
             Settings.MatchDisplay => hz > 0 ? $"Match my monitor ({hz})" : "Match my monitor",
             Settings.Unlimited => "Unlimited",
@@ -162,6 +162,7 @@ public sealed class SettingsView
                 _ => "High: every lamp, candle and window lights the room.",
             },
             4 => "How sharp the 3D picture is. Turn this down first if the game runs slowly.",
+            _ when OperatingSystem.IsBrowser() => "The browser draws the game as fast as your monitor shows it, if the computer keeps up.",
             _ => st.FrameRate switch
             {
                 Settings.MatchDisplay => "The smoothest choice: one new picture each time your monitor shows one.",

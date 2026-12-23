@@ -116,6 +116,13 @@ player give it a local one. `tools/release/make_mac_apps.py` builds the Mac apps
 (a zip made with Windows tools would drop the executable bit). The `publish` folder isn't committed; attach the zips
 to a GitHub release or the jam page.
 
+## Browser version
+
+`py tools/web/make_web.py` makes `publish/SantaShift-Web.zip`, ready for itch.io ("This file will be played in the browser"). It is the same
+game: `src/SantaShift.Web` compiles the desktop project's own source files to WebAssembly and draws with WebGL 2. It needs the `wasm-tools`
+workload (`dotnet workload install wasm-tools`), so it isn't part of the solution. Saves live in the browser, separate from the desktop
+game's. No Quit, no frame rate setting, and the shift's tune isn't muffled outside; everything else is the same.
+
 ## Build and run
 
 Requires the .NET 10 SDK. Double-click **`Play Santa Shift.cmd`** (Windows) or **`Play Santa Shift.command`** (Mac) to

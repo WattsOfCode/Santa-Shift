@@ -65,6 +65,7 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
     /// </summary>
     private static int ApplyFrameRate(int rate)
     {
+        if (OperatingSystem.IsBrowser()) return 0; // it draws when the browser asks
         bool vsync = rate == Core.Models.Settings.MatchDisplay && !FrameProfiler.Uncapped;
         if (vsync) Raylib.SetWindowState(ConfigFlags.VSyncHint);
         else Raylib.ClearWindowState(ConfigFlags.VSyncHint);
@@ -78,6 +79,7 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
     /// <summary>Settings > Display > Fullscreen (or Alt+Enter, F11): a borderless window over the whole screen.</summary>
     private static bool ApplyFullscreen(bool wanted)
     {
+        if (BrowserPage.Fullscreen != null) { BrowserPage.Fullscreen(wanted); return wanted; }
         if (DebugPhoto == null && Raylib.IsWindowState(ConfigFlags.BorderlessWindowMode) != wanted) Raylib.ToggleBorderlessWindowed();
         return wanted;
     }
@@ -94,11 +96,37 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
     /// <summary>Debug builds (--photo x,y,z,atX,atY,atZ,fov): a still camera, no interface and a full HD picture, for showing the game off. --photo 0 keeps the game's own camera and interface.</summary>
     public static float[]? DebugPhoto;
 
+    // What one frame hands to the next (the browser calls Frame itself, so nothing can live in a loop).
+    private RenderSettings render = null!;
+    private AssetLibrary assets = null!;
+    private Lighting lighting = null!;
+    private IAudioService audio = null!;
+    private IInputService input = null!;
+    private GameServices services = null!;
+    private BackgroundStore? writer;
+    private RenderTexture2D target;
+    private Font font;
+    private double accumulator, countedFrom;
+    private int frame, shownFps, counted;
+    private int frameRate = int.MinValue, cap; // none applied yet
+    private bool fullscreen, checkVsync;
+    private GraphicsQuality? graphics;
+    private readonly Dictionary<string, int> visited = new(); // screens a bot has been through
+    private readonly FramePacer pacer = new();
+
     public void Run()
     {
-        string baseDir = AppContext.BaseDirectory;
-        string contentDir = Path.Combine(baseDir, "Content");
-        var render = RenderSettings.Load(Path.Combine(contentDir, "data"));
+        Start(null);
+        while (!Raylib.WindowShouldClose() && (!services.Scenes.QuitRequested || options.BotSeed != null) && Frame()) { }
+        Stop();
+    }
+
+    /// <summary>Opens the window and loads everything.</summary>
+    /// <param name="store">Where to keep saves, or null for files in the player's folder.</param>
+    public void Start(ISaveStore? store)
+    {
+        string contentDir = Path.Combine(AppContext.BaseDirectory, "Content");
+        render = RenderSettings.Load(Path.Combine(contentDir, "data"));
 
         var flags = ConfigFlags.ResizableWindow;
         if (render.Msaa) flags |= ConfigFlags.Msaa4xHint;
@@ -110,30 +138,33 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
         if (DebugPhoto != null) { Raylib.SetWindowState(ConfigFlags.UndecoratedWindow); Raylib.SetWindowSize(1920, 1080); Raylib.SetWindowPosition(0, 0); }
         Raylib.SetExitKey(KeyboardKey.Null); // Escape pauses; it must not close the game
 
-        var assets = new AssetLibrary(Path.Combine(contentDir, "models"));
-        var lighting = new Lighting(render.Lighting, content.Lights);
+        assets = new AssetLibrary(Path.Combine(contentDir, "models"));
+        lighting = new Lighting(render.Lighting, content.Lights);
         assets.Preload(content, lighting.Apply);
         ToyPictures.PaintAll(content, assets); // the toy pictures on kit crates and bin signs
-        var audio = RaylibAudioService.Create(Path.Combine(contentDir, "audio"));
+        audio = RaylibAudioService.Create(Path.Combine(contentDir, "audio"));
 
         var files = new JsonFileStore(options.SaveFolder ?? JsonFileStore.DefaultDirectory);
-        var save = new SaveData(files);
+        var save = new SaveData(store ?? files);
         var settings = save.LoadSettings();
         var player = new PlayerInputService(settings.Controls);
         player.UseSettings(settings);
-        IInputService input = player;
+        input = player;
 #if DEBUG || TOOLS
         if (options.BotSeed is { } seed) input = new BotInputService(seed);
 #endif
         var best = save.LoadBest();
         var progress = save.LoadProgress();
         // Can't write: keep playing without saves. Otherwise the disk is left to a worker from here on, so saving never holds up a frame.
-        using var writer = new BackgroundStore(files);
-        save = new SaveData(save.SaveSettings(settings) ? writer : new MemoryStore());
-        AppDomain.CurrentDomain.UnhandledException += (_, _) => writer.Flush();
+        if (store == null)
+        {
+            writer = new BackgroundStore(files);
+            save = new SaveData(save.SaveSettings(settings) ? writer : new MemoryStore());
+            AppDomain.CurrentDomain.UnhandledException += (_, _) => writer.Flush();
+        }
         audio.ApplySettings(settings);
 
-        var services = new GameServices
+        services = new GameServices
         {
             Content = content,
             Render = render,
@@ -157,10 +188,10 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
             _ = new TavernView(content, assets, services.World, yard, []);
         }
 
-        var target = Raylib.LoadRenderTexture(render.InternalWidth, render.InternalHeight);
+        target = Raylib.LoadRenderTexture(render.InternalWidth, render.InternalHeight);
         Raylib.SetTextureFilter(target.Texture, TextureFilter.Bilinear);
         assets.WarmUp(target);
-        var font = UiFont.Load(contentDir);
+        font = UiFont.Load(contentDir);
 
         services.Scenes.Switch(
             options.StartOutside is { } place ? YardController.Debug(services, place)
@@ -169,118 +200,117 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
             : options.StartOnPerks ? DebugPerkPick(services, settings.PreferredMode)
             : new TitleController(services));
 
-        double accumulator = 0;
-        int frame = 0;
-        var visited = new Dictionary<string, int>(); // screens a bot has been through
-        int frameRate = int.MinValue, cap = 0; // none applied yet
-        bool fullscreen = false;
-        GraphicsQuality? graphics = null;
-        int shownFps = 0, counted = 0;
-        double countedFrom = Raylib.GetTime();
-        bool checkVsync = false;
-        var pacer = new FramePacer();
-        while (!Raylib.WindowShouldClose() && (!services.Scenes.QuitRequested || options.BotSeed != null))
+        countedFrom = Raylib.GetTime();
+    }
+
+    /// <summary>One turn of the game: steps the rules to now and draws. False when an automated check is finished.</summary>
+    public bool Frame()
+    {
+        if (frameRate != services.Settings.FrameRate)
         {
-            if (frameRate != services.Settings.FrameRate)
-            {
-                cap = ApplyFrameRate(frameRate = services.Settings.FrameRate);
-                checkVsync = frameRate == Core.Models.Settings.MatchDisplay && cap > 0;
-                (counted, countedFrom) = (0, Raylib.GetTime());
-            }
-            if (Raylib.IsKeyPressed(KeyboardKey.F11) || (Raylib.IsKeyDown(KeyboardKey.LeftAlt) && Raylib.IsKeyPressed(KeyboardKey.Enter)))
-            {
-                services.Settings.Fullscreen = !services.Settings.Fullscreen;
-                services.SaveSettings();
-            }
-            if (fullscreen != services.Settings.Fullscreen) { fullscreen = ApplyFullscreen(services.Settings.Fullscreen); frameRate = int.MinValue; } // perhaps another monitor
-            if (graphics != services.Settings.Graphics) lighting.SetQuality((graphics = services.Settings.Graphics).ToString()!.ToLowerInvariant());
-            using (FrameProfiler.Time("switch")) services.Scenes.ApplyPendingSwitch();
-            var screen = services.Scenes.Current!;
+            cap = ApplyFrameRate(frameRate = services.Settings.FrameRate);
+            checkVsync = frameRate == Core.Models.Settings.MatchDisplay && cap > 0;
+            (counted, countedFrom) = (0, Raylib.GetTime());
+        }
+        if (Raylib.IsKeyPressed(KeyboardKey.F11) || (Raylib.IsKeyDown(KeyboardKey.LeftAlt) && Raylib.IsKeyPressed(KeyboardKey.Enter)))
+        {
+            services.Settings.Fullscreen = !services.Settings.Fullscreen;
+            services.SaveSettings();
+        }
+        if (BrowserPage.LeftFullscreen) BrowserPage.LeftFullscreen = fullscreen = services.Settings.Fullscreen = false;
+        if (fullscreen != services.Settings.Fullscreen) { fullscreen = ApplyFullscreen(services.Settings.Fullscreen); frameRate = int.MinValue; } // perhaps another monitor
+        if (graphics != services.Settings.Graphics) lighting.SetQuality((graphics = services.Settings.Graphics).ToString()!.ToLowerInvariant());
+        using (FrameProfiler.Time("switch")) services.Scenes.ApplyPendingSwitch();
+        var screen = services.Scenes.Current!;
 
-            input.Poll();
-            accumulator += Math.Min(Raylib.GetFrameTime(), MaxCatchUpSeconds);
-            using (FrameProfiler.Time("update"))
+        input.Poll();
+        accumulator += Math.Min(Raylib.GetFrameTime(), MaxCatchUpSeconds);
+        using (FrameProfiler.Time("update"))
+        {
+            while (accumulator >= StepSeconds)
             {
-                while (accumulator >= StepSeconds)
-                {
-                    screen.FixedUpdate();
-                    accumulator -= StepSeconds;
-                }
-                FrameClock.StepFraction = (float)(accumulator / StepSeconds);
-                screen.FrameUpdate();
+                screen.FixedUpdate();
+                accumulator -= StepSeconds;
             }
-            if (DebugPhoto is [var px, var py, var pz, var tx, var ty, var tz, var fov])
-                services.World.Camera = new Camera3D { Position = new(px, py, pz), Target = new(tx, ty, tz), Up = Vector3.UnitY, FovY = fov, Projection = CameraProjection.Perspective };
-            using (FrameProfiler.Time("audio"))
-            {
-                audio.UpdateMusic(screen.Music, Raylib.GetFrameTime());
-                audio.UpdateAmbience(screen.Ambience, Raylib.GetFrameTime());
-            }
-
-            WorldEffects.ReducedMotion = services.Settings.ReducedMotion;
-            // The 3D picture follows the window's size (times the resolution setting), so edges stay crisp instead of
-            // being stretched up from a small picture.
-            var (tw, th) = TargetSize(render, services.Settings);
-            if (tw != target.Texture.Width || th != target.Texture.Height)
-            {
-                Raylib.UnloadRenderTexture(target);
-                target = Raylib.LoadRenderTexture(tw, th);
-                Raylib.SetTextureFilter(target.Texture, TextureFilter.Bilinear);
-                services.World.Resize(tw, th);
-            }
-            lighting.Update(Raylib.GetTime(), services.World.Camera.Position, services.World.Camera.Target, services.Settings.ReducedMotion);
-            using (FrameProfiler.Time("world"))
-            {
-                Raylib.BeginTextureMode(target);
-                screen.DrawWorld();
-                Raylib.EndTextureMode();
-            }
-
-            Raylib.BeginDrawing();
-            Raylib.ClearBackground(Color.Black);
-            var ui = new UiCanvas(Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), font);
-            var source = new Rectangle(0, 0, target.Texture.Width, -target.Texture.Height); // render textures are upside down
-            lighting.SetPostFrame(target.Texture.Width, target.Texture.Height, services.Settings.SmoothEdges);
-            if (lighting.UsePost) Raylib.BeginShaderMode(lighting.Post); // edge smoothing, vignette and colour grade
-            Raylib.DrawTexturePro(target.Texture, source, ui.ScreenArea, Vector2.Zero, 0, Color.White);
-            if (lighting.UsePost) Raylib.EndShaderMode();
-            using (FrameProfiler.Time("ui")) if (DebugPhoto is not { Length: 7 }) screen.DrawUi(ui);
-            if (services.Settings.ShowFrameRate && DebugPhoto == null)
-            {
-                ui.FillRounded(2, 526, 52, 13, Views.Palette.WithAlpha(Views.Palette.Ink, 190), 0.4f);
-                ui.Text($"{shownFps} fps", 28, 527, 11, Views.Palette.Snow, Views.UI.Align.Center);
-            }
-            using (FrameProfiler.Time("present")) Raylib.EndDrawing();
-            pacer.Wait(cap);
-            FrameProfiler.EndFrame(screen.GetType().Name);
-
-            frame++;
-            counted++;
-            double span = Raylib.GetTime() - countedFrom;
-            if (span >= 1)
-            {
-                shownFps = (int)Math.Round(counted / span);
-                // Faster than the monitor means the driver ignores VSync (some are set to): keep to the monitor's rate by the clock instead.
-                int hz = Raylib.GetMonitorRefreshRate(Raylib.GetCurrentMonitor());
-                if (checkVsync && hz > 0 && counted / span > hz * 1.015) (cap, checkVsync) = (hz, false);
-                (counted, countedFrom) = (0, Raylib.GetTime());
-            }
-            if (options.BotSeed != null)
-            {
-                if (accumulator < StepSeconds) accumulator = StepSeconds; // a bot plays as fast as the machine goes
-                string where = screen.GetType().Name;
-                visited[where] = visited.GetValueOrDefault(where) + 1;
-                if (frame >= options.BotFrames) { Console.WriteLine("[bot] ok: " + string.Join(", ", visited.Select(v => $"{v.Key} {v.Value}"))); break; }
-            }
-            if (options.ScreenshotPath != null && frame == options.ScreenshotFrame)
-            {
-                var image = Raylib.LoadImageFromScreen();
-                Raylib.ExportImage(image, options.ScreenshotPath);
-                Raylib.UnloadImage(image);
-                break;
-            }
+            FrameClock.StepFraction = (float)(accumulator / StepSeconds);
+            screen.FrameUpdate();
+        }
+        if (DebugPhoto is [var px, var py, var pz, var tx, var ty, var tz, var fov])
+            services.World.Camera = new Camera3D { Position = new(px, py, pz), Target = new(tx, ty, tz), Up = Vector3.UnitY, FovY = fov, Projection = CameraProjection.Perspective };
+        using (FrameProfiler.Time("audio"))
+        {
+            audio.UpdateMusic(screen.Music, Raylib.GetFrameTime());
+            audio.UpdateAmbience(screen.Ambience, Raylib.GetFrameTime());
         }
 
+        WorldEffects.ReducedMotion = services.Settings.ReducedMotion;
+        // The 3D picture follows the window's size (times the resolution setting), so edges stay crisp instead of
+        // being stretched up from a small picture.
+        var (tw, th) = TargetSize(render, services.Settings);
+        if (tw != target.Texture.Width || th != target.Texture.Height)
+        {
+            Raylib.UnloadRenderTexture(target);
+            target = Raylib.LoadRenderTexture(tw, th);
+            Raylib.SetTextureFilter(target.Texture, TextureFilter.Bilinear);
+            services.World.Resize(tw, th);
+        }
+        lighting.Update(Raylib.GetTime(), services.World.Camera.Position, services.World.Camera.Target, services.Settings.ReducedMotion);
+        using (FrameProfiler.Time("world"))
+        {
+            Raylib.BeginTextureMode(target);
+            screen.DrawWorld();
+            Raylib.EndTextureMode();
+        }
+
+        Raylib.BeginDrawing();
+        Raylib.ClearBackground(Color.Black);
+        var ui = new UiCanvas(Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), font);
+        var source = new Rectangle(0, 0, target.Texture.Width, -target.Texture.Height); // render textures are upside down
+        lighting.SetPostFrame(target.Texture.Width, target.Texture.Height, services.Settings.SmoothEdges);
+        if (lighting.UsePost) Raylib.BeginShaderMode(lighting.Post); // edge smoothing, vignette and colour grade
+        Raylib.DrawTexturePro(target.Texture, source, ui.ScreenArea, Vector2.Zero, 0, Color.White);
+        if (lighting.UsePost) Raylib.EndShaderMode();
+        using (FrameProfiler.Time("ui")) if (DebugPhoto is not { Length: 7 }) screen.DrawUi(ui);
+        if (services.Settings.ShowFrameRate && DebugPhoto == null)
+        {
+            ui.FillRounded(2, 526, 52, 13, Views.Palette.WithAlpha(Views.Palette.Ink, 190), 0.4f);
+            ui.Text($"{shownFps} fps", 28, 527, 11, Views.Palette.Snow, Views.UI.Align.Center);
+        }
+        using (FrameProfiler.Time("present")) Raylib.EndDrawing();
+        if (!OperatingSystem.IsBrowser()) pacer.Wait(cap); // a browser keeps its own time
+        FrameProfiler.EndFrame(screen.GetType().Name);
+
+        frame++;
+        counted++;
+        double span = Raylib.GetTime() - countedFrom;
+        if (span >= 1)
+        {
+            shownFps = (int)Math.Round(counted / span);
+            // Faster than the monitor means the driver ignores VSync (some are set to): keep to the monitor's rate by the clock instead.
+            int hz = Raylib.GetMonitorRefreshRate(Raylib.GetCurrentMonitor());
+            if (checkVsync && hz > 0 && counted / span > hz * 1.015) (cap, checkVsync) = (hz, false);
+            (counted, countedFrom) = (0, Raylib.GetTime());
+        }
+        if (options.BotSeed != null)
+        {
+            if (accumulator < StepSeconds) accumulator = StepSeconds; // a bot plays as fast as the machine goes
+            string where = screen.GetType().Name;
+            visited[where] = visited.GetValueOrDefault(where) + 1;
+            if (frame >= options.BotFrames) { Console.WriteLine("[bot] ok: " + string.Join(", ", visited.Select(v => $"{v.Key} {v.Value}"))); return false; }
+        }
+        if (options.ScreenshotPath != null && frame == options.ScreenshotFrame)
+        {
+            var image = Raylib.LoadImageFromScreen();
+            Raylib.ExportImage(image, options.ScreenshotPath);
+            Raylib.UnloadImage(image);
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary>Puts everything away.</summary>
+    private void Stop()
+    {
         services.Scenes.Current?.Exit();
         Raylib.UnloadRenderTexture(target);
         if (UiFont.IsCustom) Raylib.UnloadFont(font);
@@ -288,6 +318,7 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
         lighting.Dispose();
         audio.Dispose();
         Raylib.CloseWindow();
+        writer?.Dispose();
     }
 
     /// <summary>

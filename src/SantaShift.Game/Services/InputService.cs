@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using SantaShift.Game.App;
 using SantaShift.Core.Models;
 
 namespace SantaShift.Game.Services;
@@ -192,6 +193,8 @@ public sealed class PlayerInputService : IInputService
         double now = Raylib.GetTime();
         void Latch(InputAction a) => _latched[a] = now;
 
+        if (BrowserPage.MouseTaken) { BrowserPage.MouseTaken = false; if (_captured) Latch(InputAction.Pause); }
+
         foreach (var (action, keys) in FixedKeys)
             foreach (var key in keys)
                 if (Raylib.IsKeyPressed(key)) { Latch(action); UsingGamepad = false; }
@@ -306,6 +309,7 @@ public sealed class PlayerInputService : IInputService
         _captured = captured;
         if (captured) { Raylib.DisableCursor(); _skipNextDelta = true; }
         else Raylib.EnableCursor();
+        BrowserPage.WantMouse?.Invoke(captured);
     }
 
     public string Label(InputAction action)
