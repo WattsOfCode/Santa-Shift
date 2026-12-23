@@ -177,18 +177,20 @@ def elf(c):
     rig.claim("head")
     add_bone("head", (0, -0.01, 0.64), (0, hy, hz + 0.12), "chest")
 
-    # Floppy hat that rises, bends back and droops down behind the head. Its own bone, so it sways.
+    # Floppy hat that rises, bends back and droops down behind the head. The part in the brim belongs to the head; from the first bend
+    # on it has its own bone, so it sways without coming away from the brim.
     path = [(0, hy + 0.01, hz + 0.1), (0, hy + 0.05, hz + 0.23), (0, hy + 0.14, hz + 0.31),
             (0, hy + 0.25, hz + 0.3), (0, hy + 0.33, hz + 0.2), (0, hy + 0.35, hz + 0.1)]
     radii = [0.155, 0.11, 0.075, 0.05, 0.032, 0.018]
-    for i in range(len(path) - 1):
-        limb(f"Hat.{i}", path[i], path[i + 1], radii[i], radii[i + 1], "berry", c, verts=12)
-        if 0 < i:
-            sphere(f"Hat joint.{i}", *path[i], radii[i], "berry", c, segments=10, rings=6)
-    sphere("Pom-pom", path[-1][0], path[-1][1] + 0.01, path[-1][2] - 0.04, 0.05, "snow", c)
+    limb("Hat.0", path[0], path[1], radii[0], radii[1], "berry", c, verts=12)
     box("Hat patch", 0.085, hy + 0.03, hz + 0.16, 0.05, 0.05, 0.05, "patch", c, rot=(0.3, 0, 0.4))
+    rig.claim("head")
+    for i in range(1, len(path) - 1):
+        limb(f"Hat.{i}", path[i], path[i + 1], radii[i], radii[i + 1], "berry", c, verts=12)
+        sphere(f"Hat joint.{i}", *path[i], radii[i], "berry", c, segments=10, rings=6)
+    sphere("Pom-pom", path[-1][0], path[-1][1] + 0.01, path[-1][2] - 0.04, 0.05, "snow", c)
     rig.claim("hat")
-    add_bone("hat", (0, hy + 0.01, hz + 0.12), (0, hy + 0.2, hz + 0.32), "head")
+    add_bone("hat", path[1], (0, hy + 0.2, hz + 0.32), "head")
 
     arm = build_armature(c, bones, rig.bone_of)
     animate_elf(arm)

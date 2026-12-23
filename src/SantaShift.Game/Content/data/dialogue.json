@@ -95,6 +95,7 @@
     "guide_wait": "Wait for the next letter...",
     "guide_move": "Move  {0}      Look  {1}",
     "guide_keys": "Change any control in Settings > Controls ({0} to pause)",
+    "guide_touchpad": "On a touchpad? {0} and {1} turn the view while you walk",
     "guide_done": "Guide complete! You know the whole job now.",
 
     "prompt_punch_out": "[use]  Punch out early (quota met)",

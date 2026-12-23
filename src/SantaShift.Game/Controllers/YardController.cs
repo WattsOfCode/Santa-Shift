@@ -299,7 +299,8 @@ public sealed class YardController : IScreen
             case "cocoa":
                 _s.Audio.Play(SoundIds.Sip);
                 Tally("cocoa");
-                _cocoaLeft = 14;
+                _cocoaLeft = CocoaSeconds;
+                _sip = _random.Next(3) switch { 0 => ElfGesture.Gulp, 1 => ElfGesture.Toast, _ => ElfGesture.Drink };
                 string text = FreePlay ? _d.Message("cocoa_free") : _run!.HasMittens ? _d.Message("cocoa_again") : _d.Message("cocoa_sip");
                 if (_run is { HasMittens: false }) _run.BoostNextShift(m => m with { RibbonTimeMultiplier = m.RibbonTimeMultiplier * 0.9, ShovelTimeMultiplier = m.ShovelTimeMultiplier * 0.9 });
                 _feedback.ShowToast(text, ToastKind.Success, 200);
@@ -447,6 +448,7 @@ public sealed class YardController : IScreen
 
     private DrinkEffect? _effect;
     private double _effectLeft, _effectLength = 1;
+    private const float CocoaSeconds = 14;
     private float _cocoaLeft, _stunned, _faceplantIn = -1, _drinking;
     private string? _line;
     private double _lineStart, _lineEnd;
@@ -1153,12 +1155,21 @@ public sealed class YardController : IScreen
         _elf.At = at;
         _elf.Yaw = facing;
         bool walking = _legs.Walking && _panel == Panel.None && Afoot;
+        // A hot cocoa: blow on it, a long slurp with both hands, then the rest in whatever way today's elf fancies.
+        bool cocoa = _cocoaLeft > CocoaSeconds - 11.2f && !_snow.Rolling && Afoot && _stunned <= 0;
+        var sip = _drinking > 0 ? _sip : !cocoa ? ElfGesture.None : (CocoaSeconds - _cocoaLeft) switch
+        {
+            < 3.2f => ElfGesture.Blow,
+            > 4.2f and < 7.0f => ElfGesture.Slurp,
+            > 8.0f and < 10.7f => _sip is ElfGesture.Blow or ElfGesture.Slurp ? ElfGesture.Gulp : _sip,
+            _ => ElfGesture.None,
+        };
         _elf.Pose = new ElfPose(walking, _place == Place.Range ? ElfActivity.Throwing : ElfActivity.None, _throws, Pushing: _snow.Rolling && _place == Place.Yard,
-            Cheering: _stunned > 0, Gesture: _drinking > 0 ? _sip : ElfGesture.None);
+            Cheering: _stunned > 0, Gesture: sip);
         _elf.Effect = _effect;
         _elf.EffectStrength = EffectStrength;
         _elf.Steam = _cocoaLeft > 0;
-        _elf.Mug = _drinking > 0 || (_cocoaLeft > 11 && !_snow.Rolling && _place == Place.Yard);
+        _elf.Mug = _drinking > 0 || cocoa;
         _elf.Line = _line;
         _elf.LineScale = _line == null ? 0 : (float)Math.Min(1, Math.Min((_time - _lineStart) * 6, (_lineEnd - _time) * 5));
 
@@ -1448,6 +1459,7 @@ public sealed class YardController : IScreen
             case "foam": _effect = DrinkEffect.Foam; _effectLeft = 99; Say("Ho-Ho-Whoa!", 60); break;
             case "warm": _effect = DrinkEffect.Warm; _effectLeft = 99; break;
             case "sparkle": _effect = DrinkEffect.Sparkle; _effectLeft = 99; break;
+            case "cocoa": Use(_winter.Yard.Spot("cocoa")!); break;
             case "letter": Use(_winter.Yard.Spot("post")!); break;
             case "result": _sled = new SledRun(_yard.Outdoors.Course); FinishSled(); break;
         }

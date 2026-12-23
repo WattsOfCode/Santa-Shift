@@ -132,6 +132,8 @@ public sealed class CameraController
         float yaw = YawDegrees * MathF.PI / 180f, pitch = PitchDegrees * MathF.PI / 180f;
         var back = new Vector3(MathF.Sin(yaw) * MathF.Cos(pitch), MathF.Sin(pitch), MathF.Cos(yaw) * MathF.Cos(pitch));
         var position = target + back * (DebugDistance ?? _cfg.Distance);
+        // Out of the furniture, in the ordinary view only: leaning in over a table, the table is the very thing to look at.
+        position = ClearOf(target, position);
         float fov = _cfg.FovDegrees;
 
         if (ShoulderBlend > 0 && _lastWork is { } focus)
@@ -147,7 +149,6 @@ public sealed class CameraController
             fov += (_shoulder.FovDegrees - fov) * t;
         }
 
-        position = ClearOf(target, position);
         // Keep the camera inside the room so walls never block the view of the elf.
         var min = _world.ToWorld(new Point2(_floor.Left, _floor.Top));
         var max = _world.ToWorld(new Point2(_floor.Right, _floor.Bottom));

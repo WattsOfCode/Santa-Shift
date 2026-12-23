@@ -53,7 +53,16 @@ public sealed class ElfFigure(IAssetLibrary assets)
                     Raylib.DrawModel(worn, Vector3.Zero, 1f, tint);
                 }
             if (InHand != null && assets.TryGetModel(InHand, out var held) && _animator.HoldPoint(model, out var hand))
-                Raylib.DrawModelEx(held, Raymath.Vector3Transform(hand, world) - new Vector3(0, 0.05f, 0), Vector3.UnitY, facingDegrees, new Vector3(Scale), Color.White);
+            {
+                // Raised to drink, a mug meets the lips and tips up, instead of hanging beside the cheek where the hand's bone is.
+                float raised = pose.Gesture is ElfGesture.Drink or ElfGesture.Gulp or ElfGesture.Blow or ElfGesture.Slurp or ElfGesture.Toast || pose.Drinking
+                    ? Math.Clamp((hand.Y - 0.60f) / 0.13f, 0, 1) * Math.Clamp((0.98f - hand.Y) / 0.08f, 0, 1) : 0;
+                raised *= raised * (3 - 2 * raised);
+                float tip = pose.Gesture switch { ElfGesture.Blow => 8, ElfGesture.Gulp => 62, _ => 38 } * raised;
+                var spot = Vector3.Lerp(hand - new Vector3(0, 0.05f, 0), new Vector3(-0.035f, 0.615f, 0.335f), 0.85f * raised);
+                held.Transform = Raymath.MatrixMultiply(Raymath.MatrixMultiply(Raymath.MatrixRotateX(-tip * MathF.PI / 180), Raymath.MatrixTranslate(spot.X, spot.Y, spot.Z)), world);
+                Raylib.DrawModel(held, Vector3.Zero, 1, Color.White);
+            }
         }
 
         string? tool = pose.Activity switch

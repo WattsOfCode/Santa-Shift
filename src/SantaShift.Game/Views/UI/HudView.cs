@@ -281,10 +281,13 @@ public sealed class HudView(GameContent content, IInputService input)
         string look = input.UsingGamepad ? "Right stick" : "Mouse";
         string line1 = d.Message("guide_move", move, look);
         string line2 = d.Message("guide_keys", input.Label(InputAction.Pause));
-        float w = Math.Max(ui.MeasureText(line1, 15), ui.MeasureText(line2, 13)) + 24, h = 46, x = 10, y = 486 - h - 8;
+        // Windows ignores a touchpad while keys are held (so a palm can't move the pointer as you type), and walking is holding a key.
+        string line3 = input.UsingGamepad ? "" : d.Message("guide_touchpad", K(ControlBindings.CameraLeft), K(ControlBindings.CameraRight));
+        float w = MathF.Max(MathF.Max(ui.MeasureText(line1, 15), ui.MeasureText(line2, 13)), ui.MeasureText(line3, 13)) + 24, h = line3 == "" ? 46 : 63, x = 10, y = 486 - h - 8;
         ui.FillRounded(x, y, w, h, Palette.WithAlpha(Palette.Ink, 215), 0.25f);
         ui.Text(line1, x + 12, y + 7, 15, Palette.Snow);
         ui.Text(line2, x + 12, y + 27, 13, Palette.Ice);
+        if (line3 != "") ui.Text(line3, x + 12, y + 44, 13, Palette.Ice);
     }
 
     /// <summary>The spirit wreath's outer radius and centre: in the top-right corner, as tall as the clock panel.</summary>

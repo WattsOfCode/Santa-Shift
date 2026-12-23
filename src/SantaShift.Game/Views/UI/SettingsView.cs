@@ -191,6 +191,14 @@ public sealed class SettingsView
         Toggle(ui, m, 5, "Tutorial helpers in round 1 (arrows, hints, controls card)", st.TutorialHelpers);
         Toggle(ui, m, SettingsMenu.WinterBreaksRow, "Winter breaks between rounds (off: straight to work)", st.WinterBreaks);
         DrawStartOver(ui, m);
+        // The commonest question on a laptop.
+        var c = st.Controls;
+        string left = InputNames.Key(c.KeyAt(ControlBindings.CameraLeft, 0)), right = InputNames.Key(c.KeyAt(ControlBindings.CameraRight, 0));
+        float y = RowsTop + SettingsMenu.ResetProgressRow * RowH + 24;
+        ui.FillRounded(X + 40, y, W - 80, 62, Palette.WithAlpha(Palette.Snow, 18), 0.2f);
+        ui.Text("Touchpad not turning the view while you walk?", X + W / 2, y + 7, 15, Palette.Gold, Align.Center);
+        ui.Text($"Windows ignores it while keys are held. Turn with {left} and {right}, set the camera to Always, or in Windows:", X + W / 2, y + 25, 13, Palette.Ice, Align.Center);
+        ui.Text("Settings > Bluetooth & devices > Touchpad > Taps > Touchpad sensitivity > Most sensitive.", X + W / 2, y + 41, 13, Palette.Ice, Align.Center);
     }
 
     /// <summary>
