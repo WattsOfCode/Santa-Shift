@@ -83,6 +83,9 @@ public sealed class Lighting : IDisposable
             ivec4 b = ivec4(vertexBoneIndices);
             vec4 w = vertexBoneWeights;
             mat4 skin = boneMatrices[b.x] * w.x + boneMatrices[b.y] * w.y + boneMatrices[b.z] * w.z + boneMatrices[b.w] * w.w;
+        #ifdef GL_ES
+            skin = transpose(skin); // Raylib can't turn them the right way round when it uploads them in a browser
+        #endif
             vec4 pos = skin * vec4(vertexPosition, 1.0);
             vec3 normal = mat3(skin) * vertexNormal;
             fragPos = vec3(matModel * pos);
@@ -346,8 +349,19 @@ public sealed class Lighting : IDisposable
             ref var mesh = ref model.Meshes[m];
             if (!_skinnedVaos.Add(mesh.VaoId)) continue; // already uploaded (a shared mesh)
             Rlgl.EnableVertexArray(mesh.VaoId);
-            _boneBuffers.Add(Rlgl.LoadVertexBuffer(mesh.BoneIndices, mesh.VertexCount * 4 * ElementSize(mesh.BoneIndices), false));
-            Rlgl.SetVertexAttribute((uint)idsAt, 4, GlTypeOf(mesh.BoneIndices), false, 0, 0);
+            if (OperatingSystem.IsBrowser())
+            {
+                // As plain numbers: "false" for normalized arrives as true there, which would turn every whole index into (nearly) 0.
+                var ids = new float[mesh.VertexCount * 4];
+                for (int i = 0; i < ids.Length; i++) ids[i] = mesh.BoneIndices[i];
+                fixed (float* at = ids) _boneBuffers.Add(Rlgl.LoadVertexBuffer(at, ids.Length * sizeof(float), false));
+                Rlgl.SetVertexAttribute((uint)idsAt, 4, GlFloat, false, 0, 0);
+            }
+            else
+            {
+                _boneBuffers.Add(Rlgl.LoadVertexBuffer(mesh.BoneIndices, mesh.VertexCount * 4 * ElementSize(mesh.BoneIndices), false));
+                Rlgl.SetVertexAttribute((uint)idsAt, 4, GlTypeOf(mesh.BoneIndices), false, 0, 0);
+            }
             Rlgl.EnableVertexAttribute((uint)idsAt);
             _boneBuffers.Add(Rlgl.LoadVertexBuffer(mesh.BoneWeights, mesh.VertexCount * 4 * sizeof(float), false));
             Rlgl.SetVertexAttribute((uint)weightsAt, 4, GlFloat, false, 0, 0);

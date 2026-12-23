@@ -639,3 +639,8 @@ Format (GDD section 28): date, decision, reason, affected systems, validation, s
 - **Looking round** (fixed the same day, reported from itch.io): the page adds up the mouse's movement itself and hands it over each frame. Raylib keeps
   only a frame's last movement once the mouse is locked, and nothing past the window's edge when the browser refuses to lock it. Refused, the
   view still follows the mouse, and keeps turning while the pointer is at the left or right edge.
+- **Elves stood still in the browser** (fixed the same day): Raylib-cs passes every C# `bool` argument as true there, so whole-number bone indices
+  were scaled to 0, and Raylib uploads the bone matrices untransposed for WebGL. The indices go up as floats and the shader transposes. Check
+  any new native call that takes a bool.
+- **Knocking** has an action of its own (`Knock` in elf.blend), and answers show even when the camera looks away from the door.
+- **Browser input and saves:** a tap shorter than one picture is held over to the next, and progress is saved when the tab is hidden or closed.

@@ -411,6 +411,18 @@ ELF_ACTIONS = {
         66: {"upper_arm.R": (60, 0, 8), "forearm.R": (62, 0, 0), "upper_arm.L": (58, 0, -14), "forearm.L": (60, 0, -14), "head": (4, 0, -8), "hat": (-8, 0, 0)},
         84: {"upper_arm.R": (45, 0, 0), "forearm.R": (45, 0, 0), "upper_arm.L": (30, 0, 0), "forearm.L": (25, 0, 0)},
     },
+    # Three raps on a door with the right hand, then an ear turned to listen. 1.6 s.
+    "Knock": {
+        0: {"upper_arm.R": (40, 0, 0), "forearm.R": (60, 0, 0)},
+        6: {"upper_arm.R": (22, 0, -108), "forearm.R": (10, 0, -62), "head": (-4, 0, 0)},
+        9: {"upper_arm.R": (40, 0, -104), "forearm.R": (52, 0, -40), "head": (4, 0, 0), "hat": (-8, 0, 0)},
+        13: {"upper_arm.R": (22, 0, -108), "forearm.R": (10, 0, -62), "head": (-4, 0, 0)},
+        16: {"upper_arm.R": (40, 0, -104), "forearm.R": (52, 0, -40), "head": (4, 0, 0), "hat": (-8, 0, 0)},
+        20: {"upper_arm.R": (22, 0, -108), "forearm.R": (10, 0, -62), "head": (-4, 0, 0)},
+        23: {"upper_arm.R": (40, 0, -104), "forearm.R": (52, 0, -40), "head": (4, 0, 0), "hat": (-8, 0, 0)},
+        30: {"upper_arm.R": (40, 0, 0), "forearm.R": (50, 0, 0), "head": (0, 0, 14), "hat": (4, 0, 6)},
+        48: {"upper_arm.R": (30, 0, 0), "forearm.R": (46, 0, 0), "head": (0, 0, 16), "hat": (0, 0, 8)},
+    },
     # A big wave with the left hand (the right may hold a mug). Loops every 0.8 s.
     "Wave": {
         0: {"upper_arm.L": (14, 0, 116), "forearm.L": (0, 0, 74), "head": (-6, 0, 6), "hat": (0, 0, 6)},

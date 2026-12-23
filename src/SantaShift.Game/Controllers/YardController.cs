@@ -476,7 +476,7 @@ public sealed class YardController : IScreen
     private DrinkEffect? _effect;
     private double _effectLeft, _effectLength = 1;
     private const float CocoaSeconds = 14;
-    private float _cocoaLeft, _stunned, _faceplantIn = -1, _drinking;
+    private float _knocking, _cocoaLeft, _stunned, _faceplantIn = -1, _drinking;
     private string? _line;
     private double _lineStart, _lineEnd;
 
@@ -508,6 +508,7 @@ public sealed class YardController : IScreen
         }
         _tokenPop = Math.Max(0, _tokenPop - Dt);
         _drinking = Math.Max(0, _drinking - Dt);
+        _knocking = _legs.Walking ? 0 : Math.Max(0, _knocking - Dt);
         _cocoaLeft = Math.Max(0, _cocoaLeft - Dt);
         if (_line != null && _time > _lineEnd) _line = null;
         if (_pendingLine is { } p && _time >= p.At)
@@ -733,8 +734,7 @@ public sealed class YardController : IScreen
         if (_voice is not { } v || _time < v.Start) return;
         double age = _time - v.Start;
         if (age > v.Seconds) { _voice = null; return; }
-        if (!_s.World.InFront(v.Head)) return;
-        var p = _s.World.ToUi(v.Head);
+        var p = _s.World.InFront(v.Head) ? _s.World.ToUi(v.Head) : new Vector2(480, 200); // looking the other way: still heard
         // Kept on the screen and clear of the prompt, however near the speaker stands.
         SpeechBubble.Draw(ui, v.Text, Math.Clamp(p.X, 150, 810), Math.Clamp(p.Y, 150, 440), (float)TavernChat.Scale(new TavernChat.Bubble(0, "", 0, v.Seconds), age), 16);
     }
@@ -838,6 +838,8 @@ public sealed class YardController : IScreen
         int n = _knocks.GetValueOrDefault(spot.Id, _random.Next(door.Lines.Length));
         _knocks[spot.Id] = n + 1;
         _s.Audio.Play(SoundIds.Knock);
+        _knocking = 1.6f;
+        _legs.FaceInstantly(spot.Z > 0 ? 0 : 180);
         Watch(() => Progress.TallyOnce("knock:" + spot.Id, "knocks_different"));
         Speak(spot.Id, door.Lines[n % door.Lines.Length], new Vector3((float)spot.X, 2.0f, (float)spot.Z + (spot.Z > 0 ? 1 : -1)), 0.75);
     }
@@ -1212,7 +1214,7 @@ public sealed class YardController : IScreen
         bool walking = _legs.Walking && _panel == Panel.None && Afoot;
         // A hot cocoa: blow on it, a long slurp with both hands, then the rest in whatever way today's elf fancies.
         bool cocoa = _cocoaLeft > CocoaSeconds - 11.2f && !_snow.Rolling && Afoot && _stunned <= 0;
-        var sip = _drinking > 0 ? _sip : !cocoa ? ElfGesture.None : (CocoaSeconds - _cocoaLeft) switch
+        var sip = _knocking > 0 ? ElfGesture.Knock : _drinking > 0 ? _sip : !cocoa ? ElfGesture.None : (CocoaSeconds - _cocoaLeft) switch
         {
             < 3.2f => ElfGesture.Blow,
             > 4.2f and < 7.0f => ElfGesture.Slurp,
@@ -1224,7 +1226,7 @@ public sealed class YardController : IScreen
         _elf.Effect = _effect;
         _elf.EffectStrength = EffectStrength;
         _elf.Steam = _cocoaLeft > 0;
-        _elf.Mug = _drinking > 0 || cocoa;
+        _elf.Mug = _knocking <= 0 && (_drinking > 0 || cocoa);
         _elf.Line = _line;
         _elf.LineScale = _line == null ? 0 : (float)Math.Min(1, Math.Min((_time - _lineStart) * 6, (_lineEnd - _time) * 5));
 

@@ -11,7 +11,7 @@ public enum ElfActivity { None, Hammering, Shovelling, Sitting, Throwing, Loungi
 /// Something done with the arms and head over whatever the legs are doing: each is an elf action of the same name. Drink, Gulp, Toast, Blow and
 /// Slurp are ways to empty a mug held in the right hand.
 /// </summary>
-public enum ElfGesture { None, Drink, Gulp, Toast, Blow, Slurp, Wave, Clap, Laugh, Talk, Think, Stretch, Rub, Keys, Cheer }
+public enum ElfGesture { None, Drink, Gulp, Toast, Blow, Slurp, Wave, Clap, Laugh, Talk, Think, Stretch, Rub, Keys, Cheer, Knock }
 
 /// <summary>What the elf is doing this frame, for its animation.</summary>
 /// <param name="Swings">Counts hammer swings; each increase plays one swing.</param>
@@ -36,7 +36,7 @@ public readonly record struct ElfPose(bool Walking, ElfActivity Activity, int Sw
 /// </summary>
 public sealed class ElfAnimator
 {
-    private enum Clip { Idle, Walk, Work, Shovel, Carry, Push, Sit, Cheer, Throw, Drink, Gulp, Toast, Blow, Slurp, Wave, Clap, Laugh, Talk, Think, Stretch, Rub, Keys, Dance, Lounge }
+    private enum Clip { Idle, Walk, Work, Shovel, Carry, Push, Sit, Cheer, Throw, Drink, Gulp, Toast, Blow, Slurp, Wave, Clap, Laugh, Talk, Think, Stretch, Rub, Keys, Dance, Lounge, Knock }
 
     /// <summary>Raylib samples glTF animations at 60 frames per second.</summary>
     private const float FramesPerSecond = 60f;

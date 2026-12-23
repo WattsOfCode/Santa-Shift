@@ -308,6 +308,9 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
         return true;
     }
 
+    /// <summary>Saves progress now: a browser tab can be closed at any moment.</summary>
+    public void SaveNow() => services.SaveProgress();
+
     /// <summary>Puts everything away.</summary>
     private void Stop()
     {

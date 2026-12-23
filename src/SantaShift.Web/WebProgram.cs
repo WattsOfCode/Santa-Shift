@@ -48,6 +48,7 @@ public static partial class WebProgram
     [JSImport("movedY", "page")] private static partial double MovedY();
     [JSImport("fullscreen", "page")] private static partial void Fullscreen(bool wanted);
     [JSExport] internal static void MouseTaken() => BrowserPage.MouseTaken = true;
+    [JSExport] internal static void SaveNow() => _app?.SaveNow();
     [JSExport] internal static void LeftFullscreen() => BrowserPage.LeftFullscreen = true;
 
     /// <summary>One turn of the game. Returns "" while all is well.</summary>

@@ -32,6 +32,22 @@ WebGL2RenderingContext.prototype.getSupportedExtensions = function () {
   return [...(listed.call(this) ?? []), 'OES_vertex_array_object', 'OES_texture_npot', 'OES_element_index_uint', 'ANGLE_instanced_arrays', 'WEBGL_depth_texture'];
 };
 
+// The game looks at the keys and buttons once per picture, so on a slow computer a quick tap could come and go unseen. A release that comes
+// before the press has been in a picture waits for the next one.
+let pictures = 1;
+const pressed = new Map();
+for (const [down, up, Kind, name] of [['keydown', 'keyup', KeyboardEvent, e => e.code], ['mousedown', 'mouseup', MouseEvent, e => 'button' + e.button]]) {
+  window.addEventListener(down, e => { if (!e.repeat) pressed.set(name(e), pictures); }, true);
+  window.addEventListener(up, e => {
+    if (!e.isTrusted || pressed.get(name(e)) !== pictures) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    const again = new Kind(up, { bubbles: true, cancelable: true, key: e.key, code: e.code, keyCode: e.keyCode, which: e.which, location: e.location, button: e.button, buttons: e.buttons, clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY });
+    const target = e.target, seen = pictures;
+    const wait = () => pictures > seen ? target.dispatchEvent(again) : requestAnimationFrame(wait);
+    requestAnimationFrame(wait);
+  }, true);
+}
+
 try {
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('This browser has no WebGL 2, which the game needs. Try an up-to-date Chrome, Edge or Firefox, or the download.');
   const [content, runtime] = await Promise.all([
@@ -72,7 +88,7 @@ try {
   });
   const game = (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).SantaShift.Web.WebProgram;
   canvas.addEventListener('mousedown', () => { canvas.focus(); if (wanted && !document.pointerLockElement) lock(); });
-  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { held = wanted; refused = false; $('hint').hidden = true; } else if (held && wanted) { held = false; game.MouseTaken(); } });
+  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { held = wanted; refused = false; $('hint').hidden = true; } else if (held && wanted) setTimeout(() => { if (held && wanted && !document.pointerLockElement) { held = false; game.MouseTaken(); } }, 120); });
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) game.LeftFullscreen(); });
   const args = [...new URLSearchParams(location.search)].flatMap(([k, v]) => k.startsWith('--') ? (v ? [k, v] : [k]) : []);
 
@@ -87,10 +103,12 @@ try {
   $('cover').hidden = true; $('canvas').focus();
   const turn = () => {
     const end = game.Frame();
-    running = true;
+    running = true; pictures++;
     if (end) { if (end !== 'done') fail(end); return; }
     window.afterFrame?.();
     requestAnimationFrame(turn);
   };
   requestAnimationFrame(turn);
+  const save = () => { try { game.SaveNow(); } catch { } };
+  window.addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 } catch (e) { fail(String(e?.stack ?? e)); }
