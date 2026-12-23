@@ -29,6 +29,19 @@ public class ControlBindingsTests : IDisposable
     }
 
     [Fact]
+    public void Settings_from_before_running_get_its_key_unless_the_player_already_uses_it()
+    {
+        var old = ControlBindings.Defaults();
+        old.Keys.Remove(ControlBindings.Run);
+        old.Pad.Remove(ControlBindings.Run);
+        Assert.Equal("LeftShift", old.Normalized().KeyAt(ControlBindings.Run, 0));
+        old.Keys[ControlBindings.Interact] = ["LeftShift", "Space"];
+        var kept = old.Normalized();
+        Assert.Equal("LeftShift", kept.KeyAt(ControlBindings.Interact, 0));
+        Assert.Equal("", kept.KeyAt(ControlBindings.Run, 0));
+    }
+
+    [Fact]
     public void Binding_a_key_takes_it_off_the_action_that_had_it()
     {
         var b = ControlBindings.Defaults();

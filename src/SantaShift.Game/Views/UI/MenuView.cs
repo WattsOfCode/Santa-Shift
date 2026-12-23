@@ -165,6 +165,7 @@ public sealed class MenuView
         [
             ("Move", $"{K(ControlBindings.MoveUp)} {K(ControlBindings.MoveLeft)} {K(ControlBindings.MoveDown)} {K(ControlBindings.MoveRight)}", "Left stick"),
             ("Look around", "Mouse", "Right stick"),
+            ("Run (on breaks)", K(ControlBindings.Run), B(ControlBindings.Run)),
             ("Use / pick up", K(ControlBindings.Interact), B(ControlBindings.Interact)),
             ("Hammer parts", string.Join(" ", ControlBindings.PartActions.Select(K)) + " or click",
                 string.Join(" ", ControlBindings.PartActions.Select(B))),
@@ -178,7 +179,7 @@ public sealed class MenuView
             ui.Text(ui.Fit(what, 16, 150), px + 24, ry + 2, 16, Palette.Snow);
             ui.Text(ui.Fit(keys, 16, 130), px + 230, ry + 3, 16, Palette.Gold, Align.Center);
             ui.Text(ui.Fit(pad, 16, 130), px + 370, ry + 3, 16, Palette.Gold, Align.Center);
-            ry += 40;
+            ry += 35;
         }
         ui.Text("At the bench, hammer the parts on in the order shown.", px + pw / 2, ry + 6, 14, Palette.Ice, Align.Center);
         ui.Text("Change any of these in Settings > Controls.", px + pw / 2, ry + 28, 14, Palette.Shade(Palette.Snow, 0.65f), Align.Center);

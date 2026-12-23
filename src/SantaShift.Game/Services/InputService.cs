@@ -149,6 +149,7 @@ public sealed class PlayerInputService : IInputService
         (ControlBindings.Part4, [InputAction.Part4]),
         (ControlBindings.CameraLeft, []), // held, read by Look()
         (ControlBindings.CameraRight, []),
+        (ControlBindings.Run, []),
         (ControlBindings.Drift, []),
         (ControlBindings.Throw, []),
     ];
@@ -252,13 +253,13 @@ public sealed class PlayerInputService : IInputService
     }
 
     private bool Held(string bind) =>
-        _keys[bind].Any(k => Raylib.IsKeyDown(k)) || _mouse[bind].Any(m => Raylib.IsMouseButtonDown(m)) || (_pad >= 0 && _buttons[bind] is { } b && Raylib.IsGamepadButtonDown(_pad, b));
+        _keys[bind].Any(k => InputNames.KeyDown(k)) || _mouse[bind].Any(m => Raylib.IsMouseButtonDown(m)) || (_pad >= 0 && _buttons[bind] is { } b && Raylib.IsGamepadButtonDown(_pad, b));
 
     public Vector2 Move()
     {
         float x = 0, y = 0;
         bool Down(string bind) =>
-            _keys[bind].Any(k => Raylib.IsKeyDown(k)) || _mouse[bind].Any(m => Raylib.IsMouseButtonDown(m)) ||
+            _keys[bind].Any(k => InputNames.KeyDown(k)) || _mouse[bind].Any(m => Raylib.IsMouseButtonDown(m)) ||
             (_pad >= 0 && _buttons[bind] is { } b && Raylib.IsGamepadButtonDown(_pad, b));
         if (Down(ControlBindings.MoveLeft)) x -= 1;
         if (Down(ControlBindings.MoveRight)) x += 1;
@@ -362,6 +363,17 @@ public sealed class PlayerInputService : IInputService
 /// <summary>Readable names for Raylib keys and controller buttons (Xbox layout), for prompts and the settings screen.</summary>
 public static class InputNames
 {
+    /// <summary>Debug builds only (--keys W,D,LeftShift): keys to treat as held, to try combinations without a keyboard.</summary>
+    public static KeyboardKey[] DebugKeys = [];
+
+    public static bool KeyDown(KeyboardKey key) => Raylib.IsKeyDown(key) || (DebugKeys.Length > 0 && DebugKeys.Contains(key));
+
+    /// <summary>Whether a key, mouse button or controller button is down this moment, by its name in the bindings (for the test on the Controls tab).</summary>
+    public static bool IsDown(string name) =>
+        name.StartsWith("Mouse") && Enum.TryParse<MouseButton>(name[5..], out var m) ? Raylib.IsMouseButtonDown(m)
+        : Enum.TryParse<KeyboardKey>(name, out var k) && k != KeyboardKey.Null ? InputNames.KeyDown(k)
+        : Enum.TryParse<GamepadButton>(name, out var b) && Raylib.IsGamepadAvailable(0) && Raylib.IsGamepadButtonDown(0, b);
+
     public static string Key(string name) => name switch
     {
         "" => "-",

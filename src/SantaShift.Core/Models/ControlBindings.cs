@@ -20,12 +20,15 @@ public sealed class ControlBindings
     /// </summary>
     public const string Drift = "Drift", Throw = "Throw";
 
+    /// <summary>On a break: held, the elf runs (on a controller a press keeps it running until it stops).</summary>
+    public const string Run = "Run";
+
     /// <summary>The bench part keys, key 1 first.</summary>
     public static readonly string[] PartActions = [Part1, Part2, Part3, Part4];
 
     /// <summary>Every action the player can rebind, in the order the settings screen lists them.</summary>
     public static readonly string[] Actions =
-        [MoveUp, MoveDown, MoveLeft, MoveRight, Interact, Part1, Part2, Part3, Part4, CameraLeft, CameraRight, Drift, Throw];
+        [MoveUp, MoveDown, MoveLeft, MoveRight, Interact, Part1, Part2, Part3, Part4, CameraLeft, CameraRight, Run, Drift, Throw];
 
     /// <summary>
     /// Whether two actions can be wanted at the same moment. The bench keys only work indoors and the sled and snowball keys
@@ -33,7 +36,7 @@ public sealed class ControlBindings
     /// </summary>
     public static bool Clash(string a, string b)
     {
-        static int Place(string action) => PartActions.Contains(action) ? 1 : action is Drift or Throw ? 2 : 0;
+        static int Place(string action) => PartActions.Contains(action) ? 1 : action is Run or Drift or Throw ? 2 : 0;
         int pa = Place(a), pb = Place(b);
         return pa == 0 || pb == 0 || pa == pb;
     }
@@ -52,7 +55,7 @@ public sealed class ControlBindings
             [Interact] = ["E", "Space"],
             [Part1] = ["One", "Kp1"], [Part2] = ["Two", "Kp2"], [Part3] = ["Three", "Kp3"], [Part4] = ["Four", "Kp4"],
             [CameraLeft] = ["Z", "Comma"], [CameraRight] = ["C", "Period"],
-            [Drift] = ["F", "RightControl"], [Throw] = ["MouseLeft", "V"],
+            [Run] = ["LeftShift", ""], [Drift] = ["F", "RightControl"], [Throw] = ["MouseLeft", "V"],
         },
         Pad = new()
         {
@@ -60,7 +63,7 @@ public sealed class ControlBindings
             [Interact] = "RightFaceDown",
             [Part1] = "RightFaceLeft", [Part2] = "RightFaceUp", [Part3] = "RightTrigger1", [Part4] = "LeftTrigger1",
             [CameraLeft] = "LeftTrigger2", [CameraRight] = "RightTrigger2",
-            [Drift] = "RightFaceLeft", [Throw] = "RightTrigger1",
+            [Run] = "LeftThumb", [Drift] = "RightFaceLeft", [Throw] = "RightTrigger1",
         },
     };
 

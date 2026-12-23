@@ -606,3 +606,12 @@ Format (GDD section 28): date, decision, reason, affected systems, validation, s
   head and the joint is at the first bend. It also stood clear of the brim at rest, because the hat leans back: its bottom edge is now level
   (`seat_hat` in make_models.py; `fix_elf_hat.py` applies both to elf.blend).
 - **Cocoa** is drunk in three stages, and any mug raised to drink now meets the mouth and tips.
+
+## 2026-12-23: Running on breaks, a key test, and the foot of the sled run
+- **Reason:** user request (run with Shift in free play) and play-test notes (several keys at once; the ground at the sled run looks unfinished).
+- **Run:** hold Left Shift (left stick click on a controller, until the elf stops). 65% faster outside, 35% indoors. Not in the workshop: a shift's
+  timing is balanced for walking. Supersedes "Shift is not a control". It is held, never tapped, because five taps open Windows' Sticky Keys.
+- **Speed bug found on the way:** `YardWalk.Move` holds a direction to length 1, so a faster pace was thrown away; the Peppermint drink's speed
+  never worked. The pace now goes into the time instead.
+- **Key test:** Settings > Controls lights up what is held. Many laptop keyboards can't report some sets of three keys, and this shows it.
+- **Sled run:** the coarse hill is sunk under the run, and the hollow carried on past both ends. `RunOut` fills it.

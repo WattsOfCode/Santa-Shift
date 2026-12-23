@@ -162,7 +162,40 @@ public sealed class OutdoorView
                 float shade = packed ? 0.86f + 0.05f * Hash((float)s + i * 5.3f) : 1.02f + 0.05f * Hash((float)s * 1.7f + i);
                 b.Quad(At(s, across[i]), At(s, across[i + 1]), At(s1, across[i + 1]), At(s1, across[i]), Snow(shade));
             }
+        RunOut(b, 0, -1);
+        RunOut(b, Course.Length, 1);
         return b;
+    }
+
+    /// <summary>
+    /// The snow beyond an end of the run. The coarse hill is sunk out of the run's way (BuildHills), and that hollow carries on past the ends;
+    /// this fills it: the banks sink away and the floor of the run opens out into the ground.
+    /// </summary>
+    /// <param name="onwards">1 past the finish, -1 behind the start.</param>
+    private void RunOut(MeshBuilder b, double s, int onwards)
+    {
+        const int reach = 18;
+        var c = Course.At(s);
+        double fx = c.DirX * onwards, fz = c.DirZ * onwards;
+        static double Smooth(double from, double to, double v) { double t = Math.Clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); }
+        Vector3 At(int f, int x)
+        {
+            double wx = c.X + fx * f - fz * x, wz = c.Z + fz * f + fx * x, aside = Math.Abs(x);
+            double ground = Ground.Height(wx, wz);
+            double open = c.Y + (ground - c.Y) * Math.Max(Smooth(2.3, 6.5, aside), Smooth(4, 12, f)); // a way out, level with the run
+            double cut = aside <= Course.HalfWidth + 0.4 ? c.Y + Course.Bank(x) : ground + 0.03;
+            double y = cut + (open - cut) * Smooth(0, 3.5, f) - 0.035; // just under the trodden trail that comes up to the sign
+            if (Math.Sqrt(f * f + aside * aside) > reach - 2.5) y -= 0.7; // its edge is tucked under the hill
+            return new Vector3((float)wx, (float)y, (float)wz);
+        }
+        for (int f = 0; f < reach; f++)
+            for (int x = -reach; x < reach; x++)
+            {
+                if (f * f + Math.Min(x * x, (x + 1) * (x + 1)) > reach * reach) continue;
+                float shade = 0.95f + 0.05f * Hash(f * 3.3f + x * 5.1f);
+                // Seen from above whichever way round this end runs.
+                b.Quad(At(f, x), At(f, x + 1), At(f + 1, x + 1), At(f + 1, x), Snow(shade));
+            }
     }
 
     private MeshBuilder BuildForest()

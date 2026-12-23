@@ -23,7 +23,7 @@ public sealed class BotInputService(int seed) : IInputService
         _move = _random.Next(5) == 0 ? Vector2.Zero : new Vector2(MathF.Cos(a), MathF.Sin(a));
         _look = new Vector2((float)_random.NextDouble() * 16 - 8, (float)_random.NextDouble() * 4 - 2);
         _held.Clear();
-        foreach (var b in new[] { ControlBindings.Drift, ControlBindings.Throw }) if (_random.Next(2) == 0) _held.Add(b);
+        foreach (var b in new[] { ControlBindings.Drift, ControlBindings.Throw, ControlBindings.Run }) if (_random.Next(2) == 0) _held.Add(b);
     }
 
     public Vector2 Move() => _move;

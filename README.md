@@ -19,6 +19,7 @@ Built in C# with .NET 10 and [Raylib-cs](https://github.com/ChrisDill/Raylib-cs)
 | Esc | Start | Pause (Esc also cancels the recycle prompt) |
 | Arrows, Enter, Esc, or the mouse (click; right click backs out) | D-pad, A, B | Menus |
 
+| Left Shift (hold) | Left stick click | Run, on breaks and in the village |
 | F | X | On the sled: drift (hold while steering), or brake |
 | Left click / V | RB | At the snowball range: hold to aim, let go to throw |
 

@@ -70,7 +70,7 @@ Tagline candidate: *You make the toys. Santa takes the credit.*
 **Theme: SHIFT.** Three connected readings: the elf works a scheduled *shift*; Santa *shifts* production rules during
 it; and each round *shifts* the work itself (letters start asking for toy variants with their own build combinations,
 then the instruction sheets go and the elf builds from memory). Shown through the shift
-clock, policy banners, requirement badges, the round counter and the review. Keyboard Shift is not a control.
+clock, policy banners, requirement badges, the round counter and the review. Keyboard Shift only makes the elf run on breaks.
 
 ---
 

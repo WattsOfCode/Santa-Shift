@@ -90,6 +90,9 @@ public sealed class CameraController
         return position;
     }
 
+    /// <summary>Degrees added to the view, for a sense of speed when running.</summary>
+    public float Widen { get; set; }
+
     /// <summary>0 = normal chase view, 1 = fully over the elf's shoulder.</summary>
     public float ShoulderBlend { get; private set; }
 
@@ -134,7 +137,7 @@ public sealed class CameraController
         var position = target + back * (DebugDistance ?? _cfg.Distance);
         // Out of the furniture, in the ordinary view only: leaning in over a table, the table is the very thing to look at.
         position = ClearOf(target, position);
-        float fov = _cfg.FovDegrees;
+        float fov = _cfg.FovDegrees + Widen;
 
         if (ShoulderBlend > 0 && _lastWork is { } focus)
         {

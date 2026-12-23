@@ -18,9 +18,10 @@ public enum ElfGesture { None, Drink, Gulp, Toast, Blow, Slurp, Wave, Clap, Laug
 /// <param name="Pushing">Pushing the toy cart: both arms take the Push pose (hands on its handle) over the walk.</param>
 /// <param name="Cheering">Both arms up and waving over whatever the legs do: a cheer, or a panic.</param>
 /// <param name="Drinking">Lifting a mug in the right hand.</param>
+/// <param name="Pace">How quickly the legs go: above 1 when running.</param>
 /// <param name="Gesture">Anything else for the arms and head; played from the start each time it changes.</param>
 public readonly record struct ElfPose(bool Walking, ElfActivity Activity, int Swings, bool Carrying = false, bool Pushing = false,
-    bool Cheering = false, bool Drinking = false, ElfGesture Gesture = ElfGesture.None)
+    bool Cheering = false, bool Drinking = false, ElfGesture Gesture = ElfGesture.None, float Pace = 1)
 {
     public bool Hammering => Activity == ElfActivity.Hammering;
 }
@@ -130,7 +131,7 @@ public sealed class ElfAnimator
             (_current, _time, _blend) = (wanted, 0, 0);
         }
 
-        _time += dt;
+        _time += _current == Clip.Walk ? dt * pose.Pace : dt;
         _previousTime += dt;
         _swingTime += dt;
         _blend = Math.Min(1f, _blend + dt / BlendSeconds);

@@ -27,7 +27,7 @@ public sealed class SettingsView
         [ControlBindings.Interact] = "Use / pick up", [ControlBindings.Part1] = "Part 1",
         [ControlBindings.Part2] = "Part 2", [ControlBindings.Part3] = "Part 3", [ControlBindings.Part4] = "Part 4",
         [ControlBindings.CameraLeft] = "Turn camera left", [ControlBindings.CameraRight] = "Turn camera right",
-        [ControlBindings.Drift] = "Sled: drift / brake", [ControlBindings.Throw] = "Throw snowball",
+        [ControlBindings.Run] = "Run (on breaks)", [ControlBindings.Drift] = "Sled: drift / brake", [ControlBindings.Throw] = "Throw snowball",
     };
 
     public void Draw(UiCanvas ui, SettingsMenu m)
@@ -269,9 +269,11 @@ public sealed class SettingsView
         const float cellW = 108;
         string[] heads = ["Key", "Key 2", "Controller"];
         for (int i = 0; i < 3; i++) ui.Text(heads[i], colX[i] + cellW / 2, RowsTop - 22, 13, Palette.Ice, Align.Center);
+        // A keyboard that can't manage three keys at once shows itself here: only what reaches the game lights up.
+        ui.Text("Test: what you hold lights up green", X + 40, RowsTop - 22, 13, Palette.Ice);
 
         var actions = ControlBindings.Actions;
-        const float rowH = 19;
+        const float rowH = 18;
         for (int r = 0; r < actions.Length; r++)
         {
             int row = r + 1;
@@ -285,8 +287,9 @@ public sealed class SettingsView
                 bool cell = selected && m.Column == col;
                 string text = cell && m.Capturing ? "Press..."
                     : col < ControlBindings.KeySlots ? InputNames.Key(c.KeyAt(actions[r], col)) : InputNames.Button(c.PadFor(actions[r]));
-                ui.FillRounded(colX[col], y - 2, cellW, rowH - 4, cell ? (m.Capturing ? Palette.Berry : Palette.Gold) : Palette.WithAlpha(Palette.Snow, 28), 0.35f);
-                ui.Text(ui.Fit(text, 14, cellW - 8), colX[col] + cellW / 2, y - 1, 14, cell && !m.Capturing ? Palette.Ink : Palette.Snow, Align.Center);
+                bool down = !m.Capturing && InputNames.IsDown(col < ControlBindings.KeySlots ? c.KeyAt(actions[r], col) : c.PadFor(actions[r]));
+                ui.FillRounded(colX[col], y - 2, cellW, rowH - 4, down ? Festive.HollyLight : cell ? (m.Capturing ? Palette.Berry : Palette.Gold) : Palette.WithAlpha(Palette.Snow, 28), 0.35f);
+                ui.Text(ui.Fit(text, 14, cellW - 8), colX[col] + cellW / 2, y - 1, 14, cell && !m.Capturing && !down ? Palette.Ink : Palette.Snow, Align.Center);
                 Hits.Add(CellId(row, col), colX[col], y - 2, cellW, rowH - 4);
             }
         }

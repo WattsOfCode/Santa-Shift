@@ -251,9 +251,10 @@ public sealed class YardController : IScreen
         }
         var (dx, dz) = _legs.ReadMove(camera.ToFloorDirection(move), working: false, dt: Dt);
         bool rolling = _place == Place.Yard && _snow.Rolling;
-        double pace = rolling ? 0.62 : _effect == DrinkEffect.Sparkle ? 1.3 : 1;
+        Run(move != Vector2.Zero && !rolling);
+        double pace = (rolling ? 0.62 : _effect == DrinkEffect.Sparkle ? 1.3 : 1) * (1 + (_place == Place.Yard ? OutdoorRun : IndoorRun) * _running);
         var before = _at;
-        _at = walk.Move(_at, dx * pace, dz * pace, Dt);
+        _at = walk.Move(_at, dx, dz, Dt * pace); // by the time, not the direction: that is held to a walk's length
         double stepped = Math.Sqrt(Math.Pow(_at.X - before.X, 2) + Math.Pow(_at.Z - before.Z, 2));
         Footsteps(stepped);
         if (rolling)
@@ -268,6 +269,26 @@ public sealed class YardController : IScreen
         if (_place == Place.Yard) UseSnow();
     }
 
+    /// <summary>How much faster than a walk: flat out over the snow, more of a trot among the furniture.</summary>
+    private const float OutdoorRun = 0.65f, IndoorRun = 0.35f;
+
+    /// <summary>0 = walking, 1 = running; it eases between them.</summary>
+    private float _running;
+    private bool _runPressed, _padRuns;
+    private double _hasRun;
+
+    /// <summary>Running is for as long as the key is held; on a controller, where holding a stick in is awkward, from a press until the elf stops.</summary>
+    private void Run(bool moving)
+    {
+        bool held = _s.Input.IsHeld(ControlBindings.Run);
+        if (_s.Input.UsingGamepad && held && !_runPressed) _padRuns = !_padRuns;
+        if (!moving || !_s.Input.UsingGamepad) _padRuns = false;
+        _runPressed = held;
+        bool run = moving && (_s.Input.UsingGamepad ? _padRuns : held);
+        _running = Math.Clamp(_running + (run ? Dt : -Dt) / 0.18f, 0, 1);
+        if (run) _hasRun += Dt;
+    }
+
     private double _strideLeft = 0.4;
     private int _lastStep;
 
@@ -278,6 +299,7 @@ public sealed class YardController : IScreen
         if (_strideLeft > 0) return;
         _strideLeft = 1.5;
         var set = _place == Place.Yard ? SoundIds.SnowSteps : SoundIds.Footsteps;
+        if (_running > 0.6f && _place == Place.Yard) _yard.Puff(Drawn().At + new Vector3(0, (float)_yard.Outdoors.Paths.Height(_at.X, _at.Z) + 0.05f, 0), 4, 0.4f); // kicking up the snow
         _lastStep = (_lastStep + 1 + _random.Next(set.Length - 1)) % set.Length;
         // Left and right feet sound from slightly either side.
         _s.Audio.Play(set[_lastStep], 0.93f + 0.14f * (float)_random.NextDouble(), pan: _lastStep % 2 == 0 ? 0.42f : 0.58f);
@@ -1165,7 +1187,7 @@ public sealed class YardController : IScreen
             _ => ElfGesture.None,
         };
         _elf.Pose = new ElfPose(walking, _place == Place.Range ? ElfActivity.Throwing : ElfActivity.None, _throws, Pushing: _snow.Rolling && _place == Place.Yard,
-            Cheering: _stunned > 0, Gesture: sip);
+            Cheering: _stunned > 0, Gesture: sip, Pace: 1 + 0.45f * _running);
         _elf.Effect = _effect;
         _elf.EffectStrength = EffectStrength;
         _elf.Steam = _cocoaLeft > 0;
@@ -1173,6 +1195,8 @@ public sealed class YardController : IScreen
         _elf.Line = _line;
         _elf.LineScale = _line == null ? 0 : (float)Math.Min(1, Math.Min((_time - _lineStart) * 6, (_lineEnd - _time) * 5));
 
+        float widen = _s.Settings.ReducedMotion || !walking ? 0 : 7 * _running;
+        foreach (var c in new[] { _yardCamera, _hallCamera, _barnCamera, _tavernCamera }) c.Widen += (widen - c.Widen) * Math.Min(1, dt * 6);
         var pixels = _s.Content.Tuning.MetresToPixels(at.X, at.Z);
         switch (_place)
         {
@@ -1316,6 +1340,15 @@ public sealed class YardController : IScreen
         }
         if (_run is { Tipsy: true } or { HasMittens: true })
             ui.Text((_run!.HasMittens ? "Warm Mittens   " : "") + (_run.Tipsy ? "Tipsy Shift +15%" : ""), 24, 50, 14, Palette.Gold);
+
+        // Until the player has tried it.
+        if (_hasRun < 1.5 && _panel == Panel.None && _s.Input.LabelFor(ControlBindings.Run) is var key and not ("" or "-"))
+        {
+            string text = _s.Input.UsingGamepad ? $"{key}  Run" : $"Hold {key} to run";
+            float w = ui.MeasureText(text, 14) + 22, y = _run is { Tipsy: true } or { HasMittens: true } ? 72 : 50;
+            ui.FillRounded(10, y, w, 24, Palette.WithAlpha(Palette.Ink, 190), 0.5f);
+            ui.Text(text, 21, y + 4, 14, Palette.Snow);
+        }
 
         if (_feedback.SantaText is { } intro && _panel == Panel.None)
         {
