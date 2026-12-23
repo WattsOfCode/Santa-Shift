@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG || TOOLS
 using System.Numerics;
 using SantaShift.Core.Models;
 

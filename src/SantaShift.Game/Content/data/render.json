@@ -1,8 +1,8 @@
 // Display settings for the Raylib window (not gameplay).
-// The 3D picture is drawn at the window's resolution times Settings > Game > 3D resolution (50-150%), never wider
+// The 3D picture is drawn at the window's resolution times Settings > Display > 3D resolution (50-150%), never wider
 // than maxRenderWidth, then edge-smoothed (FXAA) and scaled to the window. The UI always uses the 960 x 540 canvas.
 // With followWindow false, the picture is always internalWidth x internalHeight (cost stays flat on big screens).
-// The frame rate is a player setting (Settings > Game > Frame rate, 120 by default), not set here.
+// The frame rate is a player setting (Settings > Display > Frame rate), not set here.
 {
   "followWindow": true,
   "maxRenderWidth": 2560,
@@ -46,9 +46,8 @@
   },
 
   // Source-based lighting (fireplace, lanterns, windows and tree light the cabin; see Views/World/Lighting.cs).
-  // quality: "high" = 16 lights, "medium" = 8, "low" = 4 lights with no haze or vignette (for weak devices).
+  // How many lights are used is the player's choice: Settings > Display > Graphics quality.
   "lighting": {
-    "quality": "high",
     "exposure": 2.0,              // overall brightness after tone mapping
     "emissiveBoost": 1.3,         // how strongly flames, lantern glass and windows glow
     "ambientSky": [0.16, 0.16, 0.22],      // soft light from above (cool)

@@ -6,12 +6,12 @@ using SantaShift.Game.Views.UI;
 
 namespace SantaShift.Game.Controllers;
 
-public enum SettingsTab { Sound, Controls, Game, Credits }
+public enum SettingsTab { Sound, Display, Controls, Game, Credits }
 
 /// <summary>
 /// The settings screen, opened from the title or the pause menu: Sound (volumes, mute), Controls (two keys and one
-/// controller button per action, rebound by pressing them) and Game (reduced motion, look speed, camera, picture,
-/// tutorial guide, frame rate), plus Credits (who made it and what it is built with, from credits.json).
+/// controller button per action, rebound by pressing them), Display (frame rate, fullscreen, quality, resolution) and Game (reduced
+/// motion, look speed, camera, tutorial guide), plus Credits (who made it and what it is built with, from credits.json).
 /// Works the same with keyboard or controller. Changes apply at once and are saved when it closes.
 /// </summary>
 public sealed class SettingsMenu(GameServices s)
@@ -51,7 +51,7 @@ public sealed class SettingsMenu(GameServices s)
     /// <summary>The progress was just erased (the row says so until the menu closes).</summary>
     public bool ResetDone { get; private set; }
 
-    public const int WinterBreaksRow = 9, ResetProgressRow = 10;
+    public const int WinterBreaksRow = 6, ResetProgressRow = 7, DisplayRows = 6;
 
     /// <param name="canResetProgress">False from the pause menu: progress can only be erased between runs.</param>
     public void Open(SettingsTab tab = SettingsTab.Sound, bool canResetProgress = true)
@@ -72,6 +72,7 @@ public sealed class SettingsMenu(GameServices s)
     public int RowCount => Tab switch
     {
         SettingsTab.Sound => 4,
+        SettingsTab.Display => DisplayRows,
         SettingsTab.Controls => ControlBindings.Actions.Length + 1, // + reset
         SettingsTab.Credits => 0, // nothing to change: only the tab bar
         _ => ResetProgressRow,
@@ -104,6 +105,7 @@ public sealed class SettingsMenu(GameServices s)
             case SettingsTab.Sound: UpdateSound(step, confirm); break;
             case SettingsTab.Controls: UpdateControls(step, confirm, clear); break;
             case SettingsTab.Game: UpdateGame(step, confirm); break;
+            case SettingsTab.Display: UpdateDisplay(step, confirm); break;
         }
     }
 
@@ -159,6 +161,7 @@ public sealed class SettingsMenu(GameServices s)
                 case SettingsTab.Sound: UpdateSound(0, confirm: true); break;
                 case SettingsTab.Controls: if (r == RowCount) UpdateControls(0, confirm: true, clear: false); break; // only Reset acts
                 case SettingsTab.Game: UpdateGame(0, confirm: true); break;
+                case SettingsTab.Display: UpdateDisplay(_mouse.At.X < SettingsView.ChoiceMiddle ? -1 : 1, confirm: false); break; // the left arrow steps back
             }
             return true;
         }
@@ -185,7 +188,7 @@ public sealed class SettingsMenu(GameServices s)
     {
         (SettingsTab.Sound, 1 or 2 or 3) => (0f, 1f, 0.05f),
         (SettingsTab.Game, 2 or 3) => (0.25f, 3f, 0.25f),
-        (SettingsTab.Game, 6) => (0.5f, 1.5f, 0.1f),
+        (SettingsTab.Display, 4) => (0.5f, 1.5f, 0.1f),
         _ => null,
     };
 
@@ -235,18 +238,8 @@ public sealed class SettingsMenu(GameServices s)
                 if (step != 0 || confirm)
                     st.CameraFollow = (CameraFollow)(((int)st.CameraFollow + (step < 0 ? 2 : 1)) % 3);
                 break;
-            case 5: if (step != 0 || confirm) st.SmoothEdges = !st.SmoothEdges; break;
-            case 6: st.RenderScale = Nudge(st.RenderScale, step * 0.1f, 0.5f, 1.5f); break;
-            case 7:
+            case 5:
                 if (step != 0 || confirm) st.TutorialHelpers = !st.TutorialHelpers;
-                break;
-            case 8:
-                if (step != 0 || confirm)
-                {
-                    var rates = Settings.FrameRates;
-                    int at = Math.Max(0, Array.IndexOf(rates, st.FrameRate));
-                    st.FrameRate = rates[(at + (step < 0 ? rates.Length - 1 : 1)) % rates.Length]; // applied by the game loop
-                }
                 break;
             case WinterBreaksRow:
                 if (step != 0 || confirm) st.WinterBreaks = !st.WinterBreaks;
@@ -262,6 +255,27 @@ public sealed class SettingsMenu(GameServices s)
                 break;
         }
         if (step != 0 || confirm) Beep();
+    }
+
+    /// <summary>Everything here is applied by the game loop on the next frame, so the player sees it at once.</summary>
+    private void UpdateDisplay(int step, bool confirm)
+    {
+        if (step == 0 && !confirm) return;
+        var st = s.Settings;
+        switch (Row)
+        {
+            case 1:
+                var rates = Settings.FrameRates;
+                int at = Math.Max(0, Array.IndexOf(rates, st.FrameRate));
+                st.FrameRate = rates[(at + (step < 0 ? rates.Length - 1 : 1)) % rates.Length];
+                break;
+            case 2: st.Fullscreen = !st.Fullscreen; break;
+            case 3: st.Graphics = (GraphicsQuality)(((int)st.Graphics + (step < 0 ? 2 : 1)) % 3); break;
+            case 4: st.RenderScale = Nudge(st.RenderScale, step * 0.1f, 0.5f, 1.5f); break;
+            case 5: st.SmoothEdges = !st.SmoothEdges; break;
+            case 6: st.ShowFrameRate = !st.ShowFrameRate; break;
+        }
+        Beep();
     }
 
     private void UpdateControls(int step, bool confirm, bool clear)

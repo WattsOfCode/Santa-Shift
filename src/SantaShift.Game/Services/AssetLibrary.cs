@@ -1,4 +1,5 @@
 using Raylib_cs;
+using System.Numerics;
 using SantaShift.Core.Content;
 
 namespace SantaShift.Game.Services;
@@ -112,7 +113,13 @@ public sealed class AssetLibrary : IAssetLibrary
             string path = Path.Combine(_modelDirectory, name);
             if (!File.Exists(path)) continue;
             var model = Raylib.LoadModel(path);
-            if (model.MeshCount > 0) { prepare?.Invoke(model); _models[name] = model; }
+            if (model.MeshCount > 0)
+            {
+                // The elf's hat is recoloured in play (see ElfFigure.SetHat), so its red keeps a mesh of its own.
+                model = MeshMerger.Merge(model, name == ElfModel ? c => Math.Abs(c.R - 186) + Math.Abs(c.G - 45) + Math.Abs(c.B - 51) < 40 : null);
+                prepare?.Invoke(model);
+                _models[name] = model;
+            }
             else { Raylib.UnloadModel(model); continue; }
 
             if (model.Skeleton.BoneCount == 0) continue;
@@ -129,6 +136,19 @@ public sealed class AssetLibrary : IAssetLibrary
             }
             _animations[name] = ((nint)anims, list);
         }
+    }
+
+    /// <summary>
+    /// Draws every model once, unseen, while the game loads: a graphics driver only really takes a model in when it is first drawn, and
+    /// that shouldn't happen in the middle of a shift.
+    /// </summary>
+    public void WarmUp(RenderTexture2D target)
+    {
+        Raylib.BeginTextureMode(target);
+        Raylib.BeginMode3D(new Camera3D { Position = new(0, 2, 12), Target = Vector3.Zero, Up = Vector3.UnitY, FovY = 60, Projection = CameraProjection.Perspective });
+        foreach (var model in _models.Values) Raylib.DrawModel(model, Vector3.Zero, 1, Color.White);
+        Raylib.EndMode3D();
+        Raylib.EndTextureMode();
     }
 
     public IReadOnlyList<ModelAnimation> Animations(string fileName) =>

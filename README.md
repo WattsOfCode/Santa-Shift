@@ -93,14 +93,15 @@ is data: `yard.json`, `tavern.json`, `advent.json`, `shop.json`, `northpole.json
 to confirm (move or Esc to cancel), or click Punch out / Keep working. The shift is scored as if time had run out, so with the quota met it's a safe pass;
 short of it, the run ends.
 
-**Frame rate.** The game draws at 120 fps by default (Settings > Game > Frame rate: 60, 120, 144, match display or
-unlimited) while the rules step at 60 Hz, with movement smoothed between steps. On a laptop running on battery, NVIDIA
+**Display.** Settings > Display has the frame rate (match my monitor, which new players start with, 30 to 360, or unlimited), fullscreen
+(also F11 or Alt+Enter), graphics quality, 3D resolution, edge smoothing and a frame rate counter. The rules step at 60 Hz whatever the
+frame rate, with movement smoothed between steps. On a laptop running on battery, NVIDIA
 Battery Boost can hold games to 30 fps: plug in or turn it off.
 
 ## Player downloads (Windows and Mac)
 
 Players don't need this repository or .NET. Double-click **`tools\release\make_player_download.cmd`** (needs the .NET
-10 SDK and Python) to make three downloads in `publish\`, about 45 MB each:
+10 SDK and Python) to make three downloads in `publish\`, about 60 MB each:
 
 | Download | For | First launch |
 |---|---|---|

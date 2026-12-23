@@ -581,3 +581,17 @@ Format (GDD section 28): date, decision, reason, affected systems, validation, s
 - **Drinking** has five styles, picked per elf and per sip, so a full tavern never lifts its mugs together.
 - **Reduced Motion** holds Santa's small movements still; people still walk, as the villagers did before.
 - **Validation:** see WinterTests (every stop can be reached; eight minutes of rounds with nobody walking through furniture or sharing a stop).
+
+## 2026-12-23: Ready for itch.io: speed, a Display tab and a new title screen
+- **Reason:** user request before uploading: check the files, make it as fast as possible, let players pick a frame rate that suits their monitor,
+  and a fresh start menu.
+- **Where the time went:** measured, not guessed. Half the resolution or a quarter of the lights changed nothing, so it wasn't the graphics card: it
+  was over a thousand draw calls a frame, one for each colour of each model. `MeshMerger` now welds a model's plain colours into its vertices when it is
+  loaded. At 1080p on the development PC: village lane 6.7 to 1.5 ms, workshop 4.3 to 1.4, Santa's hall 2.4 to 1.0. The picture is the same.
+- **Pauses:** the walkers' map is worked out once, at load (it cost 80 to 110 ms at every break); saving happens on a worker (`BackgroundStore`);
+  every model is drawn once, unseen, at load; player downloads are precompiled (ReadyToRun), with an ordinary build as the fallback.
+- **Display tab.** New players match their monitor instead of 120 fps: no tearing and no wasted work on a 60 Hz laptop. Supersedes the 120 default
+  of 2026-11-07; anyone who already has settings keeps theirs. Quality used to be a line in render.json; now it is a setting.
+- **Title screen:** the village itself, seen from four places in turn (one, standing still, with Reduced Motion).
+- **Not measured:** a laptop without a graphics card. `--profile` prints every frame over 12 ms and what it was doing. Test builds of a release can
+  be made with `-p:DefineConstants=TOOLS`.

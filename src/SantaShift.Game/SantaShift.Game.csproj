@@ -7,6 +7,9 @@
     <RootNamespace>SantaShift.Game</RootNamespace>
     <AssemblyName>SantaShift</AssemblyName>
     <ApplicationIcon>Icon\santa_shift.ico</ApplicationIcon> <!-- Explorer / taskbar icon of SantaShift.exe; drawn by tools/icon/make_icon.py -->
+    <!-- Player downloads ship compiled for the machine (ReadyToRun), so nothing has to be compiled the first time it is used in play. -->
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
+    <TieredPGO>false</TieredPGO> <!-- no recompiling of busy code while playing: steadier frames -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks> <!-- Raylib pointers: model materials (lighting shader), animations and bone matrices -->
   </PropertyGroup>
 
@@ -21,6 +24,8 @@
   <ItemGroup>
     <!-- Data, models, textures and audio are copied next to the executable. -->
     <None Update="Content\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Not for players: folder placeholders, and two models nothing uses any more. -->
+    <None Remove="Content\**\.gitkeep;Content\models\prop_door.glb;Content\models\village_stable.glb" />
     <!-- The licence, credits and notices ship with every build, next to the executable. -->
     <None Include="..\..\LICENSE.txt;..\..\THIRD_PARTY_NOTICES.md;..\..\ASSET_CREDITS.md" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
   </ItemGroup>

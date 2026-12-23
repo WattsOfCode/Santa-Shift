@@ -25,14 +25,17 @@ public sealed class JsonFileStore(string directory) : ISaveStore
         }
     }
 
-    public bool Save<T>(string name, T value) where T : class
+    public bool Save<T>(string name, T value) where T : class => Write(name, JsonSerializer.Serialize(value, JsonDefaults.Options));
+
+    /// <summary>Writes a record that is already text. False if the folder can't be written to.</summary>
+    public bool Write(string name, string text)
     {
         try
         {
             System.IO.Directory.CreateDirectory(Directory);
             string path = PathFor(name);
             string temp = path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(value, JsonDefaults.Options));
+            File.WriteAllText(temp, text);
             File.Move(temp, path, overwrite: true); // write-then-rename: a crash never leaves half a file
             return true;
         }

@@ -50,6 +50,9 @@ public sealed class UiCanvas
 
     public void Fill(float x, float y, float w, float h, Color c) => Raylib.DrawRectangleRec(ToScreen(x, y, w, h), c);
 
+    /// <summary>A box that changes smoothly from one colour at its left edge to another at its right.</summary>
+    public void FillAcross(float x, float y, float w, float h, Color left, Color right) => Raylib.DrawRectangleGradientEx(ToScreen(x, y, w, h), left, left, right, right);
+
     public void FillRounded(float x, float y, float w, float h, Color c, float roundness = 0.25f) =>
         Raylib.DrawRectangleRounded(ToScreen(x, y, w, h), roundness, 6, c);
 

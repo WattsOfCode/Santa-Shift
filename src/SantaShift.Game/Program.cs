@@ -47,9 +47,11 @@ public static class Program
         File.WriteAllText(ErrorLogPath, text);
     }
 
+    // Not precompiled: this method's debug half crashes .NET 10.0.8's ReadyToRun compiler (test builds with TOOLS defined).
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoOptimization)]
     private static LaunchOptions ParseOptions(string[] args)
     {
-#if DEBUG
+#if DEBUG || TOOLS
         // Debug-only automation: --screenshot <file.png> [--frame N] [--workshop] [--yaw deg] [--pitch deg] [--profile]
         //   [--list] [--carry toy[:assembled|:botched][:ribbon][:v=variant] | coal | supply]
         //   [--assemble partsPlaced [toy[:variant]]] [--cart partsBuilt] [--swing-every frames]
@@ -74,6 +76,7 @@ public static class Program
             else if (args[i] == "--memo" && i + 1 < args.Length) Controllers.WorkshopController.DebugMemo = Enum.Parse<Core.Models.SantaEventType>(args[++i], true);
             else if (args[i] == "--tray" && i + 1 < args.Length) Controllers.WorkshopController.DebugTray = args[++i].Split(',');
             else if (args[i] == "--photo" && i + 1 < args.Length) App.GameApp.DebugPhoto = args[++i].Split(',').Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            else if (args[i] == "--title-at" && i + 1 < args.Length && double.TryParse(args[++i], System.Globalization.CultureInfo.InvariantCulture, out double titleAt)) Controllers.TitleController.DebugTime = titleAt;
             else if (args[i] == "--busy" && i + 1 < args.Length) Controllers.YardController.DebugBusy = args[++i].Split(',');
             else if (args[i] == "--santa-clock" && i + 1 < args.Length && float.TryParse(args[++i], System.Globalization.CultureInfo.InvariantCulture, out float clock)) Views.World.ClausView.DebugClock = clock;
             else if (args[i] == "--perks") perks = true;

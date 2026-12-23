@@ -8,59 +8,127 @@ namespace SantaShift.Game.Views.UI;
 /// <summary>Title screen and pause / READY overlays.</summary>
 public sealed class MenuView
 {
-    /// <param name="time">Seconds, for the drifting snow and swaying baubles.</param>
+    /// <summary>What the title screen shows about the player so far.</summary>
+    public readonly record struct TitleFacts(int Best, int BestRound, int Tokens, int DoorsReady);
+
+    /// <summary>The title screen, over the village at night: the name and the menu down the left, how the player is doing on the right.</summary>
+    /// <param name="time">Seconds, for the swaying baubles.</param>
     /// <param name="reducedMotion">Keeps everything still.</param>
     /// <param name="selected">The highlighted item: 0 start, 1 mode, 2 village, 3 unlocks, 4 settings, 5 quit.</param>
-    public void DrawTitle(UiCanvas ui, GameMode mode, int best, int bestRound, double time, bool reducedMotion, int selected,
-        IInputService input)
+    public void DrawTitle(UiCanvas ui, GameMode mode, TitleFacts facts, double time, bool reducedMotion, int selected, IInputService input)
     {
-        ui.Fill(0, 0, UiCanvas.Width, UiCanvas.Height, Palette.WithAlpha(Palette.Ink, 185));
-        Festive.Snowfall(ui, time, moving: !reducedMotion);
-        DrawGarland(ui, time, reducedMotion);
-        DrawTitleWithCanes(ui, time, reducedMotion);
-        ui.Text("You make the toys. Santa takes the credit.", 480, 146, 22, Palette.Gold, Align.Center);
-        ui.Text("Finish your shift in Santa's workshop while your boss keeps shifting the rules.", 480, 184, 16, Palette.Snow, Align.Center);
+        // Dark behind the words, clearing towards the village.
+        ui.FillAcross(0, 0, 330, UiCanvas.Height, Palette.WithAlpha(TitleNight, 235), Palette.WithAlpha(TitleNight, 195));
+        ui.FillAcross(330, 0, 290, UiCanvas.Height, Palette.WithAlpha(TitleNight, 195), Palette.WithAlpha(TitleNight, 0));
+        ui.Fill(0, 508, UiCanvas.Width, 32, Palette.WithAlpha(TitleNight, 150));
+        DrawTitleBaubles(ui, time, reducedMotion);
 
-        string modeText = mode == GameMode.Relaxed ? "Relaxed" : "Standard";
-        string[] items = ["Start shift", $"Mode:  {modeText}", "Visit the village", "Unlocks", "Settings", "Quit"];
-        float y = TitleItemsTop;
-        for (int i = 0; i < items.Length; i++, y += TitleItemStep)
-            MenuItem(ui, items[i], y, i == selected, arrows: i == 1);
-        ui.Text(mode == GameMode.Relaxed ? "Longer deadlines and a quota of 6: a gentler shift." : "Meet the quota to reach the next round. Miss it and the run is over.",
-            480, 448, 15, Palette.Ice, Align.Center);
-        if (best > 0) ui.Text($"Best ({mode}): {best} points, round {bestRound}", 480, 472, 15, Palette.Shade(Palette.Ice, 0.85f), Align.Center);
+        SnowCapped(ui, "The", TitleX + 2, 40, 30, 1.5f);
+        SnowCapped(ui, "SANTA SHIFT", TitleX, 62, 74, 2.5f);
+        ui.Text("You make the toys. Santa takes the credit.", TitleX + 2, 146, 20, Palette.Gold);
+
+        string[] labels = ["Start shift", "Mode", "Visit the village", "Unlocks", "Settings", "Quit"];
+        for (int i = 0; i < labels.Length; i++)
+        {
+            var r = TitleItem(i);
+            bool on = i == selected;
+            if (i == 0) // the way in: big, and warm even when it isn't chosen
+            {
+                ui.FillRounded(r.X + 3, r.Y + 4, r.Width, r.Height, Palette.WithAlpha(TitleNight, 200), 0.4f);
+                ui.FillRounded(r.X, r.Y, r.Width, r.Height, on ? Palette.Gold : Palette.Berry, 0.4f);
+                ui.Text(labels[i], r.X + r.Width / 2, r.Y + 11, 28, on ? Palette.Ink : Palette.Snow, Align.Center);
+                if (!on) continue;
+                Festive.HollySprig(ui, r.X + 6, r.Y + 6, 1f, 1f, 0.75f, -0.2f);
+                Festive.HollySprig(ui, r.X + r.Width - 6, r.Y + 6, -1f, 1f, 0.75f, 0.2f);
+                continue;
+            }
+            if (on)
+            {
+                ui.FillRounded(r.X, r.Y, r.Width, r.Height, Palette.WithAlpha(Palette.Gold, 48), 0.4f);
+                ui.FillRounded(r.X, r.Y + 5, 4, r.Height - 10, Palette.Gold, 1);
+            }
+            ui.Text(labels[i], r.X + 18, r.Y + 7, 20, on ? Palette.Gold : Palette.Snow);
+            if (i != 1) continue;
+            // The mode is a switch between two words.
+            string[] modes = ["Standard", "Relaxed"];
+            for (int k = 0; k < 2; k++)
+            {
+                bool chosen = (mode == GameMode.Relaxed) == (k == 1);
+                float x = r.X + 104 + k * 96;
+                ui.FillRounded(x, r.Y + 4, 92, r.Height - 8, chosen ? Palette.Pine : Palette.WithAlpha(Palette.Snow, 22), 0.5f);
+                ui.Text(modes[k], x + 46, r.Y + 8, 17, chosen ? Palette.Snow : Palette.Shade(Palette.Snow, 0.7f), Align.Center);
+            }
+        }
+        string about = selected switch
+        {
+            1 => mode == GameMode.Relaxed ? "Longer deadlines and smaller quotas: a gentler shift." : "Meet the quota or the run is over. Santa expects results.",
+            2 => "No clock, no quota: just snow, cocoa and a visit to Santa.",
+            3 => "Hats, perks and helpers you have earned.",
+            4 => "Sound, display, controls and the rest.",
+            5 => "The toys will still be here tomorrow.",
+            _ => "Finish your shift while your boss keeps shifting the rules.",
+        };
+        ui.Text(about, TitleX + 2, TitleItem(labels.Length - 1).Y + 44, 15, Palette.Ice);
+
+        DrawTitleFacts(ui, mode, facts);
         string arrowsHint = input.UsingGamepad ? "D-pad" : "Arrows or mouse";
         string selectHint = input.UsingGamepad ? input.Label(InputAction.Confirm) : $"{input.Label(InputAction.Confirm)} or click";
-        ui.Text($"{arrowsHint}  Choose      {selectHint}  Select      {input.Label(InputAction.Back)}  Quit",
-            480, 508, 14, Palette.Shade(Palette.Snow, 0.65f), Align.Center);
+        ui.Text($"{arrowsHint}  Choose      {selectHint}  Select      {input.Label(InputAction.Back)}  Quit", TitleX + 2, 516, 14, Palette.Shade(Palette.Snow, 0.75f));
     }
 
-    private const float TitleItemsTop = 214, TitleItemStep = 38, ItemWidth = 300, ItemHeight = 34;
+    private static readonly Color TitleNight = Palette.Hex("#0C1322");
+    private const float TitleX = 54, TitleItemsTop = 186;
     private const int TitleItemCount = 6;
 
-    /// <summary>Which title menu button is under <paramref name="p"/> (logical 960 x 540 coordinates), or -1.</summary>
+    /// <summary>Where a title menu item is drawn (logical 960 x 540 coordinates).</summary>
+    private static Rectangle TitleItem(int i) => i == 0 ? new(TitleX, TitleItemsTop, 310, 52) : new(TitleX, TitleItemsTop + 64 + (i - 1) * 38, 310, 34);
+
+    /// <summary>Which title menu item is under <paramref name="p"/>, or -1.</summary>
     public static int TitleItemAt(Vector2 p)
     {
-        if (p.X < 480 - ItemWidth / 2 || p.X > 480 + ItemWidth / 2 || p.Y < TitleItemsTop) return -1;
-        int i = (int)((p.Y - TitleItemsTop) / TitleItemStep);
-        bool onButton = p.Y - TitleItemsTop - i * TitleItemStep <= ItemHeight; // not in the gap between two
-        return i < TitleItemCount && onButton ? i : -1;
+        for (int i = 0; i < TitleItemCount; i++)
+            if (Raylib.CheckCollisionPointRec(p, TitleItem(i))) return i;
+        return -1;
     }
 
-    /// <summary>One menu button; the selected one is gold with holly at its ends.</summary>
-    private static void MenuItem(UiCanvas ui, string text, float y, bool selected, bool arrows = false)
+    /// <summary>A gift tag in the corner: the best shift in this mode, tokens saved up, and any advent doors waiting. Nothing until there is something to say.</summary>
+    private static void DrawTitleFacts(UiCanvas ui, GameMode mode, TitleFacts f)
     {
-        const float w = ItemWidth, h = ItemHeight, x = 480 - w / 2;
-        ui.FillRounded(x, y, w, h, selected ? Palette.Gold : Palette.WithAlpha(Palette.Ink, 200), 0.45f);
-        if (!selected) ui.OutlineRounded(x, y, w, h, Palette.WithAlpha(Palette.Snow, 70), 1.5f, 0.45f);
-        ui.Text(text, 480, y + 7, 20, selected ? Palette.Ink : Palette.Snow, Align.Center);
-        if (!selected) return;
-        Festive.HollySprig(ui, x + 4, y + 4, 1f, 1f, 0.55f, -0.2f);
-        Festive.HollySprig(ui, x + w - 4, y + 4, -1f, 1f, 0.55f, 0.2f);
-        if (arrows)
+        var lines = new List<(string Text, Color Colour)>();
+        if (f.Best > 0) lines.Add(($"Best {mode.ToString().ToLowerInvariant()} run: {f.Best} points, round {f.BestRound}", Palette.Snow));
+        if (f.Tokens > 0) lines.Add(($"{f.Tokens} gift token{(f.Tokens == 1 ? "" : "s")} to spend", Palette.Gold));
+        if (f.DoorsReady > 0) lines.Add(($"{f.DoorsReady} advent door{(f.DoorsReady == 1 ? "" : "s")} ready to open", Palette.Ice));
+        if (lines.Count == 0) return;
+        float w = lines.Max(l => ui.MeasureText(l.Text, 16)) + 36, h = lines.Count * 22 + 18, x = UiCanvas.Width - 28 - w, y = 494 - h;
+        ui.FillRounded(x, y, w, h, Palette.WithAlpha(TitleNight, 205), 0.2f);
+        ui.OutlineRounded(x, y, w, h, Palette.WithAlpha(Palette.Gold, 130), 1.5f, 0.2f);
+        Festive.HollySprig(ui, x + w - 6, y + 6, -1f, 1f, 0.6f, 0.2f);
+        for (int i = 0; i < lines.Count; i++) ui.Text(lines[i].Text, x + 18, y + 11 + i * 22, 16, lines[i].Colour);
+    }
+
+    /// <summary>Red letters with snow settled along their tops, a dark edge and a gold shadow.</summary>
+    private static void SnowCapped(UiCanvas ui, string text, float x, float y, float size, float edge)
+    {
+        var dark = Palette.Shade(TitleNight, 0.8f);
+        for (int i = 0; i < 8; i++)
         {
-            ui.Text("<", x + 30, y + 7, 20, Palette.Ink);
-            ui.Text(">", x + w - 30, y + 7, 20, Palette.Ink, Align.Right);
+            float a = i * MathF.Tau / 8;
+            ui.Text(text, x + MathF.Cos(a) * edge, y + MathF.Sin(a) * edge - size * 0.022f, size, dark);
+        }
+        ui.Text(text, x + size * 0.045f, y + size * 0.06f, size, Palette.Gold);
+        ui.Text(text, x, y - size * 0.05f, size, Palette.Hex("#FFFFFF"));
+        ui.Text(text, x, y, size, Festive.CaneRed);
+    }
+
+    /// <summary>Glass baubles hanging from the top right, clear of the words.</summary>
+    private static void DrawTitleBaubles(UiCanvas ui, double time, bool still)
+    {
+        (float X, float Thread, float R, Color C, int Style)[] baubles =
+            [(650, 34, 11, Palette.Ice, 2), (742, 62, 15, Palette.Berry, 3), (812, 30, 12, Palette.Gold, 1), (872, 84, 17, Festive.HollyLight, 3), (926, 46, 14, Palette.Berry, 1)];
+        for (int i = 0; i < baubles.Length; i++)
+        {
+            var b = baubles[i];
+            Festive.Ornament(ui, b.X, b.Thread, b.R, b.C, b.Style, still ? 0 : 0.06f * MathF.Sin((float)time * (1.1f + i * 0.13f) + i * 1.7f));
         }
     }
 

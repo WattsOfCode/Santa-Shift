@@ -15,6 +15,21 @@ public class SaveTests : IDisposable
     }
 
     [Fact]
+    public void Background_saves_keep_the_newest_and_are_on_disk_after_a_flush()
+    {
+        using (var store = new BackgroundStore(new JsonFileStore(_dir)))
+        {
+            var data = new SaveData(store);
+            var progress = new PlayerProgress();
+            for (int i = 0; i < 200; i++) { progress.EarnTokens(1); Assert.True(data.SaveProgress(progress)); }
+            progress.EarnTokens(5000); // after the last save: must not get into the file
+            Assert.Equal(200, data.LoadProgress().Tokens); // loading waits for the writing
+        }
+        Assert.Equal(200, new SaveData(new JsonFileStore(_dir)).LoadProgress().Tokens);
+        Assert.Empty(System.IO.Directory.GetFiles(_dir, "*.tmp"));
+    }
+
+    [Fact]
     public void Settings_round_trip()
     {
         var data = new SaveData(new JsonFileStore(_dir));

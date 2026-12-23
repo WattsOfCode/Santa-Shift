@@ -20,7 +20,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PUBLISH = ROOT / "publish"
+PUBLISH = Path(os.environ.get("SANTASHIFT_PUBLISH", ROOT / "publish"))  # somewhere else for a trial run
 GAME = ROOT / "src" / "SantaShift.Game"
 ICON = GAME / "Icon" / "santa_shift.icns"
 NOTICES = ["LICENSE.txt", "ASSET_CREDITS.md", "THIRD_PARTY_NOTICES.md"]
@@ -84,7 +84,7 @@ STEPS_INTEL = """   Double-click it once; macOS says it can't be opened. Then op
 
 def version() -> str:
     """The app's version number (set SANTASHIFT_VERSION to override)."""
-    return os.environ.get("SANTASHIFT_VERSION", "5.0")
+    return os.environ.get("SANTASHIFT_VERSION", "6.0")
 
 
 def publish(rid: str, out: Path) -> None:
@@ -93,7 +93,10 @@ def publish(rid: str, out: Path) -> None:
     cmd = ["dotnet", "publish", str(GAME), "-c", "Release", "-r", rid, "--self-contained", "true",
            "-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=false",
            "-p:EnableCompressionInSingleFile=true", "-p:DebugType=none", "-o", str(out), "--nologo", "-v", "quiet"]
-    subprocess.run(cmd, check=True)
+    # Precompiled (PublishReadyToRun in the project file) for steadier frames. If that compiler fails, an ordinary build still plays.
+    if subprocess.run(cmd).returncode != 0:
+        print("  Precompiling failed; building without it...")
+        subprocess.run(cmd + ["-p:PublishReadyToRun=false"], check=True)
 
 
 def build_app(published: Path, folder: Path, label: str, arm: bool) -> None:
@@ -120,7 +123,7 @@ def zip_folder(folder: Path, zip_path: Path, top: str) -> None:
         for path in sorted(folder.rglob("*")):
             rel = Path(top) / path.relative_to(folder)
             name = rel.as_posix() + ("/" if path.is_dir() else "")
-            info = zipfile.ZipInfo(name, date_time=(2026, 11, 9, 12, 0, 0))
+            info = zipfile.ZipInfo(name, date_time=(2026, 12, 23, 12, 0, 0))
             info.create_system = 3  # Unix, so external_attr holds a mode
             if path.is_dir():
                 info.external_attr = (0o40755 << 16) | 0x10
@@ -142,7 +145,7 @@ def main() -> int:
         build_app(published, folder, label, arm=rid.endswith("arm64"))
         zip_path = PUBLISH / f"SantaShift-macOS-{short}.zip"
         zip_folder(folder, zip_path, "Santa Shift")
-        print(f"  {zip_path.relative_to(ROOT)}  ({zip_path.stat().st_size / 1e6:.0f} MB)")
+        print(f"  {zip_path}  ({zip_path.stat().st_size / 1e6:.0f} MB)")
     shutil.rmtree(PUBLISH / "_build", ignore_errors=True)
     return 0
 

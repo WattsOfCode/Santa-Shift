@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace SantaShift.Game.App;
 
 /// <summary>
-/// Holds the frame rate cap exactly (Settings > Game > Frame rate). Raylib's own limiter sleeps a whole frame's wait and
+/// Holds the frame rate cap exactly (Settings > Display > Frame rate). Raylib's own limiter sleeps a whole frame's wait and
 /// usually oversleeps, landing at 118-119 instead of 120. This keeps a fixed beat of deadlines: it sleeps while more than
 /// a couple of milliseconds remain, then spins for the last moment, so every frame starts on time and the rate doesn't
 /// drift. If a frame runs late, the beat restarts from now rather than rushing frames to catch up.

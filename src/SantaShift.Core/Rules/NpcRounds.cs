@@ -65,6 +65,9 @@ public sealed class NpcRounds
 
     public IReadOnlyList<Walker> All { get; }
 
+    /// <summary>The walkable cells and the depth of snow for each place, by its bounds (the object from the content files).</summary>
+    private static readonly Dictionary<MetreRect, (bool[] Free, double[] Deep)> Maps = new(ReferenceEqualityComparer.Instance);
+
     /// <param name="height">How high the snow lies: they go round the deeper mounds. Leave out indoors.</param>
     public NpcRounds(IReadOnlyList<NpcStop> stops, IReadOnlyList<NpcSpec> specs, MetreRect bounds, YardWalk walk, int seed, Func<double, double, double>? height = null)
     {
@@ -72,14 +75,20 @@ public sealed class NpcRounds
         _cell = (bounds.MaxX - bounds.MinX) * (bounds.MaxZ - bounds.MinZ) > 500 ? 0.4 : 0.2;
         _cols = (int)((bounds.MaxX - bounds.MinX) / _cell) + 1;
         _rows = (int)((bounds.MaxZ - bounds.MinZ) / _cell) + 1;
-        _free = new bool[_cols * _rows];
-        (_deep, _cost, _back) = (new double[_free.Length], new double[_free.Length], new int[_free.Length]);
-        for (int i = 0; i < _free.Length; i++)
+        (_cost, _back) = (new double[_cols * _rows], new int[_cols * _rows]);
+        // Where one can walk never changes, and working it out for the whole village takes long enough to see: once for each place is enough.
+        if (!Maps.TryGetValue(bounds, out var map))
         {
-            var (x, z) = Centre(i);
-            _free[i] = !walk.Blocked(x, z);
-            _deep[i] = height?.Invoke(x, z) ?? 0;
+            map = (new bool[_cols * _rows], new double[_cols * _rows]);
+            for (int i = 0; i < map.Free.Length; i++)
+            {
+                var (x, z) = Centre(i);
+                map.Free[i] = !walk.Blocked(x, z);
+                map.Deep[i] = map.Free[i] ? height?.Invoke(x, z) ?? 0 : 0;
+            }
+            Maps[bounds] = map;
         }
+        (_free, _deep) = map;
 
         var all = new List<Walker>();
         All = all;

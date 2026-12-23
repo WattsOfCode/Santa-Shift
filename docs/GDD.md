@@ -460,9 +460,9 @@ volume.
   for confirmation. Focus loss pauses.
 - **Perk pick:** between rounds, choose one of three or four cards.
 - **Results:** performance, Santa's review, unlocks earned, Play again, Title.
-- **Settings** (from title and pause): Sound (master, music, effects, mute); Controls (rebind keys and buttons); Game
-  (reduced motion, mouse and stick speed, camera follow, smooth edges, 3D resolution, tutorial guide, frame rate: 60,
-  120 (default), 144, match display (VSync) or unlimited); Credits. Volume, reduced motion and frame rate apply at once;
+- **Settings** (from title and pause): Sound (master, music, effects, mute); Display (frame rate: match my monitor
+  (default), 30 to 360, or unlimited; fullscreen; graphics quality; 3D resolution; smooth edges; frame rate counter); Controls (rebind
+  keys and buttons); Game (reduced motion, mouse and stick speed, camera follow, tutorial guide, winter breaks, start over); Credits. Volume, reduced motion and frame rate apply at once;
   mode never changes an active run.
 - **Credits:** a tab in Settings (so it is reachable from the title and the pause menu), kept short: the game by WattsOfCode, the music by blueeyedmonkey, a thank-you, and the copyright line pointing to LICENSE.txt and THIRD_PARTY_NOTICES.md. Only credits a licence or an author requires go on screen; tools and libraries that need only a notice file are in THIRD_PARTY_NOTICES.md. Text in `credits.json`.
 
@@ -640,9 +640,9 @@ analytics or personal data.
   from garbage collection.
 - **Laptops on battery:** NVIDIA Battery Boost (and similar power savers) caps games at 30 fps on battery, whatever
   the game asks for. Plug in, or turn Battery Boost off in the NVIDIA app, to get 120.
-- **Weak machines:** Settings > Game > 3D resolution, frame rate (60), lighting quality (`render.json`) and smooth edges.
+- **Weak machines:** Settings > Display: graphics quality, 3D resolution, frame rate and smooth edges.
 - **60 Hz displays:** a 120 cap on a 60 Hz screen draws twice per refresh; the picture is smoother in motion but can
-  tear. Settings > Game > Frame rate > Match display turns on VSync instead.
+  tear. Settings > Display > Frame rate > Match my monitor uses VSync, or the clock where a driver ignores it.
 - **Platform:** Windows 10/11 x64. Self-contained build so no .NET install is needed. Handle resize, minimise, focus loss
   and a missing audio device gracefully. Internal size budget: compressed download under 100 MB.
 - macOS and Linux builds are possible with Raylib but untested and not promised.

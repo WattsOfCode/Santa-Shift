@@ -11,9 +11,11 @@ if exist "publish\_windows" rmdir /s /q "publish\_windows"
 
 rem Everything (code, Content, the graphics library) goes inside the one exe. On first launch it unpacks itself to a
 rem hidden temp folder (about 2 seconds; later launches reuse it). Saves and the error log live in %AppData%\SantaShift.
-dotnet publish src\SantaShift.Game -c Release -r win-x64 --self-contained true ^
-  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true ^
-  -p:EnableCompressionInSingleFile=true -p:DebugType=none -o "publish\_windows" --nologo -v quiet
+rem The code is compiled for the machine beforehand (PublishReadyToRun in the project file), so nothing is compiled during play.
+rem If that compiler fails, an ordinary build is made instead.
+set BUILD=dotnet publish src\SantaShift.Game -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o "publish\_windows" --nologo -v quiet
+%BUILD%
+if errorlevel 1 %BUILD% -p:PublishReadyToRun=false
 if errorlevel 1 (
   echo.
   echo Publish failed - see the errors above.

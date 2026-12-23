@@ -4,7 +4,7 @@ using SantaShift.Game.Services;
 
 namespace SantaShift.Game.Views.UI;
 
-/// <summary>Draws the settings screen (see <see cref="SettingsMenu"/>): a panel with three tabs.</summary>
+/// <summary>Draws the settings screen (see <see cref="SettingsMenu"/>): a panel with a tab for each kind.</summary>
 public sealed class SettingsView
 {
     private const float X = 150, Y = 46, W = 660, H = 448;
@@ -41,8 +41,8 @@ public sealed class SettingsView
         ui.Text("SETTINGS", X + W / 2, Y + 14, 30, Palette.Gold, Align.Center);
 
         // Tabs
-        string[] tabs = ["Sound", "Controls", "Game", "Credits"];
-        const float tw = 136, tgap = 10;
+        string[] tabs = ["Sound", "Display", "Controls", "Game", "Credits"];
+        const float tw = 114, tgap = 8;
         float tx = X + W / 2 - (tabs.Length * tw + (tabs.Length - 1) * tgap) / 2;
         for (int i = 0; i < tabs.Length; i++)
         {
@@ -57,6 +57,7 @@ public sealed class SettingsView
         switch (m.Tab)
         {
             case SettingsTab.Sound: DrawSound(ui, m); break;
+            case SettingsTab.Display: DrawDisplay(ui, m); break;
             case SettingsTab.Controls: DrawControls(ui, m); break;
             case SettingsTab.Game: DrawGame(ui, m); break;
             case SettingsTab.Credits: DrawCredits(ui, m); break;
@@ -132,6 +133,49 @@ public sealed class SettingsView
             X + W / 2, RowsTop + 5 * RowH, 13, Palette.Shade(Palette.Snow, 0.6f), Align.Center);
     }
 
+    /// <summary>A click left of this on a Display choice steps it back; right of it, on.</summary>
+    public const float ChoiceMiddle = X + W - 150;
+
+    private void DrawDisplay(UiCanvas ui, SettingsMenu m)
+    {
+        var st = m.Settings;
+        int hz = Raylib_cs.Raylib.GetMonitorRefreshRate(Raylib_cs.Raylib.GetCurrentMonitor());
+        Choice(ui, m, 1, "Frame rate", st.FrameRate switch
+        {
+            Settings.MatchDisplay => hz > 0 ? $"Match my monitor ({hz})" : "Match my monitor",
+            Settings.Unlimited => "Unlimited",
+            var fps => $"{fps} fps",
+        });
+        Toggle(ui, m, 2, "Fullscreen (F11)", st.Fullscreen);
+        Choice(ui, m, 3, "Graphics quality", st.Graphics.ToString());
+        Slider(ui, m, 4, "3D resolution", st.RenderScale, 0.5f, 1.5f, $"{st.RenderScale * 100:0}%");
+        Toggle(ui, m, 5, "Smooth jagged edges", st.SmoothEdges);
+        Toggle(ui, m, 6, "Show the frame rate", st.ShowFrameRate);
+
+        // What the selected choice means for this screen.
+        string tip = m.Row switch
+        {
+            3 => st.Graphics switch
+            {
+                GraphicsQuality.Low => "Low: the fewest lights and no haze. For laptops without a graphics card.",
+                GraphicsQuality.Medium => "Medium: half the lights. A good match for most laptops.",
+                _ => "High: every lamp, candle and window lights the room.",
+            },
+            4 => "How sharp the 3D picture is. Turn this down first if the game runs slowly.",
+            _ => st.FrameRate switch
+            {
+                Settings.MatchDisplay => "The smoothest choice: one new picture each time your monitor shows one.",
+                Settings.Unlimited => "As fast as this computer can go. It runs hotter, and the picture may tear.",
+                var fps when hz > 0 && fps > hz => $"Your monitor shows {hz} pictures a second, so more than that can't be seen.",
+                30 => "Easiest on batteries and older laptops.",
+                _ => hz > 0 ? $"Your monitor runs at {hz}." : "Lower is easier on batteries and older laptops.",
+            },
+        };
+        float y = RowsTop + SettingsMenu.DisplayRows * RowH + 22;
+        ui.FillRounded(X + 40, y, W - 80, 40, Palette.WithAlpha(Palette.Snow, 18), 0.3f);
+        ui.Text(ui.Fit(tip, 16, W - 110), X + W / 2, y + 12, 16, Palette.Ice, Align.Center);
+    }
+
     private void DrawGame(UiCanvas ui, SettingsMenu m)
     {
         var st = m.Settings;
@@ -144,15 +188,7 @@ public sealed class SettingsView
             CameraFollow.Off => "Off",
             _ => "After a moment",
         });
-        Toggle(ui, m, 5, "Smooth jagged edges", st.SmoothEdges);
-        Slider(ui, m, 6, "3D resolution", st.RenderScale, 0.5f, 1.5f, $"{st.RenderScale * 100:0}%");
-        Toggle(ui, m, 7, "Tutorial helpers in round 1 (arrows, hints, controls card)", st.TutorialHelpers);
-        Choice(ui, m, 8, "Frame rate", st.FrameRate switch
-        {
-            Settings.MatchDisplay => "Match display (VSync)",
-            Settings.Unlimited => "Unlimited",
-            var fps => $"{fps} fps",
-        });
+        Toggle(ui, m, 5, "Tutorial helpers in round 1 (arrows, hints, controls card)", st.TutorialHelpers);
         Toggle(ui, m, SettingsMenu.WinterBreaksRow, "Winter breaks between rounds (off: straight to work)", st.WinterBreaks);
         DrawStartOver(ui, m);
     }

@@ -50,10 +50,20 @@ public sealed class Settings
     /// </summary>
     public bool WinterBreaks { get; set; } = true;
 
-    /// <summary>Frame rate cap: one of <see cref="FrameRates"/>.</summary>
+    /// <summary>Frames a second to draw: one of <see cref="FrameRates"/>.</summary>
     public int FrameRate { get; set; } = DefaultFrameRate;
 
-    public const int DefaultFrameRate = 120;
+    /// <summary>New players match their monitor: as smooth as it can show, with no tearing and no wasted work.</summary>
+    public const int DefaultFrameRate = MatchDisplay;
+
+    /// <summary>Fill the screen (a borderless window), or play in a window.</summary>
+    public bool Fullscreen { get; set; }
+
+    /// <summary>How much light and haze is worked out for every pixel; Low is for laptops without a graphics card.</summary>
+    public GraphicsQuality Graphics { get; set; } = GraphicsQuality.High;
+
+    /// <summary>A small count of frames a second in the corner.</summary>
+    public bool ShowFrameRate { get; set; }
 
     /// <summary>Frame rate meaning "as many as the display shows" (vertical sync, no tearing).</summary>
     public const int MatchDisplay = -1;
@@ -61,8 +71,8 @@ public sealed class Settings
     /// <summary>Frame rate meaning no cap at all.</summary>
     public const int Unlimited = 0;
 
-    /// <summary>The frame rate choices in Settings > Game, in order.</summary>
-    public static readonly int[] FrameRates = [60, 120, 144, MatchDisplay, Unlimited];
+    /// <summary>The frame rate choices in Settings > Display, in order: the rates monitors are sold with, then none at all.</summary>
+    public static readonly int[] FrameRates = [MatchDisplay, 30, 60, 75, 90, 100, 120, 144, 165, 180, 240, 360, Unlimited];
 
     /// <summary>Fixes out-of-range values from a hand-edited or old file.</summary>
     public Settings Clamp()
@@ -76,7 +86,10 @@ public sealed class Settings
         StickSensitivity = Math.Clamp(float.IsFinite(StickSensitivity) ? StickSensitivity : 1f, 0.25f, 3f);
         RenderScale = Math.Clamp(float.IsFinite(RenderScale) ? RenderScale : 1f, 0.5f, 1.5f);
         if (!FrameRates.Contains(FrameRate)) FrameRate = DefaultFrameRate;
+        if (!Enum.IsDefined(Graphics)) Graphics = GraphicsQuality.High;
         Controls = (Controls ?? ControlBindings.Defaults()).Normalized();
         return this;
     }
 }
+
+public enum GraphicsQuality { Low, Medium, High }

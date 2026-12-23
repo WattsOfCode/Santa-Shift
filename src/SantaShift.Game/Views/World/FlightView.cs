@@ -99,7 +99,9 @@ public sealed class FlightView(GameContent content, IAssetLibrary assets, WorldS
         yard.PlayerFigure.Draw(new Vector3(0, 0.62f, 0.12f), 0, new ElfPose(false, ElfActivity.Sitting, 0, Cheering: _cheer > time), Raylib.GetFrameTime());
         Rlgl.PopMatrix();
 
+        yard.Outdoors.SleighOut = true;
         yard.Outdoors.Draw(WorldView.Weather, time, near: true, shell: true);
+        yard.Outdoors.SleighOut = false;
 
         // Reins from the sleigh to each pair.
         var bow = here + new Vector3(0, 0.75f, 0);

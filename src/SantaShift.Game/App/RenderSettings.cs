@@ -98,7 +98,7 @@ public sealed class MenuCameraSettings
 /// <summary>The lighting look and its cost. Quality: "high" (16 lights), "medium" (8), "low" (4, no haze or post effects).</summary>
 public sealed class LightingSettings
 {
-    public string Quality { get; init; } = "high";
+    public string Quality { get; set; } = "high"; // from Settings > Display
 
     /// <summary>Overrides the quality's light count when above 0.</summary>
     public int MaxLights { get; init; }

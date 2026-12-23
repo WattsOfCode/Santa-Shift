@@ -57,6 +57,9 @@ public sealed class OutdoorView
     /// <summary>Whether a village item has been bought (set from the player's progress).</summary>
     public Func<string, bool> Has { get; set; } = _ => false;
 
+    /// <summary>The player is flying the sleigh, so it can't also be crossing the sky far away.</summary>
+    public bool SleighOut { get; set; }
+
     /// <summary>On the sled run: how far down the rider is, so what is already behind doesn't get in the camera's way.</summary>
     public double RiddenTo { get; set; } = double.NegativeInfinity;
 
@@ -397,7 +400,7 @@ public sealed class OutdoorView
             }
             // The sleigh: about once every minute and a half, right across the northern sky.
             float cross = time % 85f / 20f;
-            if (cross < 1 && _assets.TryGetModel("yard_sleigh_shape.glb", out var sleigh))
+            if (cross < 1 && !SleighOut && _assets.TryGetModel("yard_sleigh_shape.glb", out var sleigh))
             {
                 float x = 130 - 260 * cross, y = 52 + 9 * MathF.Sin(cross * 3.1f), z = -118;
                 float tilt = 6 * MathF.Cos(cross * 3.1f);

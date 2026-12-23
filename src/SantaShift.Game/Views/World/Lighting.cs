@@ -130,9 +130,9 @@ public sealed class Lighting : IDisposable
             {
                 if (i >= lightCount) break;
                 vec3 toLight = lightPos[i] - fragPos;
-                float d = length(toLight);
-                float r = lightRadius[i];
-                if (d >= r) continue;
+                float r = lightRadius[i], dd = dot(toLight, toLight);
+                if (dd >= r * r) continue;                          // most lights are out of reach: skip them before the square root
+                float d = sqrt(dd);
                 vec3 l = toLight / max(d, 0.0001);
                 float falloff = 1.0 - d / r;
                 falloff *= falloff;                                 // fades smoothly to zero at the radius
@@ -205,7 +205,7 @@ public sealed class Lighting : IDisposable
     private double _time;
     private Vector3 _camera, _focus;
     private bool _still;
-    private readonly int _maxLights;
+    private int _maxLights;
     private readonly float[] _pos = new float[MaxLights * 3];
     private readonly float[] _color = new float[MaxLights * 3];
     private readonly float[] _radius = new float[MaxLights];
@@ -241,7 +241,6 @@ public sealed class Lighting : IDisposable
             FogDensity = cfg.FogDensity,
             Fill = cfg.PlayerFill,
         };
-        _maxLights = Math.Clamp(cfg.MaxLightsForQuality(), 0, MaxLights);
 
         Shader = Raylib.LoadShaderFromMemory(VertexShader, FragmentShader);
         IsValid = Raylib.IsShaderValid(Shader);
@@ -251,12 +250,10 @@ public sealed class Lighting : IDisposable
         UsePost = Raylib.IsShaderValid(Post); // always: it also smooths edges; vignette and grading follow the quality
         if (UsePost)
         {
-            bool grade = cfg.PostEffectsForQuality();
-            Raylib.SetShaderValue(Post, Raylib.GetShaderLocation(Post, "vignette"), grade ? cfg.Vignette : 0f, ShaderUniformDataType.Float);
-            Raylib.SetShaderValue(Post, Raylib.GetShaderLocation(Post, "saturation"), grade ? cfg.Saturation : 1f, ShaderUniformDataType.Float);
             _locTexel = Raylib.GetShaderLocation(Post, "texel");
             _locFxaa = Raylib.GetShaderLocation(Post, "fxaa");
         }
+        SetQuality(cfg.Quality);
         if (!IsValid) { _shaders = []; return; }
 
         _shaders = SkinsOnGpu ? [Slots(Shader), Slots(Skinned)] : [Slots(Shader)];
@@ -269,6 +266,17 @@ public sealed class Lighting : IDisposable
     }
 
     private readonly int _locTexel = -1, _locFxaa = -1;
+
+    /// <summary>"high" (16 lights), "medium" (8) or "low" (4, no haze, vignette or grading). Takes effect at once.</summary>
+    public void SetQuality(string quality)
+    {
+        _cfg.Quality = quality;
+        _maxLights = Math.Clamp(_cfg.MaxLightsForQuality(), 0, MaxLights);
+        if (!UsePost) return;
+        bool grade = _cfg.PostEffectsForQuality();
+        Raylib.SetShaderValue(Post, Raylib.GetShaderLocation(Post, "vignette"), grade ? _cfg.Vignette : 0f, ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(Post, Raylib.GetShaderLocation(Post, "saturation"), grade ? _cfg.Saturation : 1f, ShaderUniformDataType.Float);
+    }
 
     /// <summary>Before drawing the 3D picture to the screen: its size (for edge smoothing) and whether to smooth edges.</summary>
     public void SetPostFrame(int width, int height, bool smoothEdges)
