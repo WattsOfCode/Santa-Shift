@@ -45,15 +45,34 @@ try {
   });
   const canvas = $('canvas');
   let running = false, wanted = false, held = false; // does the game want the mouse to itself, and does it have it
-  const lock = async () => { try { await canvas.requestPointerLock(); } catch { /* too soon after Escape: the next click will do it */ } };
+  let moved = [0, 0], at = 0.5, last = 0, hinting = 0, refused = false;
+  const lock = async () => {
+    try { await canvas.requestPointerLock(); }
+    catch (e) { console.warn('The browser kept the mouse:', e?.message); } // too soon after Escape, or never allowed on this page: looking still works
+    setTimeout(() => { refused = !document.pointerLockElement; $('hint').hidden = true; }, 300);
+  };
+  // Looking round without the mouse to itself: at the edge of the window, where the pointer can go no further, the view keeps turning.
+  const edge = () => {
+    const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+    return document.pointerLockElement ? 0 : at < 0.06 ? -650 * dt : at > 0.94 ? 650 * dt : 0;
+  };
+  window.addEventListener('mousemove', e => { at = e.clientX / innerWidth; if (wanted) { moved[0] += e.movementX; moved[1] += e.movementY; } }, true);
+  document.addEventListener('mouseleave', () => { at = 0.5; }); // out of the window: stop turning
   runtime.setModuleImports('page', {
-    wantMouse: on => { wanted = on; if (!on) held = false; }, // the graphics library asks for it and lets it go; a click asks again if that was refused
+    // The graphics library asks for the mouse and lets it go; a click asks again if that was refused.
+    wantMouse: on => {
+      wanted = on; moved = [0, 0]; clearTimeout(hinting); $('hint').hidden = true; canvas.style.cursor = on ? 'none' : '';
+      if (!on) held = false;
+      else if (!refused) hinting = setTimeout(() => { $('hint').hidden = !wanted || !!document.pointerLockElement; }, 900);
+    },
+    movedX: () => { const x = moved[0] + edge(); moved[0] = 0; return x; },
+    movedY: () => { const y = moved[1]; moved[1] = 0; return y; },
     fullscreen: on => { if (on && !running) game.LeftFullscreen(); // saved from last time, but a page shouldn't jump to fullscreen by itself
       else if (on) document.documentElement.requestFullscreen?.().catch(() => { }); else if (document.fullscreenElement) document.exitFullscreen(); },
   });
   const game = (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).SantaShift.Web.WebProgram;
   canvas.addEventListener('mousedown', () => { canvas.focus(); if (wanted && !document.pointerLockElement) lock(); });
-  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) held = wanted; else if (held && wanted) { held = false; game.MouseTaken(); } });
+  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { held = wanted; refused = false; $('hint').hidden = true; } else if (held && wanted) { held = false; game.MouseTaken(); } });
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) game.LeftFullscreen(); });
   const args = [...new URLSearchParams(location.search)].flatMap(([k, v]) => k.startsWith('--') ? (v ? [k, v] : [k]) : []);
 

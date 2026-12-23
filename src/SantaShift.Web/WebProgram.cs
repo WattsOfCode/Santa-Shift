@@ -35,6 +35,7 @@ public static partial class WebProgram
                     from.CopyTo(to);
                 }
             (BrowserPage.WantMouse, BrowserPage.Fullscreen) = (WantMouse, Fullscreen);
+            BrowserPage.MouseMoved = () => new((float)MovedX(), (float)MovedY());
             _app = new GameApp(ContentLoader.LoadFromDirectory(Path.Combine(root, "data")), Program.ParseOptions(args));
             _app.Start(new BrowserStore());
             return "";
@@ -43,6 +44,8 @@ public static partial class WebProgram
     }
 
     [JSImport("wantMouse", "page")] private static partial void WantMouse(bool wanted);
+    [JSImport("movedX", "page")] private static partial double MovedX();
+    [JSImport("movedY", "page")] private static partial double MovedY();
     [JSImport("fullscreen", "page")] private static partial void Fullscreen(bool wanted);
     [JSExport] internal static void MouseTaken() => BrowserPage.MouseTaken = true;
     [JSExport] internal static void LeftFullscreen() => BrowserPage.LeftFullscreen = true;

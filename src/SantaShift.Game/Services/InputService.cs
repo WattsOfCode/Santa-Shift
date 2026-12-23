@@ -293,7 +293,8 @@ public sealed class PlayerInputService : IInputService
     {
         if (!_captured) return Vector2.Zero;
         var look = Vector2.Zero;
-        if (_skipNextDelta) _skipNextDelta = false; // the cursor jump when locking is not a turn
+        if (BrowserPage.MouseMoved != null) look = BrowserPage.MouseMoved() * (_settings?.MouseSensitivity ?? 1f);
+        else if (_skipNextDelta) _skipNextDelta = false; // the cursor jump when locking is not a turn
         else look = Raylib.GetMouseDelta() * (_settings?.MouseSensitivity ?? 1f);
         float dt = Raylib.GetFrameTime();
         look += RightStick() * StickLookPixelsPerSecond * dt * (_settings?.StickSensitivity ?? 1f);

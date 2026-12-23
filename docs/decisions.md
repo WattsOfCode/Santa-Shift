@@ -636,3 +636,6 @@ Format (GDD section 28): date, decision, reason, affected systems, validation, s
 - **WebGL features by name:** Raylib only animates on the graphics card if it finds `OES_vertex_array_object`, which WebGL 2 has built in and no
   longer lists. main.js lists it again: the tavern went from 35 to 60 frames a second.
 - First visits start on Medium graphics, and never in fullscreen.
+- **Looking round** (fixed the same day, reported from itch.io): the page adds up the mouse's movement itself and hands it over each frame. Raylib keeps
+  only a frame's last movement once the mouse is locked, and nothing past the window's edge when the browser refuses to lock it. Refused, the
+  view still follows the mouse, and keeps turning while the pointer is at the left or right edge.
