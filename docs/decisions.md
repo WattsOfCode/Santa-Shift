@@ -665,3 +665,13 @@ Format (GDD section 28): date, decision, reason, affected systems, validation, s
 - **Switch 2 Pro Controller** (product 2069): browsers show it without a layout, and it sends nothing until it gets a greeting browsers don't
   send; Raylib 5.5's desktop list doesn't know it either. The page says so and suggests a first-Switch Pro Controller or an Xbox or PlayStation pad.
 - **Affects:** `InputService`, `InputNames`, `BreakPanels` (shelf hint), main.js, index.html.
+
+## 2026-12-24: Browser controllers: the record Raylib reads
+- **Reason:** with the changes above built and tried in Edge, the page saw a controller and the game still ignored it. So did every earlier browser build.
+- **The fault:** the Raylib inside Raylib-cs 8.1.0 was compiled with a newer Emscripten than the 3.1.56 .NET 10 links with. The record that carries a
+  controller's state changed between them (one byte for each button instead of four), so Raylib read "connected" from the middle of the buttons and
+  always got no. The longer record was also written 192 bytes past the end of Raylib's, on every picture with a controller connected.
+- **The fix:** `src/SantaShift.Web/gamepad.js` takes the place of Emscripten's function and writes the record Raylib expects. Desktop is untouched.
+- **Checked** in Edge with a stand-in controller: the title menu, opening the village, walking there, and Switch button names. A real controller
+  hasn't been tried yet, nor has a silent device beside the player's own (choosing between two is unit-tested).
+- **Look again** when Raylib-cs or .NET's Emscripten is updated: once both agree, drop the file and its line in the project.
