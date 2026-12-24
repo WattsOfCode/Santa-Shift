@@ -55,9 +55,13 @@ const padsBlocked = (() => { try { navigator.getGamepads?.(); return document.fe
 let padNote = 0;
 const noticePad = pad => {
   console.info(`Controller ${pad.index}: "${pad.id}", layout ${pad.mapping || 'unknown'}`);
-  if (pad.mapping === 'standard') return;
+  // Firefox reads a Switch Pro controller fully only by cable on Windows (Mozilla bugs 1704419, 2082306): over Bluetooth its sticks and D-pad
+  // send nothing there, and on a Mac nothing at all. Chrome and Edge read it, and Joy-Cons, either way.
+  const nintendo = /nintendo|joy-?con|pro controller|057e/i.test(pad.id), firefox = /firefox/i.test(navigator.userAgent);
+  if (nintendo && firefox) $('pad').textContent = 'Firefox reads a Switch controller fully only through a USB cable on Windows. Over Bluetooth its sticks and D-pad may not reach the game. Chrome or Edge read it either way.';
   // The game reads buttons by the browser's standard layout; without it the browser's own numbering is a guess, different for every pad.
-  $('pad').textContent = `This browser doesn't know the layout of the controller "${pad.id}", so its buttons may be mixed up. Chrome and Edge recognise most Xbox, PlayStation and Switch Pro controllers.`;
+  else if (pad.mapping !== 'standard') $('pad').textContent = `This browser doesn't know the layout of the controller "${pad.id}", so its buttons may be mixed up. Chrome and Edge recognise most Xbox, PlayStation and Switch Pro controllers.`;
+  else return;
   $('pad').hidden = false; clearTimeout(padNote); padNote = setTimeout(() => { $('pad').hidden = true; }, 12000);
 };
 window.addEventListener('gamepadconnected', e => { if (e.isTrusted) noticePad(e.gamepad); });

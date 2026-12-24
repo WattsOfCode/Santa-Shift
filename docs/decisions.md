@@ -657,4 +657,8 @@ Format (GDD section 28): date, decision, reason, affected systems, validation, s
   reads the same pad.
 - **Switch names:** buttons are read by position, so a Switch pad's bottom button (B) uses and the right one (A) goes back, like Xbox A and B.
   Prompts now print the Switch letters (B, A, Y, X, L, R, ZL, ZR, Plus, Minus) when the pad's name says Nintendo.
+- **Chrome and Firefox** (the player tried both): Chrome and Edge give a Switch Pro Controller, a single Joy-Con and a Joy-Con pair the
+  standard layout, by cable or Bluetooth. Firefox reads a Switch Pro Controller fully only by cable on Windows (Mozilla bug 1704419, fixed in
+  Firefox 155); over Bluetooth on Windows its buttons work but the sticks and D-pad send nothing, and on a Mac nothing arrives (bug 2082306,
+  open). The game can't fix that, so in Firefox a Switch pad gets a note pointing to a cable or to Chrome / Edge.
 - **Affects:** `InputService`, `InputNames`, `BreakPanels` (shelf hint), main.js, index.html.
