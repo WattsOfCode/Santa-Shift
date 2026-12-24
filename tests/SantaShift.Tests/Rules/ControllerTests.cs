@@ -8,6 +8,7 @@ public class ControllerTests
     [InlineData("Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)", ControllerLayout.Nintendo)] // Chrome, Edge
     [InlineData("057e-2009-Pro Controller", ControllerLayout.Nintendo)] // Firefox
     [InlineData("Nintendo Switch Pro Controller", ControllerLayout.Nintendo)] // desktop
+    [InlineData("57e-2069-Pro Controller", ControllerLayout.Nintendo)] // Switch 2 Pro Controller, Firefox on a Mac
     [InlineData("Joy-Con L+R (STANDARD GAMEPAD Vendor: 057e Product: 200e)", ControllerLayout.Nintendo)]
     [InlineData("Xbox 360 Controller (XInput STANDARD GAMEPAD)", ControllerLayout.Xbox)]
     [InlineData("Xbox Wireless Controller", ControllerLayout.Xbox)]

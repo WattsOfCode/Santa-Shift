@@ -660,5 +660,8 @@ Format (GDD section 28): date, decision, reason, affected systems, validation, s
 - **Chrome and Firefox** (the player tried both): Chrome and Edge give a Switch Pro Controller, a single Joy-Con and a Joy-Con pair the
   standard layout, by cable or Bluetooth. Firefox reads a Switch Pro Controller fully only by cable on Windows (Mozilla bug 1704419, fixed in
   Firefox 155); over Bluetooth on Windows its buttons work but the sticks and D-pad send nothing, and on a Mac nothing arrives (bug 2082306,
-  open). The game can't fix that, so in Firefox a Switch pad gets a note pointing to a cable or to Chrome / Edge.
+  open). The game can't fix that, so in Firefox a Switch Pro Controller (Nintendo 057e, product 2009) gets a note pointing to a cable or to
+  Chrome / Edge. On desktop, Raylib 5.5's built-in list knows the same pad on Windows and macOS.
+- **Switch 2 Pro Controller** (product 2069): browsers show it without a layout, and it sends nothing until it gets a greeting browsers don't
+  send; Raylib 5.5's desktop list doesn't know it either. The page says so and suggests a first-Switch Pro Controller or an Xbox or PlayStation pad.
 - **Affects:** `InputService`, `InputNames`, `BreakPanels` (shelf hint), main.js, index.html.
