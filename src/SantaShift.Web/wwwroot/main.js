@@ -48,6 +48,20 @@ for (const [down, up, Kind, name] of [['keydown', 'keyup', KeyboardEvent, e => e
   }, true);
 }
 
+// Controllers. A browser shows the page a controller only after one of its buttons is pressed, and says so once, with a "connected"
+// signal. A press during the download or on the Play screen comes before the game is listening, so the game is told again once it runs.
+const pads = () => { try { return [...(navigator.getGamepads?.() ?? [])].filter(p => p?.connected); } catch { return []; } };
+const padsBlocked = (() => { try { navigator.getGamepads?.(); return document.featurePolicy?.allowsFeature?.('gamepad') === false; } catch { return true; } })();
+let padNote = 0;
+const noticePad = pad => {
+  console.info(`Controller ${pad.index}: "${pad.id}", layout ${pad.mapping || 'unknown'}`);
+  if (pad.mapping === 'standard') return;
+  // The game reads buttons by the browser's standard layout; without it the browser's own numbering is a guess, different for every pad.
+  $('pad').textContent = `This browser doesn't know the layout of the controller "${pad.id}", so its buttons may be mixed up. Chrome and Edge recognise most Xbox, PlayStation and Switch Pro controllers.`;
+  $('pad').hidden = false; clearTimeout(padNote); padNote = setTimeout(() => { $('pad').hidden = true; }, 12000);
+};
+window.addEventListener('gamepadconnected', e => { if (e.isTrusted) noticePad(e.gamepad); });
+
 try {
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('This browser has no WebGL 2, which the game needs. Try an up-to-date Chrome, Edge or Firefox, or the download.');
   const [content, runtime] = await Promise.all([
@@ -94,6 +108,11 @@ try {
 
   say('Ready when you are.', 1);
   $('bar').hidden = true; $('play').hidden = false; $('play').focus();
+  const padInfo = text => { $('padinfo').textContent = text; $('padinfo').hidden = false; };
+  if (padsBlocked) padInfo('This page isn\'t allowed to read controllers here, so please play with the keyboard and mouse, or try the download.');
+  // A controller can't press Play: browsers only allow sound after a click or a key. Say that it was seen, so nobody waits for it.
+  const seen = () => { if (pads().some(p => p.buttons.some(b => b.pressed))) padInfo('Controller ready. Click Play (or press Enter) to start: the browser only allows sound after a click or a key.'); else if (!$('play').hidden) requestAnimationFrame(seen); };
+  if (!padsBlocked) requestAnimationFrame(seen);
   if (!window.testing) await new Promise(go => $('play').addEventListener('click', go, { once: true }));
   $('play').hidden = true; say('Lighting the fire…');
   await new Promise(go => setTimeout(go, 50)); // let that show: the next step takes a moment
@@ -101,6 +120,7 @@ try {
   const trouble = game.Load(content, args);
   if (trouble) throw new Error(trouble);
   $('cover').hidden = true; $('canvas').focus();
+  for (const pad of pads()) try { window.dispatchEvent(new GamepadEvent('gamepadconnected', { gamepad: pad })); } catch (e) { console.warn('Could not pass on a controller:', e?.message); }
   const turn = () => {
     const end = game.Frame();
     running = true; pictures++;

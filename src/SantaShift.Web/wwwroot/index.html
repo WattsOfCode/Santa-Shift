@@ -15,6 +15,7 @@
     button { font: inherit; font-size: 20px; font-weight: 600; padding: 10px 34px; border: 0; border-radius: 10px; background: #c8323a; color: #fff; cursor: pointer; }
     button:focus-visible { outline: 3px solid #e8bb57; outline-offset: 3px; }
     pre { max-width: 90vw; max-height: 40vh; overflow: auto; text-align: left; font-size: 13px; }
+    #pad { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); max-width: min(640px, 90vw); padding: 8px 18px; border-radius: 10px; background: #0e1426e6; text-align: center; pointer-events: none; z-index: 1; }
     #hint { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); padding: 8px 18px; border-radius: 10px; background: #0e1426d9; pointer-events: none; }
     [hidden] { display: none !important; }
   </style>
@@ -22,11 +23,13 @@
 <body>
   <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
   <div id="hint" role="status" hidden>Click the game to look around with the mouse</div>
+  <div id="pad" role="status" hidden></div>
   <div id="cover">
     <h1>The Santa Shift</h1>
     <p id="status" role="status">Fetching the workshop…</p>
     <div id="bar"><div id="fill"></div></div>
     <button id="play" hidden>Play</button>
+    <p id="padinfo" role="status" hidden></p>
     <pre id="error" hidden></pre>
   </div>
   <script type="module" src="main.js"></script>

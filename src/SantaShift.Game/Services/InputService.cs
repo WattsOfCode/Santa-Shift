@@ -161,7 +161,9 @@ public sealed class PlayerInputService : IInputService
     private ControlBindings _bindings = ControlBindings.Defaults();
 
     private readonly Dictionary<InputAction, double> _latched = new();
+    private const int MaxPads = 4; // as many as Raylib keeps
     private int _pad = -1;
+    private readonly bool[] _available = new bool[MaxPads], _active = new bool[MaxPads];
     private float _lastStickY, _lastStickX;
     private int _capturedKey, _capturedButton;
     private double _capturedKeyAt, _capturedButtonAt;
@@ -210,9 +212,16 @@ public sealed class PlayerInputService : IInputService
         if (Raylib.IsMouseButtonPressed(MouseButton.Left)) { Latch(InputAction.Click); UsingGamepad = false; }
         if (Raylib.IsMouseButtonPressed(MouseButton.Right)) { Latch(InputAction.Back); UsingGamepad = false; } // right click backs out of menus
 
-        // The first connected controller.
-        _pad = -1;
-        for (int i = 0; i < 4 && _pad < 0; i++) if (Raylib.IsGamepadAvailable(i)) _pad = i;
+        // The controller the player is using: the one touched last, so a device that reports nothing can't hide a working pad.
+        for (int i = 0; i < MaxPads; i++) (_available[i], _active[i]) = (Raylib.IsGamepadAvailable(i), Raylib.IsGamepadAvailable(i) && Touched(i));
+        int pad = GamepadInfo.ChoosePad(_pad, _available, _active);
+        if (pad != _pad)
+        {
+            _pad = pad;
+            (_lastStickX, _lastStickY) = (0, 0);
+            InputNames.Layout = pad >= 0 ? GamepadInfo.LayoutFor(PadName(pad)) : ControllerLayout.Xbox;
+        }
+        InputNames.Pad = _pad;
         if (_pad >= 0)
         {
             foreach (var (action, buttons) in FixedButtons)
@@ -351,6 +360,20 @@ public sealed class PlayerInputService : IInputService
         return true;
     }
 
+    private static unsafe string PadName(int pad)
+    {
+        sbyte* name = Raylib.GetGamepadName(pad);
+        return name == null ? "" : new string(name);
+    }
+
+    /// <summary>Whether a pad has a button down or a stick well off centre this frame (the triggers' resting value differs between systems, so their buttons stand in).</summary>
+    private static bool Touched(int pad)
+    {
+        for (var b = GamepadButton.LeftFaceUp; b <= GamepadButton.RightThumb; b++) if (Raylib.IsGamepadButtonDown(pad, b)) return true;
+        for (var a = GamepadAxis.LeftX; a <= GamepadAxis.RightY; a++) if (MathF.Abs(Raylib.GetGamepadAxisMovement(pad, a)) > 0.5f) return true;
+        return false;
+    }
+
     private Vector2 LeftStick() => Stick(GamepadAxis.LeftX, GamepadAxis.LeftY);
     private Vector2 RightStick() => Stick(GamepadAxis.RightX, GamepadAxis.RightY);
 
@@ -365,9 +388,15 @@ public sealed class PlayerInputService : IInputService
     }
 }
 
-/// <summary>Readable names for Raylib keys and controller buttons (Xbox layout), for prompts and the settings screen.</summary>
+/// <summary>Readable names for Raylib keys and controller buttons (as printed on the pad in use), for prompts and the settings screen.</summary>
 public static class InputNames
 {
+    /// <summary>The kind of controller in use, which names its buttons. Kept by <see cref="PlayerInputService"/>.</summary>
+    public static ControllerLayout Layout = ControllerLayout.Xbox;
+
+    /// <summary>The controller in use, or -1. Kept by <see cref="PlayerInputService"/>.</summary>
+    public static int Pad = -1;
+
     /// <summary>Debug builds only (--keys W,D,LeftShift): keys to treat as held, to try combinations without a keyboard.</summary>
     public static KeyboardKey[] DebugKeys = [];
 
@@ -377,7 +406,7 @@ public static class InputNames
     public static bool IsDown(string name) =>
         name.StartsWith("Mouse") && Enum.TryParse<MouseButton>(name[5..], out var m) ? Raylib.IsMouseButtonDown(m)
         : Enum.TryParse<KeyboardKey>(name, out var k) && k != KeyboardKey.Null ? InputNames.KeyDown(k)
-        : Enum.TryParse<GamepadButton>(name, out var b) && Raylib.IsGamepadAvailable(0) && Raylib.IsGamepadButtonDown(0, b);
+        : Enum.TryParse<GamepadButton>(name, out var b) && Pad >= 0 && Raylib.IsGamepadAvailable(Pad) && Raylib.IsGamepadButtonDown(Pad, b);
 
     public static string Key(string name) => name switch
     {
@@ -392,14 +421,5 @@ public static class InputNames
         _ => name,
     };
 
-    public static string Button(string name) => name switch
-    {
-        "" => "-",
-        "RightFaceDown" => "A", "RightFaceRight" => "B", "RightFaceLeft" => "X", "RightFaceUp" => "Y",
-        "LeftFaceUp" => "D-Up", "LeftFaceDown" => "D-Down", "LeftFaceLeft" => "D-Left", "LeftFaceRight" => "D-Right",
-        "LeftTrigger1" => "LB", "LeftTrigger2" => "LT", "RightTrigger1" => "RB", "RightTrigger2" => "RT",
-        "MiddleLeft" => "View", "MiddleRight" => "Start", "Middle" => "Guide",
-        "LeftThumb" => "L-Stick", "RightThumb" => "R-Stick",
-        _ => name,
-    };
+    public static string Button(string name) => GamepadInfo.ButtonName(name, Layout);
 }

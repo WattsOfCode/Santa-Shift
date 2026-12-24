@@ -644,3 +644,17 @@ Format (GDD section 28): date, decision, reason, affected systems, validation, s
   any new native call that takes a bool.
 - **Knocking** has an action of its own (`Knock` in elf.blend), and answers show even when the camera looks away from the door.
 - **Browser input and saves:** a tap shorter than one picture is held over to the next, and progress is saved when the tab is hidden or closed.
+
+## 2026-12-24: Controllers: the pad in use, Switch button names, and pads in the browser
+- **Reason:** user request, after a player couldn't play the browser version with a Nintendo Switch controller.
+- **Browser, the main fault:** Raylib hears of a controller only from the browser's "connected" signal, which comes once, at the first press of
+  one of its buttons. A press during the download or on the Play screen came before Raylib listened, so the pad was never available. main.js now
+  tells the game again about every pad the browser already shows, once the game runs. The Play screen says when it sees a pad (a pad can't
+  start the game: browsers allow sound only after a click or a key), and a pad without the browser's standard layout gets a note, because
+  Raylib reads browser buttons by that layout's numbers.
+- **The pad in use:** the game reads the pad the player touched last, not the first one connected, so a device that reports nothing (a lone
+  Joy-Con, an unreadable or virtual pad) can't hide a working one. `GamepadInfo.ChoosePad` in Core, unit-tested. The Controls tab's button test
+  reads the same pad.
+- **Switch names:** buttons are read by position, so a Switch pad's bottom button (B) uses and the right one (A) goes back, like Xbox A and B.
+  Prompts now print the Switch letters (B, A, Y, X, L, R, ZL, ZR, Plus, Minus) when the pad's name says Nintendo.
+- **Affects:** `InputService`, `InputNames`, `BreakPanels` (shelf hint), main.js, index.html.

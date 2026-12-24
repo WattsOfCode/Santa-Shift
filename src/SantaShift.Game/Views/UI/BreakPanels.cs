@@ -176,7 +176,7 @@ public sealed class BreakPanels(GameContent content, IInputService input)
         }
         var pick = Shelves[Math.Clamp(selected, 0, Shelves.Count - 1)];
         ui.Text(ui.Fit(pick.Description, 16, w - 40), x + w / 2, y + h - 58, 16, Palette.Snow, Align.Center);
-        string tabs = input.UsingGamepad ? "LB / RB" : "Tab";
+        string tabs = input.UsingGamepad ? $"{input.Label(InputAction.TabPrev)} / {input.Label(InputAction.TabNext)}" : "Tab";
         string use = p.Owns(pick.Id) ? pick.Slot == ShopSlot.Village ? "" : $"{input.Label(InputAction.Confirm)}  Put on / take off      " : $"{input.Label(InputAction.Confirm)}  Buy      ";
         ui.Text($"{tabs}  Next shelf      {use}{input.Label(InputAction.Back)}  Back", x + w / 2, y + h - 29, 14, Palette.Ice, Align.Center);
         if (pick.Slot is ShopSlot.Village or ShopSlot.Sled || p.Owns(pick.Id)) return;
