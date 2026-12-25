@@ -15,7 +15,7 @@ public sealed class UnlocksView
     public void Draw(UiCanvas ui, IReadOnlyList<Unlock> unlocks, PlayerProgress p, int row, IInputService input, bool closeHovered = false)
     {
         Hits.Clear();
-        ui.Fill(0, 0, UiCanvas.Width, UiCanvas.Height, Palette.WithAlpha(Palette.Ink, 210));
+        ui.Cover(Palette.WithAlpha(Palette.Ink, 210));
         ui.FillRounded(X, Y, W, H, Palette.Hex("#1B232D"), 0.05f);
         ui.OutlineRounded(X, Y, W, H, Palette.WithAlpha(Palette.Gold, 160), 2, 0.05f);
         Festive.HollySprig(ui, X + 26, Y + 24, 1f, 1f, 0.7f);
@@ -39,7 +39,7 @@ public sealed class UnlocksView
             Hits.Add(i + 1, X + 18, y - 3, W - 36, 29);
         }
 
-        ui.Text($"{(input.UsingGamepad ? "D-pad" : "Arrows or mouse")}  Choose      {input.Label(InputAction.Confirm)}  Wear hat      " +
+        ui.Text(input.UsingTouch ? "Tap a hat to wear it" : $"{(input.UsingGamepad ? "D-pad" : "Arrows or mouse")}  Choose      {input.Label(InputAction.Confirm)}  Wear hat      " +
                 $"{input.Label(InputAction.Back)}  Back", X + W / 2, Y + H - 28, 15, Palette.Ice, Align.Center);
     }
 

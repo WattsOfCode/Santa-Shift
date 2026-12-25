@@ -29,7 +29,7 @@ public sealed class Puppet(IAssetLibrary assets)
     {
         if (!assets.TryGetModel(name, out var model)) return;
         model.Transform = Raymath.MatrixMultiply(model.Transform, Raymath.MatrixMultiply(local, _body));
-        Raylib.DrawModel(model, Vector3.Zero, 1, Color.White);
+        Direct.DrawModel(model, Vector3.Zero, 1, Color.White);
     }
 
     /// <summary>A model drawn from one point towards another: its own "up" lies along the line.</summary>
@@ -226,6 +226,6 @@ public sealed class ClausView(IAssetLibrary assets)
         _mrs.Arm("mrs_upper.glb", "mrs_fore.glb", new Vector3(0.24f, 1.28f, 0), _right, new Vector3(1, -0.8f, -0.3f), 0.303f, 0.366f);
         if (held != null) _mrs.Part(held, _right + new Vector3(0, 0, 0.02f), pitch: held == "mrs_duster.glb" ? 25 : 0);
         if (tray) _mrs.Part("mrs_tray.glb", (_left + _right) / 2 + new Vector3(0, 0.02f, 0.12f));
-        else if (assets.TryGetModel("mrs_tray.glb", out var left)) Raylib.DrawModelEx(left, trayTable, Vector3.UnitY, 90, Vector3.One, Color.White);
+        else if (assets.TryGetModel("mrs_tray.glb", out var left)) Direct.DrawModelEx(left, trayTable, Vector3.UnitY, 90, Vector3.One, Color.White);
     }
 }

@@ -18,8 +18,8 @@ public sealed class MenuMouse(IInputService input)
     public bool Moved { get; private set; }
     public bool Clicked { get; private set; }
 
-    /// <summary>True while the left button is held (dragging a slider).</summary>
-    public static bool Held => Raylib.IsMouseButtonDown(MouseButton.Left);
+    /// <summary>True while the left button (or a finger) is held (dragging a slider).</summary>
+    public bool Held => input.PointerHeld;
 
     /// <summary>Call once per step before reading; it consumes this step's click.</summary>
     public void Update()

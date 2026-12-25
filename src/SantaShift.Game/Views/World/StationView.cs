@@ -31,7 +31,7 @@ public sealed class StationView(IAssetLibrary assets, WorldSpace world, ItemView
 
         if (assets.TryGetModel(s.Model, out var model))
         {
-            Raylib.DrawModelEx(model, centre, Vector3.UnitY, (float)s.Yaw, Vector3.One, Color.White);
+            Direct.DrawModelEx(model, centre, Vector3.UnitY, (float)s.Yaw, Vector3.One, Color.White);
         }
         else
         {

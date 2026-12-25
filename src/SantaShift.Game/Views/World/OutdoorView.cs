@@ -339,10 +339,10 @@ public sealed class OutdoorView
         DrawFarLife(still);
         using (App.FrameProfiler.Time("hills"))
         {
-            Raylib.DrawModel(_paths, Vector3.Zero, 1, Color.White);
-            Raylib.DrawModel(_run, Vector3.Zero, 1, Color.White);
-            Raylib.DrawModel(_forest, Vector3.Zero, 1, Color.White);
-            Raylib.DrawModel(_hills, Vector3.Zero, 1, Color.White);
+            Direct.DrawModel(_paths, Vector3.Zero, 1, Color.White);
+            Direct.DrawModel(_run, Vector3.Zero, 1, Color.White);
+            Direct.DrawModel(_forest, Vector3.Zero, 1, Color.White);
+            Direct.DrawModel(_hills, Vector3.Zero, 1, Color.White);
         }
         using (App.FrameProfiler.Time("sky")) _sky.Draw(camera.Position, night, storm, aurora, still);
     }
@@ -383,7 +383,7 @@ public sealed class OutdoorView
             // Small things are left out from far away: big buildings and trees always show.
             if (!near && !prop.Model.StartsWith("village_") && !prop.Model.Contains("lamp") && Vector3.DistanceSquared(at, _world.Camera.Position) > 26 * 26) continue;
             if (_assets.TryGetModel(AssetLibrary.PropFile(prop.Model), out var model))
-                Raylib.DrawModelEx(model, at, Vector3.UnitY, (float)prop.Yaw, new Vector3((float)prop.Scale), Color.White);
+                Direct.DrawModelEx(model, at, Vector3.UnitY, (float)prop.Yaw, new Vector3((float)prop.Scale), Color.White);
         }
     }
 
@@ -399,7 +399,7 @@ public sealed class OutdoorView
             if (Vector3.DistanceSquared(at, _world.Camera.Position) > 130 * 130) return;
             var c = Course.At(s);
             float yaw = MathF.Atan2((float)c.DirX, (float)c.DirZ) * 180f / MathF.PI + (flip ? 180 : 0);
-            Raylib.DrawModelEx(model, at, Vector3.UnitY, yaw, new Vector3(scale), tint);
+            Direct.DrawModelEx(model, at, Vector3.UnitY, yaw, new Vector3(scale), tint);
         }
         Put("yard_sled_hut.glb", 9, 0, Color.White, 1.75f);
         Put("yard_sled_hut.glb", Course.Length - 5, 0, Color.White, 1.75f);
@@ -429,7 +429,7 @@ public sealed class OutdoorView
                 float x = -55 + (back ? 2 - t : t) * 120, z = -62 + 9 * MathF.Sin(x * 0.05f);
                 var (away, s) = Course.Nearest(x, z);
                 float y = (float)Ground.Height(x, z) + 0.12f * MathF.Abs(MathF.Sin(time * 5 + i));
-                if (away > Course.HalfWidth + 2) Raylib.DrawModelEx(deer, new Vector3(x, y, z), Vector3.UnitY, back ? 0 : 180, new Vector3(1.6f), Color.White);
+                if (away > Course.HalfWidth + 2) Direct.DrawModelEx(deer, new Vector3(x, y, z), Vector3.UnitY, back ? 0 : 180, new Vector3(1.6f), Color.White);
             }
             // The sleigh: about once every minute and a half, right across the northern sky.
             float cross = time % 85f / 20f;
@@ -437,9 +437,9 @@ public sealed class OutdoorView
             {
                 float x = 130 - 260 * cross, y = 52 + 9 * MathF.Sin(cross * 3.1f), z = -118;
                 float tilt = 6 * MathF.Cos(cross * 3.1f);
-                Raylib.DrawModelEx(sleigh, new Vector3(x + 12, y, z), Vector3.UnitZ, -tilt, new Vector3(3.2f), Color.White);
+                Direct.DrawModelEx(sleigh, new Vector3(x + 12, y, z), Vector3.UnitZ, -tilt, new Vector3(3.2f), Color.White);
                 for (int i = 0; i < 6; i++)
-                    Raylib.DrawModelEx(deer, new Vector3(x - i * 4.6f, y + 0.7f + 0.5f * MathF.Sin(time * 6 + i), z), Vector3.UnitZ, -tilt, new Vector3(2.4f), Color.White);
+                    Direct.DrawModelEx(deer, new Vector3(x - i * 4.6f, y + 0.7f + 0.5f * MathF.Sin(time * 6 + i), z), Vector3.UnitZ, -tilt, new Vector3(2.4f), Color.White);
             }
         }
     }

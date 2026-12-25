@@ -60,10 +60,11 @@ public sealed class Lighting : IDisposable
         """;
 
     // The same, for rigged models: each vertex follows its bones on the GPU (Raylib uploads boneMatrices per draw),
-    // so animating an elf costs almost nothing on the CPU however many elves share the model.
+    // so animating an elf costs almost nothing on the CPU however many elves share the model. Room for 32 bones (the elf has 15): many Android
+    // phones have space for 256 numbers of four in a vertex shader, and 64 bones alone would fill it.
     private const string SkinnedVertexShader = """
         #version 330
-        #define MAX_BONES 64
+        #define MAX_BONES 32
         in vec3 vertexPosition;
         in vec2 vertexTexCoord;
         in vec3 vertexNormal;

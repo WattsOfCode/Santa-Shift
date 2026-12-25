@@ -12,7 +12,8 @@ public enum SettingsTab { Sound, Display, Controls, Game, Credits }
 /// The settings screen, opened from the title or the pause menu: Sound (volumes, mute), Controls (two keys and one
 /// controller button per action, rebound by pressing them), Display (frame rate, fullscreen, quality, resolution) and Game (reduced
 /// motion, look speed, camera, tutorial guide), plus Credits (who made it and what it is built with, from credits.json).
-/// Works the same with keyboard or controller. Changes apply at once and are saved when it closes.
+/// Works the same with keyboard or controller. On a phone the Controls tab is about the thumbs instead of the keys.
+/// Changes apply at once and are saved when it closes.
 /// </summary>
 public sealed class SettingsMenu(GameServices s)
 {
@@ -53,6 +54,9 @@ public sealed class SettingsMenu(GameServices s)
 
     public const int WinterBreaksRow = 6, ResetProgressRow = 7, DisplayRows = 6;
 
+    /// <summary>The Controls tab shows what a phone's player can change: how fast a drag looks round, and which side the stick is on.</summary>
+    public bool Fingers => s.Input.UsingTouch;
+
     /// <param name="canResetProgress">False from the pause menu: progress can only be erased between runs.</param>
     public void Open(SettingsTab tab = SettingsTab.Sound, bool canResetProgress = true)
     {
@@ -73,7 +77,7 @@ public sealed class SettingsMenu(GameServices s)
     {
         SettingsTab.Sound => 4,
         SettingsTab.Display => DisplayRows,
-        SettingsTab.Controls => ControlBindings.Actions.Length + 1, // + reset
+        SettingsTab.Controls => Fingers ? 2 : ControlBindings.Actions.Length + 1, // + reset
         SettingsTab.Credits => 0, // nothing to change: only the tab bar
         _ => ResetProgressRow,
     };
@@ -85,6 +89,7 @@ public sealed class SettingsMenu(GameServices s)
         if (!IsOpen) return;
         var input = s.Input;
         _mouse.Update();
+        Row = Math.Min(Row, RowCount);
         if (Capturing) { UpdateCapture(); return; }
 
         if (input.ConsumePressed(InputAction.Back)) { Close(); return; }
@@ -126,7 +131,7 @@ public sealed class SettingsMenu(GameServices s)
 
         if (_dragRow > 0)
         {
-            if (MenuMouse.Held && _dragRow == Row) SetSliderFromPointer(_dragRow);
+            if (_mouse.Held && _dragRow == Row) SetSliderFromPointer(_dragRow);
             else _dragRow = 0;
         }
 
@@ -159,7 +164,7 @@ public sealed class SettingsMenu(GameServices s)
             switch (Tab)
             {
                 case SettingsTab.Sound: UpdateSound(0, confirm: true); break;
-                case SettingsTab.Controls: if (r == RowCount) UpdateControls(0, confirm: true, clear: false); break; // only Reset acts
+                case SettingsTab.Controls: if (r == RowCount) UpdateControls(0, confirm: true, clear: false); break; // only Reset (or the stick's side) acts
                 case SettingsTab.Game: UpdateGame(0, confirm: true); break;
                 case SettingsTab.Display: UpdateDisplay(_mouse.At.X < SettingsView.ChoiceMiddle ? -1 : 1, confirm: false); break; // the left arrow steps back
             }
@@ -188,6 +193,7 @@ public sealed class SettingsMenu(GameServices s)
     {
         (SettingsTab.Sound, 1 or 2 or 3) => (0f, 1f, 0.05f),
         (SettingsTab.Game, 2 or 3) => (0.25f, 3f, 0.25f),
+        (SettingsTab.Controls, 1) when Fingers => (0.25f, 3f, 0.25f),
         (SettingsTab.Display, 4) => (0.5f, 1.5f, 0.1f),
         _ => null,
     };
@@ -206,7 +212,8 @@ public sealed class SettingsMenu(GameServices s)
             case (SettingsTab.Sound, 3): before = st.EffectsVolume; st.EffectsVolume = value; break;
             case (SettingsTab.Game, 2): before = st.MouseSensitivity; st.MouseSensitivity = value; break;
             case (SettingsTab.Game, 3): before = st.StickSensitivity; st.StickSensitivity = value; break;
-            default: before = st.RenderScale; st.RenderScale = value; break;
+            case (SettingsTab.Controls, 1): before = st.TouchSensitivity; st.TouchSensitivity = value; break;
+            default: before = st.RenderScale; st.RenderScale = value; st.AutoGraphics = false; break;
         }
         if (before == value) return;
         if (Tab == SettingsTab.Sound) s.Audio.ApplySettings(st);
@@ -236,7 +243,8 @@ public sealed class SettingsMenu(GameServices s)
             case 3: st.StickSensitivity = Nudge(st.StickSensitivity, step * 0.25f, 0.25f, 3); break;
             case 4:
                 if (step != 0 || confirm)
-                    st.CameraFollow = (CameraFollow)(((int)st.CameraFollow + (step < 0 ? 2 : 1)) % 3);
+                    st.CameraFollow = Fingers ? st.CameraFollow == CameraFollow.Off ? CameraFollow.AfterAMoment : CameraFollow.Off
+                        : (CameraFollow)(((int)st.CameraFollow + (step < 0 ? 2 : 1)) % 3);
                 break;
             case 5:
                 if (step != 0 || confirm) st.TutorialHelpers = !st.TutorialHelpers;
@@ -269,9 +277,12 @@ public sealed class SettingsMenu(GameServices s)
                 int at = Math.Max(0, Array.IndexOf(rates, st.FrameRate));
                 st.FrameRate = rates[(at + (step < 0 ? rates.Length - 1 : 1)) % rates.Length];
                 break;
-            case 2: st.Fullscreen = !st.Fullscreen; break;
-            case 3: st.Graphics = (GraphicsQuality)(((int)st.Graphics + (step < 0 ? 2 : 1)) % 3); break;
-            case 4: st.RenderScale = Nudge(st.RenderScale, step * 0.1f, 0.5f, 1.5f); break;
+            case 2:
+                if (!BrowserPage.CanFillScreen) { s.Audio.Play(SoundIds.ActionRejected); return; }
+                st.Fullscreen = !st.Fullscreen;
+                break;
+            case 3: st.Graphics = (GraphicsQuality)(((int)st.Graphics + (step < 0 ? 2 : 1)) % 3); st.AutoGraphics = false; break;
+            case 4: st.RenderScale = Nudge(st.RenderScale, step * 0.1f, 0.5f, 1.5f); st.AutoGraphics = false; break;
             case 5: st.SmoothEdges = !st.SmoothEdges; break;
             case 6: st.ShowFrameRate = !st.ShowFrameRate; break;
         }
@@ -280,6 +291,11 @@ public sealed class SettingsMenu(GameServices s)
 
     private void UpdateControls(int step, bool confirm, bool clear)
     {
+        if (Fingers)
+        {
+            if (Row == 2 && confirm) { s.Settings.LeftHanded = !s.Settings.LeftHanded; Beep(); }
+            return;
+        }
         if (step != 0) { Column = Math.Clamp(Column + step, 0, 2); Tick(); }
         bool reset = Row == RowCount;
         if (reset)

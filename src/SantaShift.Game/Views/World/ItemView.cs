@@ -32,7 +32,7 @@ public sealed class ItemView(GameContent content, IAssetLibrary assets)
 
         if (item.IsCoal)
         {
-            if (assets.TryGetModel(AssetLibrary.CoalModel, out var coal)) { Raylib.DrawModel(coal, Vector3.Zero, 1f, Color.White); return; }
+            if (assets.TryGetModel(AssetLibrary.CoalModel, out var coal)) { Direct.DrawModel(coal, Vector3.Zero, 1f, Color.White); return; }
             var dark = new Color(38, 38, 43, 255);
             Raylib.DrawSphere(new Vector3(-0.06f, 0.07f, 0), 0.08f, dark);
             Raylib.DrawSphere(new Vector3(0.07f, 0.06f, 0.03f), 0.07f, dark);
@@ -42,7 +42,7 @@ public sealed class ItemView(GameContent content, IAssetLibrary assets)
 
         if (item.IsSupply)
         {
-            if (assets.TryGetModel(AssetLibrary.SupplyCrateModel, out var crate)) { Raylib.DrawModel(crate, Vector3.Zero, 1f, Color.White); return; }
+            if (assets.TryGetModel(AssetLibrary.SupplyCrateModel, out var crate)) { Direct.DrawModel(crate, Vector3.Zero, 1f, Color.White); return; }
             Raylib.DrawCube(new Vector3(0, 0.18f, 0), 0.44f, 0.36f, 0.38f, Palette.WoodDark);
             Raylib.DrawCube(new Vector3(0, 0.18f, 0), 0.06f, 0.37f, 0.39f, Palette.Pine); // strap: not a toy kit
             return;
@@ -50,7 +50,7 @@ public sealed class ItemView(GameContent content, IAssetLibrary assets)
 
         if (item.Stage == ItemStage.Botched)
         {
-            if (assets.TryGetModel(toy?.BotchedModel, out var botched)) { Raylib.DrawModel(botched, Vector3.Zero, 1f, Color.White); return; }
+            if (assets.TryGetModel(toy?.BotchedModel, out var botched)) { Direct.DrawModel(botched, Vector3.Zero, 1f, Color.White); return; }
             // Grey-box: the toy shape knocked over and dulled.
             Rlgl.PushMatrix();
             Rlgl.Translatef(0, 0.15f, 0);
@@ -65,7 +65,7 @@ public sealed class ItemView(GameContent content, IAssetLibrary assets)
         if (variant != null)
             DrawBuild(item.ToyId, variant.Order, Vector3.Zero);
         else if (toy?.Model != null && assets.TryGetModel(toy.Model, out var model))
-            Raylib.DrawModel(model, Vector3.Zero, 1f, Color.White);
+            Direct.DrawModel(model, Vector3.Zero, 1f, Color.White);
         else
             DrawToyShape(item.ToyId, Vector3.Zero, color);
 
@@ -114,7 +114,7 @@ public sealed class ItemView(GameContent content, IAssetLibrary assets)
                 if (part.Inside || !assets.TryGetModel(ModelOf(part, copy), out var model)) continue;
                 float lift = 0;
                 for (int o = 0; o < placed.Count; o++) if (o != i) lift += (float)(toy.Part(placed[o])?.Lift ?? 0);
-                Raylib.DrawModelEx(model, basePos + new Vector3(0, lift * grow, 0), Vector3.UnitY, 0, new Vector3(grow), Color.White);
+                Direct.DrawModelEx(model, basePos + new Vector3(0, lift * grow, 0), Vector3.UnitY, 0, new Vector3(grow), Color.White);
             }
             return;
         }
@@ -152,7 +152,7 @@ public sealed class ItemView(GameContent content, IAssetLibrary assets)
             Rlgl.Rotatef(yawDegrees, 0, 1, 0);
             Rlgl.Scalef(scale, scale, scale);
             Rlgl.Translatef(-centre.X, -box.Min.Y, -centre.Z);
-            Raylib.DrawModel(model, Vector3.Zero, 1f, Color.White);
+            Direct.DrawModel(model, Vector3.Zero, 1f, Color.White);
             Rlgl.PopMatrix();
             return;
         }
@@ -170,7 +170,7 @@ public sealed class ItemView(GameContent content, IAssetLibrary assets)
         hammer.Transform = Raymath.MatrixMultiply(
             Raymath.MatrixMultiply(Raymath.MatrixRotateZ(MathF.PI / 2), Raymath.MatrixRotateY(yawDegrees * MathF.PI / 180f)),
             Raymath.MatrixTranslate(p.X, p.Y + 0.023f, p.Z));
-        Raylib.DrawModel(hammer, Vector3.Zero, 1f, Color.White);
+        Direct.DrawModel(hammer, Vector3.Zero, 1f, Color.White);
     }
 
     /// <summary>A standing tool (e.g. the shovel) tipped <paramref name="tiltDegrees"/> backwards, resting on its foot at p.</summary>
@@ -180,7 +180,7 @@ public sealed class ItemView(GameContent content, IAssetLibrary assets)
         tool.Transform = Raymath.MatrixMultiply(
             Raymath.MatrixMultiply(Raymath.MatrixRotateX(-tiltDegrees * MathF.PI / 180f), Raymath.MatrixRotateY(yawDegrees * MathF.PI / 180f)),
             Raymath.MatrixTranslate(p.X, p.Y, p.Z));
-        Raylib.DrawModel(tool, Vector3.Zero, 1f, Color.White);
+        Direct.DrawModel(tool, Vector3.Zero, 1f, Color.White);
     }
 
     /// <summary>A kit crate in the toy's colour, with the toy's picture pasted on all four sides.</summary>
@@ -189,7 +189,7 @@ public sealed class ItemView(GameContent content, IAssetLibrary assets)
         var toy = content.FindToy(toyId);
         var toyColor = toy != null ? Palette.Hex(toy.Color) : Palette.Wood;
         const float s = 0.42f;
-        if (assets.TryGetModel(AssetLibrary.KitModel, out var model)) Raylib.DrawModel(model, p, 1f, toyColor);
+        if (assets.TryGetModel(AssetLibrary.KitModel, out var model)) Direct.DrawModel(model, p, 1f, toyColor);
         else
         {
             var c = p + new Vector3(0, s / 2, 0);
@@ -215,7 +215,7 @@ public sealed class ItemView(GameContent content, IAssetLibrary assets)
         quad.Transform = Raymath.MatrixMultiply(
             Raymath.MatrixMultiply(Raymath.MatrixScale(size, 1, size), Raymath.MatrixRotateX(MathF.PI / 2)),
             Raymath.MatrixMultiply(Raymath.MatrixRotateY(yawDegrees * MathF.PI / 180f), Raymath.MatrixTranslate(centre.X, centre.Y, centre.Z)));
-        Raylib.DrawModel(quad, Vector3.Zero, 1f, Color.White);
+        Direct.DrawModel(quad, Vector3.Zero, 1f, Color.White);
     }
 
     private static float ToyHeight(string toyId) => toyId switch { "train" => 0.42f, "bear" => 0.55f, "robot" => 0.62f, "boat" => 0.6f, _ => 0.4f };
@@ -270,7 +270,7 @@ public sealed class ItemView(GameContent content, IAssetLibrary assets)
     {
         if (assets.TryGetModel(AssetLibrary.SpoolModel, out var spool))
         {
-            Raylib.DrawModelEx(spool, p, Vector3.UnitY, yawDegrees, new Vector3(scale), colour);
+            Direct.DrawModelEx(spool, p, Vector3.UnitY, yawDegrees, new Vector3(scale), colour);
             return;
         }
         var axis = Raymath.Vector3RotateByAxisAngle(Vector3.UnitX, Vector3.UnitY, yawDegrees * MathF.PI / 180f) * 0.045f * scale;
@@ -280,7 +280,7 @@ public sealed class ItemView(GameContent content, IAssetLibrary assets)
 
     private void DrawRibbon(Vector3 top, Color colour)
     {
-        if (assets.TryGetModel(AssetLibrary.RibbonModel, out var model)) { Raylib.DrawModel(model, top, 1f, colour); return; }
+        if (assets.TryGetModel(AssetLibrary.RibbonModel, out var model)) { Direct.DrawModel(model, top, 1f, colour); return; }
         Raylib.DrawSphere(top + new Vector3(-0.06f, 0.03f, 0), 0.05f, colour);
         Raylib.DrawSphere(top + new Vector3(0.06f, 0.03f, 0), 0.05f, colour);
         Raylib.DrawSphere(top + new Vector3(0, 0.03f, 0), 0.03f, Palette.Berry);

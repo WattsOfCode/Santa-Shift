@@ -116,6 +116,20 @@ public sealed class YardController : IScreen
     private PlayerProgress Progress => _s.Progress;
     private bool FreePlay => _run == null;
 
+    /// <summary>What a thumb can do now, for a phone's screen.</summary>
+    public TouchPlan Touch => _panel != Panel.None ? new(TouchScene.Tap) : _place switch
+    {
+        Place.Yard or Place.Tavern or Place.Santa or Place.Quarters => new(TouchScene.Walk, Lit: Prompt()?.Contains("[use]") == true, Runs: true),
+        Place.Sled => new(TouchScene.Sled, Lit: _sled is { InAir: true }, Word: "SPIN"),
+        Place.Range => new(TouchScene.Range, Lit: _range is { Reload: <= 0 }, Word: "THROW"),
+        Place.Flight => new(TouchScene.Fly),
+        Place.Baking when _baking is { Phase: CookiePhase.Ice } => new(TouchScene.Ice, Parts: IcingNames),
+        Place.Baking => new(TouchScene.Bake, Lit: true, Word: _baking is { Phase: CookiePhase.Bake } ? "TAKE OUT" : "CUT"),
+        _ => new(TouchScene.Tap),
+    };
+
+    private static readonly string[] IcingNames = CookieView.Icing.Select(i => i.Name).ToArray();
+
     // ================================================================ sound and light
 
     public string? Music => _place switch
@@ -181,7 +195,7 @@ public sealed class YardController : IScreen
         UpdateCrew();
 
         if (_panel != Panel.None) { UpdatePanel(); return; }
-        if (_s.PauseOnFocusLoss && !Raylib.IsWindowFocused()) { OpenPause(); return; }
+        if (_s.LostFocus) { OpenPause(); return; }
 
         switch (_place)
         {
@@ -1021,6 +1035,7 @@ public sealed class YardController : IScreen
             _ => ("cookie_ice", _d.Message("cookie_ice_hint", Key(0), Key(1), Key(2), Key(3))),
         };
         _panels.DrawBaking(ui, game, _d.Message(title), hint, _praise, Key);
+        if (_s.Input.UsingTouch) TouchView.Corner(ui, leaves: true);
     }
 
     // ================================================================ panels
@@ -1089,10 +1104,12 @@ public sealed class YardController : IScreen
             _s.Audio.Play(_panel == Panel.Paper ? SoundIds.Paper : SoundIds.UiMove);
         }
         bool onItem = hit >= 0 && hit < count;
+        bool firstTap = input.UsingTouch && onItem && hit != _selected; // a finger can't hover, so its first tap only shows a thing
         if (_mouse.Moved && onItem && hit != _selected) { _selected = hit; _s.Audio.Play(SoundIds.UiMove); }
         bool clicked = _mouse.Clicked && (onItem || hit == BreakPanels.ActionHit);
         if (clicked && onItem) _selected = hit;
         if (!clicked && !input.ConsumePressed(InputAction.Confirm)) return;
+        if (firstTap && _panel is Panel.Shop or Panel.Drinks or Panel.Advent) return; // the button, or a second tap, takes it
 
         switch (_panel)
         {
@@ -1240,6 +1257,7 @@ public sealed class YardController : IScreen
             case Place.Baking or Place.BakingDone: BakingCamera(); break;
             case Place.Range:
                 float s = _s.Render.ChaseCamera.MouseSensitivity * MathF.PI / 180 * (_aiming ? 0.6f : 1);
+                if (_s.Input.UsingTouch) s *= 0.55f; // a drag on glass is coarser than a mouse
                 _aimYaw = Math.Clamp(_aimYaw + look.X * s, -0.75f, 0.75f);
                 _aimPitch = Math.Clamp(_aimPitch - look.Y * s, -0.12f, 0.75f);
                 AimCamera();
@@ -1247,7 +1265,7 @@ public sealed class YardController : IScreen
             default:
                 var camera = _place switch { Place.Tavern => _tavernCamera, Place.Santa => _hallCamera, Place.Quarters or Place.FlightDone => _barnCamera, _ => _yardCamera };
                 camera.Follow = _s.Settings.CameraFollow;
-                camera.Update(look, pixels, null, dt, facing);
+                camera.Update(look, pixels, null, dt, _s.Input.UsingTouch ? null : facing);
                 if (_panel == Panel.Shop) Mirror(dt);
                 Sway();
                 break;
@@ -1308,6 +1326,7 @@ public sealed class YardController : IScreen
                 var i = _s.Input;
                 string lean = i.UsingGamepad ? "Stick:" : string.Join(" ", new[] { ControlBindings.MoveUp, ControlBindings.MoveLeft, ControlBindings.MoveDown, ControlBindings.MoveRight }.Select(i.LabelFor));
                 FlightView.DrawHud(ui, _flight!, _d.Message("ride_hint", lean), Math.Clamp(_flightHint, 0, 1));
+                if (i.UsingTouch) TouchView.Corner(ui, leaves: false);
                 break;
             case Place.Baking: DrawBakingUi(ui); break;
             case Place.Santa:
@@ -1352,7 +1371,7 @@ public sealed class YardController : IScreen
             ui.Text(text, 480, 130 - up, 24, Palette.Gold, Align.Center);
         }
         if (_settings.IsOpen) _settings.Draw(ui);
-        if (_fade > 0) ui.Fill(-200, -200, UiCanvas.Width + 400, UiCanvas.Height + 400, Palette.WithAlpha(Color.Black, (byte)(255 * _fade)));
+        if (_fade > 0) ui.Fill(ui.Left - 200, -200, ui.Right - ui.Left + 400, UiCanvas.Height + 400, Palette.WithAlpha(Color.Black, (byte)(255 * _fade)));
     }
 
     private void DrawWalkUi(UiCanvas ui)
@@ -1363,8 +1382,11 @@ public sealed class YardController : IScreen
             var head = _elf.At + new Vector3(0, 1.45f, 0);
             if (_s.World.InFront(head)) { var p = _s.World.ToUi(head); SpeechBubble.Draw(ui, line, p.X, p.Y, _elf.LineScale, 15); }
         }
-        ui.FillRounded(10, 10, FreePlay ? 150 : 214, 34, Palette.WithAlpha(Palette.Ink, 205), 0.4f);
-        ui.Text(FreePlay ? "FREE PLAY" : $"BREAK  -  next: round {_run!.Round}", 24, 18, 16, Palette.Ice);
+        bool touch = _s.Input.UsingTouch;
+        float sign = touch ? 24 : 0; // a tap on this corner pauses
+        ui.FillRounded(10, 10, (FreePlay ? 150 : 214) + sign, 34, Palette.WithAlpha(Palette.Ink, 205), 0.4f);
+        if (touch) TouchView.PauseSign(ui, 23, 19, 16);
+        ui.Text(FreePlay ? "FREE PLAY" : $"BREAK  -  next: round {_run!.Round}", 24 + sign, 18, 16, Palette.Ice);
         ui.FillRounded(860, 10, 90, 34, Palette.WithAlpha(Palette.Ink, 205), 0.4f);
         BreakPanels.Tokens(ui, 938, 27, Progress.Tokens);
         int ready = _winter.Advent.Count(Progress.AdventReady);
@@ -1379,9 +1401,9 @@ public sealed class YardController : IScreen
             ui.Text((_run!.HasMittens ? "Warm Mittens   " : "") + (_run.Tipsy ? "Tipsy Shift +15%" : ""), 24, 50, 14, Palette.Gold);
 
         // Until the player has tried it.
-        if (_hasRun < 1.5 && _panel == Panel.None && _s.Input.LabelFor(ControlBindings.Run) is var key and not ("" or "-"))
+        if (_hasRun < 1.5 && _panel == Panel.None && (touch ? "stick" : _s.Input.LabelFor(ControlBindings.Run)) is var key and not ("" or "-"))
         {
-            string text = _s.Input.UsingGamepad ? $"{key}  Run" : $"Hold {key} to run";
+            string text = touch ? "Push the stick past its ring to run" : _s.Input.UsingGamepad ? $"{key}  Run" : $"Hold {key} to run";
             float w = ui.MeasureText(text, 14) + 22, y = _run is { Tipsy: true } or { HasMittens: true } ? 72 : 50;
             ui.FillRounded(10, y, w, 24, Palette.WithAlpha(Palette.Ink, 190), 0.5f);
             ui.Text(text, 21, y + 4, 14, Palette.Snow);
@@ -1394,8 +1416,8 @@ public sealed class YardController : IScreen
             ui.Text(intro, 480, 91, 18, Palette.Gold, Align.Center);
         }
         string? prompt = _panel == Panel.None && _afterFade == null ? Prompt() : null;
-        ui.Fill(0, 486, UiCanvas.Width, 54, Palette.WithAlpha(Palette.Ink, prompt != null || _feedback.Toast != null ? (byte)170 : (byte)0));
-        _prompt.Draw(ui, prompt?.Replace("[use]", _s.Input.Label(InputAction.Interact)), _feedback, UiCanvas.Width / 2, 497);
+        ui.Band(486, 54, Palette.WithAlpha(Palette.Ink, prompt != null || _feedback.Toast != null ? (byte)170 : (byte)0));
+        _prompt.Draw(ui, _s.Input.Prompt(prompt), _feedback, UiCanvas.Width / 2, 497);
         if (_snow.Rolling && _place == Place.Yard)
         {
             ui.FillRounded(400, 466, 160, 10, Palette.WithAlpha(Palette.Ink, 205), 0.6f);
@@ -1444,6 +1466,7 @@ public sealed class YardController : IScreen
         string left = i.UsingGamepad ? "Stick" : i.LabelFor(ControlBindings.MoveLeft), right = i.UsingGamepad ? "stick" : i.LabelFor(ControlBindings.MoveRight);
         string hint = _d.Message("sled_hint", left, right, i.UsingGamepad ? "up" : i.LabelFor(ControlBindings.MoveUp), i.LabelFor(ControlBindings.Drift), i.LabelFor(ControlBindings.Interact));
         _sledView.DrawHud(ui, _sled!, hint, Progress.BestSledTime, Math.Clamp(_sledHint, 0, 1));
+        if (i.UsingTouch) TouchView.PauseSign(ui, 134, 41, 18);
         if (_line != null) SpeechBubble.Draw(ui, _line, 480, 270, _elf.LineScale, 16);
     }
 
@@ -1453,13 +1476,15 @@ public sealed class YardController : IScreen
         ui.FillRounded(10, 10, 130, 58, Palette.WithAlpha(Palette.Ink, 205), 0.25f);
         ui.Text("TIME", 22, 16, 13, Palette.Ice);
         ui.Text($"{Math.Ceiling(range.SecondsLeft):0}", 22, 30, 32, range.SecondsLeft < 10 ? Palette.Berry : Palette.Snow);
+        if (_s.Input.UsingTouch) TouchView.LeaveSign(ui, 112, 31, 16);
         ui.FillRounded(800, 10, 150, 58, Palette.WithAlpha(Palette.Ink, 205), 0.25f);
         ui.Text("SCORE", 938, 16, 13, Palette.Ice, Align.Right);
         ui.Text(range.Score.ToString(), 938, 30, 32, Palette.Gold, Align.Right);
-        ui.Circle(480, 270, 3.2f, Palette.WithAlpha(Palette.Ink, 180));
-        ui.Circle(480, 270, 2, range.Reload > 0 ? Palette.Shade(Palette.Snow, 0.6f) : Palette.Snow);
+        float dot = _s.Input.UsingTouch ? 1.7f : 1; // a phone's screen is small
+        ui.Circle(480, 270, 3.2f * dot, Palette.WithAlpha(Palette.Ink, 180));
+        ui.Circle(480, 270, 2 * dot, range.Reload > 0 ? Palette.Shade(Palette.Snow, 0.6f) : Palette.Snow);
         string hint = _d.Message("range_hint", _s.Input.LabelFor(ControlBindings.Throw), _s.Input.Label(InputAction.Back));
-        ui.Fill(0, 500, UiCanvas.Width, 40, Palette.WithAlpha(Palette.Ink, 150));
+        ui.Band(500, 40, Palette.WithAlpha(Palette.Ink, 150));
         ui.Text(hint, 480, 511, 15, Palette.Snow, Align.Center);
         if (_feedback.Toast is { } toast) ui.Text(toast, 480, 210, 28, Palette.Gold, Align.Center);
     }

@@ -41,7 +41,7 @@ public sealed class ElfFigure(IAssetLibrary assets)
         using (App.FrameProfiler.Time("elf skinning")) _animator.Update(model, dt, pose);
         SetHat(model, Hat);
         using (App.FrameProfiler.Time("elf draw"))
-            Raylib.DrawModelEx(model, at, Vector3.UnitY, facingDegrees, new Vector3(Scale), Color.White);
+            Direct.DrawModelEx(model, at, Vector3.UnitY, facingDegrees, new Vector3(Scale), Color.White);
         SetHat(model, null); // the model is shared: the workshop elves keep their red hats
 
         if (Worn.Count > 0 || InHand != null)
@@ -51,7 +51,7 @@ public sealed class ElfFigure(IAssetLibrary assets)
                 if (assets.TryGetModel(name, out var worn) && _animator.WornTransform(model, on, out var bone))
                 {
                     worn.Transform = Raymath.MatrixMultiply(bone, world);
-                    Raylib.DrawModel(worn, Vector3.Zero, 1f, tint);
+                    Direct.DrawModel(worn, Vector3.Zero, 1f, tint);
                 }
             if (InHand != null && assets.TryGetModel(InHand, out var held) && _animator.HoldPoint(model, out var hand))
             {
@@ -62,7 +62,7 @@ public sealed class ElfFigure(IAssetLibrary assets)
                 float tip = pose.Gesture switch { ElfGesture.Blow => 8, ElfGesture.Gulp => 62, _ => 38 } * raised;
                 var spot = Vector3.Lerp(hand - new Vector3(0, 0.05f, 0), new Vector3(-0.035f, 0.615f, 0.335f), 0.85f * raised);
                 held.Transform = Raymath.MatrixMultiply(Raymath.MatrixMultiply(Raymath.MatrixRotateX(-tip * MathF.PI / 180), Raymath.MatrixTranslate(spot.X, spot.Y, spot.Z)), world);
-                Raylib.DrawModel(held, Vector3.Zero, 1, Color.White);
+                Direct.DrawModel(held, Vector3.Zero, 1, Color.White);
             }
         }
 
@@ -76,7 +76,7 @@ public sealed class ElfFigure(IAssetLibrary assets)
         {
             var elfWorld = World(at, facingDegrees);
             toolModel.Transform = Raymath.MatrixMultiply(local, elfWorld);
-            Raylib.DrawModel(toolModel, Vector3.Zero, 1f, Color.White);
+            Direct.DrawModel(toolModel, Vector3.Zero, 1f, Color.White);
         }
         return true;
     }

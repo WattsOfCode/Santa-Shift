@@ -1,4 +1,5 @@
 using SantaShift.Core.Models;
+using SantaShift.Game.App;
 using SantaShift.Game.Controllers;
 using SantaShift.Game.Services;
 
@@ -8,7 +9,12 @@ namespace SantaShift.Game.Views.UI;
 public sealed class SettingsView
 {
     private const float X = 150, Y = 46, W = 660, H = 448;
-    private const float RowsTop = Y + 112, RowH = 28;
+    private const float RowsTop = Y + 112;
+
+    /// <summary>The rows are further apart when they are tapped with a finger.</summary>
+    private static float RowH => UiHits.Fingers ? 39 : 28;
+    private static float Extra => (RowH - 28) / 2;
+    private static float RowTop(int row) => RowsTop + (row - 1) * RowH + Extra;
 
     // Ids of the clickable areas (see Hits).
     public const int CloseId = 1;
@@ -33,7 +39,7 @@ public sealed class SettingsView
     public void Draw(UiCanvas ui, SettingsMenu m)
     {
         Hits.Clear();
-        ui.Fill(0, 0, UiCanvas.Width, UiCanvas.Height, Palette.WithAlpha(Palette.Ink, 210));
+        ui.Cover(Palette.WithAlpha(Palette.Ink, 210));
         ui.FillRounded(X, Y, W, H, Palette.Hex("#1B232D"), 0.05f);
         ui.OutlineRounded(X, Y, W, H, Palette.WithAlpha(Palette.Gold, 160), 2, 0.05f);
         Festive.HollySprig(ui, X + 26, Y + 24, 1f, 1f, 0.7f);
@@ -48,6 +54,13 @@ public sealed class SettingsView
         {
             bool current = (int)m.Tab == i, focused = current && m.Row == 0;
             float x = tx + i * (tw + tgap);
+            if (UiHits.Fingers) // taller, so it can be hit
+            {
+                ui.FillRounded(x, Y + 54, tw, 41, current ? Palette.Berry : Palette.WithAlpha(Palette.Snow, 30), 0.35f);
+                ui.Text(tabs[i], x + tw / 2, Y + 64, 21, current ? Palette.Snow : Palette.Shade(Palette.Snow, 0.75f), Align.Center);
+                Hits.Add(TabId(i), x, Y + 54, tw, 41);
+                continue;
+            }
             ui.FillRounded(x, Y + 58, tw, 32, current ? Palette.Berry : Palette.WithAlpha(Palette.Snow, 30), 0.4f);
             if (focused) ui.OutlineRounded(x - 3, Y + 55, tw + 6, 38, Palette.Gold, 2, 0.4f);
             ui.Text(tabs[i], x + tw / 2, Y + 64, 20, current ? Palette.Snow : Palette.Shade(Palette.Snow, 0.75f), Align.Center);
@@ -58,13 +71,14 @@ public sealed class SettingsView
         {
             case SettingsTab.Sound: DrawSound(ui, m); break;
             case SettingsTab.Display: DrawDisplay(ui, m); break;
+            case SettingsTab.Controls when m.Fingers: DrawThumbs(ui, m); break;
             case SettingsTab.Controls: DrawControls(ui, m); break;
             case SettingsTab.Game: DrawGame(ui, m); break;
             case SettingsTab.Credits: DrawCredits(ui, m); break;
         }
 
         var input = m.Input;
-        string hint = m.Capturing
+        string hint = m.Fingers ? "The X keeps your changes and closes this" : m.Capturing
             ? (m.Column < ControlBindings.KeySlots ? "Press the new key      Esc  Cancel" : "Press the new button      Start  Cancel")
             : $"{Arrows(input)}  Choose      {input.Label(InputAction.Confirm)}  Select      " +
               $"{input.Label(InputAction.TabNext)}  Next tab      {input.Label(InputAction.Back)}  Save and close";
@@ -76,18 +90,19 @@ public sealed class SettingsView
     /// <summary>A small X button that closes a panel (Settings, Unlocks), gold while the mouse is on it.</summary>
     public static void CloseButton(UiCanvas ui, UiHits hits, float x, float y, bool hovered, int id = CloseId)
     {
-        const float size = 30;
-        ui.FillRounded(x, y, size, size, hovered ? Palette.Gold : Palette.WithAlpha(Palette.Snow, 30), 0.4f);
-        ui.Text("X", x + size / 2, y + 5, 20, hovered ? Palette.Ink : Palette.Snow, Align.Center);
+        float size = UiHits.Fingers ? 42 : 30;
+        (x, y) = (x + 30 - size, y - (size - 30) / 3); // grows inwards from its corner
+        ui.FillRounded(x, y, size, size, hovered ? Palette.Gold : Palette.WithAlpha(Palette.Snow, UiHits.Fingers ? (byte)50 : (byte)30), 0.4f);
+        ui.Text("X", x + size / 2, y + size / 2 - 10, 20, hovered ? Palette.Ink : Palette.Snow, Align.Center);
         hits.Add(id, x, y, size, size);
     }
 
     private void Row(UiCanvas ui, SettingsMenu m, int row, string label)
     {
-        float y = RowsTop + (row - 1) * RowH;
-        Hits.Add(RowId(row), X + 20, y - 4, W - 40, RowH - 2);
+        float y = RowTop(row);
+        Hits.Add(RowId(row), X + 20, y - 4 - Extra, W - 40, RowH - 2);
         bool selected = m.Row == row;
-        if (selected) ui.FillRounded(X + 20, y - 4, W - 40, RowH - 2, Palette.WithAlpha(Palette.Gold, 45), 0.3f);
+        if (selected) ui.FillRounded(X + 20, y - 4 - Extra, W - 40, RowH - 2, Palette.WithAlpha(Palette.Gold, 45), 0.3f);
         ui.Text(label, X + 40, y, 18, selected ? Palette.Gold : Palette.Snow);
     }
 
@@ -97,19 +112,19 @@ public sealed class SettingsView
     private void Slider(UiCanvas ui, SettingsMenu m, int row, string label, float value, float min, float max, string text)
     {
         Row(ui, m, row, label);
-        float y = RowsTop + (row - 1) * RowH, bx = SliderX, bw = SliderWidth;
-        Hits.Add(SliderId(row), bx - 12, y - 4, bw + 24, RowH - 2);
+        float y = RowTop(row), bx = SliderX, bw = SliderWidth;
+        Hits.Add(SliderId(row), bx - 12, y - 4 - Extra, bw + 24, RowH - 2);
         float t = (value - min) / (max - min);
         ui.FillRounded(bx, y + 5, bw, 10, Palette.WithAlpha(Palette.Snow, 40), 0.5f);
         ui.FillRounded(bx, y + 5, bw * t, 10, m.Row == row ? Palette.Gold : Palette.Ice, 0.5f);
-        ui.Circle(bx + bw * t, y + 10, 8, m.Row == row ? Palette.Gold : Palette.Snow);
+        ui.Circle(bx + bw * t, y + 10, UiHits.Fingers ? 12 : 8, m.Row == row ? Palette.Gold : Palette.Snow);
         ui.Text(text, X + W - 40, y, 18, Palette.Snow, Align.Right);
     }
 
     private void Toggle(UiCanvas ui, SettingsMenu m, int row, string label, bool on)
     {
         Row(ui, m, row, label);
-        float y = RowsTop + (row - 1) * RowH;
+        float y = RowTop(row);
         ui.FillRounded(X + W - 110, y - 1, 70, 22, on ? Palette.Pine : Palette.WithAlpha(Palette.Snow, 40), 0.5f);
         ui.Text(on ? "On" : "Off", X + W - 75, y + 1, 18, Palette.Snow, Align.Center);
     }
@@ -117,7 +132,7 @@ public sealed class SettingsView
     private void Choice(UiCanvas ui, SettingsMenu m, int row, string label, string value)
     {
         Row(ui, m, row, label);
-        float y = RowsTop + (row - 1) * RowH;
+        float y = RowTop(row);
         bool on = m.Row == row;
         ui.Text(on ? $"<  {value}  >" : value, X + W - 40, y, 18, on ? Palette.Gold : Palette.Snow, Align.Right);
     }
@@ -146,7 +161,7 @@ public sealed class SettingsView
             Settings.Unlimited => "Unlimited",
             var fps => $"{fps} fps",
         });
-        Toggle(ui, m, 2, "Fullscreen (F11)", st.Fullscreen);
+        Toggle(ui, m, 2, !BrowserPage.CanFillScreen ? "Fullscreen (this browser can't)" : m.Fingers ? "Fullscreen" : "Fullscreen (F11)", st.Fullscreen);
         Choice(ui, m, 3, "Graphics quality", st.Graphics.ToString());
         Slider(ui, m, 4, "3D resolution", st.RenderScale, 0.5f, 1.5f, $"{st.RenderScale * 100:0}%");
         Toggle(ui, m, 5, "Smooth jagged edges", st.SmoothEdges);
@@ -157,11 +172,12 @@ public sealed class SettingsView
         {
             3 => st.Graphics switch
             {
-                GraphicsQuality.Low => "Low: the fewest lights and no haze. For laptops without a graphics card.",
-                GraphicsQuality.Medium => "Medium: half the lights. A good match for most laptops.",
+                GraphicsQuality.Low => $"Low: the fewest lights and no haze. {(BrowserPage.Phone ? "Easiest on the battery." : "For laptops without a graphics card.")}",
+                GraphicsQuality.Medium => $"Medium: half the lights. A good match for most {(BrowserPage.Phone ? "phones" : "laptops")}.",
                 _ => "High: every lamp, candle and window lights the room.",
             },
             4 => "How sharp the 3D picture is. Turn this down first if the game runs slowly.",
+            _ when BrowserPage.Phone => "The browser draws the game as fast as your screen shows it, if the phone keeps up.",
             _ when OperatingSystem.IsBrowser() => "The browser draws the game as fast as your monitor shows it, if the computer keeps up.",
             _ => st.FrameRate switch
             {
@@ -183,7 +199,8 @@ public sealed class SettingsView
         Toggle(ui, m, 1, "Reduced motion (no sway, flicker or falling snow)", st.ReducedMotion);
         Slider(ui, m, 2, "Mouse look speed", st.MouseSensitivity, 0.25f, 3, $"x{st.MouseSensitivity:0.00}");
         Slider(ui, m, 3, "Controller look speed", st.StickSensitivity, 0.25f, 3, $"x{st.StickSensitivity:0.00}");
-        Choice(ui, m, 4, "Camera follows the elf", st.CameraFollow switch
+        if (m.Fingers) Toggle(ui, m, 4, "The view turns as you walk to one side", st.CameraFollow != CameraFollow.Off);
+        else Choice(ui, m, 4, "Camera follows the elf", st.CameraFollow switch
         {
             CameraFollow.Always => "Always (good on a trackpad)",
             CameraFollow.Off => "Off",
@@ -192,6 +209,7 @@ public sealed class SettingsView
         Toggle(ui, m, 5, "Tutorial helpers in round 1 (arrows, hints, controls card)", st.TutorialHelpers);
         Toggle(ui, m, SettingsMenu.WinterBreaksRow, "Winter breaks between rounds (off: straight to work)", st.WinterBreaks);
         DrawStartOver(ui, m);
+        if (m.Fingers) return;
         // The commonest question on a laptop.
         var c = st.Controls;
         string left = InputNames.Key(c.KeyAt(ControlBindings.CameraLeft, 0)), right = InputNames.Key(c.KeyAt(ControlBindings.CameraRight, 0));
@@ -208,7 +226,7 @@ public sealed class SettingsView
     private void DrawStartOver(UiCanvas ui, SettingsMenu m)
     {
         int row = SettingsMenu.ResetProgressRow;
-        float y = RowsTop + (row - 1) * RowH + 6;
+        float y = RowTop(row) + (UiHits.Fingers ? 0 : 6);
         bool selected = m.Row == row;
         string text = m.ResetDone ? "Progress erased. Your next run starts fresh!"
             : !m.CanResetProgress ? "Start over (only from the title screen)"
@@ -223,6 +241,32 @@ public sealed class SettingsView
         if (selected) ui.OutlineRounded(x - 2, y - 4, w + 4, 28, Palette.Gold, 2, 0.4f);
         ui.Text(text, X + W / 2, y + 1, 16, m.CanResetProgress || m.ResetDone ? Palette.Snow : Palette.Shade(Palette.Snow, 0.6f), Align.Center);
         Hits.Add(RowId(row), x, y - 2, w, 24);
+    }
+
+    /// <summary>Settings > Controls on a phone: what each thumb does, and the two things to change about it.</summary>
+    private void DrawThumbs(UiCanvas ui, SettingsMenu m)
+    {
+        var st = m.Settings;
+        Slider(ui, m, 1, "Look speed", st.TouchSensitivity, 0.25f, 3, $"x{st.TouchSensitivity:0.00}");
+        Toggle(ui, m, 2, "Left-handed (the stick on the right)", st.LeftHanded);
+        string stick = st.LeftHanded ? "Right thumb" : "Left thumb", other = st.LeftHanded ? "Left thumb" : "Right thumb";
+        (string Who, string What)[] rows =
+        [
+            (stick, "the stick: walk, or steer the sled and the sleigh"),
+            ("", "on a break, push it past its ring to run"),
+            (other, "drag to look round or aim, and the USE button"),
+            ("Either", "tap menus, toy parts, ribbons, or the prompt at the bottom"),
+            ("Pause", "tap the clock in the top left corner"),
+        ];
+        float y = RowTop(3) + 14;
+        ui.FillRounded(X + 40, y - 10, W - 80, rows.Length * 30 + 16, Palette.WithAlpha(Palette.Snow, 18), 0.12f);
+        foreach (var (who, what) in rows)
+        {
+            ui.Text(who, X + 62, y, 17, Palette.Gold);
+            ui.Text(what, X + 170, y, 17, Palette.Snow);
+            y += 30;
+        }
+        ui.Text("A controller works too: press any of its buttons.", X + W / 2, y + 18, 15, Palette.Ice, Align.Center);
     }
 
     /// <summary>Settings > Credits: credits.json in two columns, with the copyright footer across the bottom.</summary>

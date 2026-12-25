@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using SantaShift.Game.Services;
 
 namespace SantaShift.Game.Views.World;
 
@@ -119,7 +120,7 @@ public sealed class SkyView
         Raylib.SetShaderValue(_shader, _time, (float)(time % 3600), ShaderUniformDataType.Float);
         Rlgl.DisableBackfaceCulling(); // seen from inside
         Rlgl.DisableDepthMask();
-        Raylib.DrawModel(_dome, camera, 50f, Color.White);
+        Direct.DrawModel(_dome, camera, 50f, Color.White);
         Rlgl.EnableDepthMask();
         Rlgl.EnableBackfaceCulling();
     }

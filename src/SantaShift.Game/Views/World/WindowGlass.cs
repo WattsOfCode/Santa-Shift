@@ -1,6 +1,7 @@
 using System.Numerics;
 using Raylib_cs;
 using SantaShift.Core.Models;
+using SantaShift.Game.Services;
 
 namespace SantaShift.Game.Views.World;
 
@@ -76,7 +77,7 @@ public sealed class WindowGlass
         Rlgl.DisableDepthMask();
         Rlgl.DisableBackfaceCulling();
         foreach (var p in props)
-            if (p.Model == WindowModel) Raylib.DrawModelEx(_pane, world.ToWorld(p.Position), Vector3.UnitY, (float)p.Yaw, Vector3.One, Color.White);
+            if (p.Model == WindowModel) Direct.DrawModelEx(_pane, world.ToWorld(p.Position), Vector3.UnitY, (float)p.Yaw, Vector3.One, Color.White);
         Rlgl.EnableBackfaceCulling();
         Rlgl.EnableDepthMask();
     }

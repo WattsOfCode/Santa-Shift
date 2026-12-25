@@ -16,7 +16,7 @@
     <EmccLinkOptimizationFlag>-O0</EmccLinkOptimizationFlag> <!-- the SDK 10.0.4xx optimiser rejects its own flags; the code is optimised before this step anyway -->
     <NoWarn>$(NoWarn);IL2026</NoWarn> <!-- the classes JSON needs are kept whole, below -->
     <EmccMaximumHeapSize>2147483648</EmccMaximumHeapSize>
-    <EmccInitialHeapSize>268435456</EmccInitialHeapSize>
+    <EmccInitialHeapSize>167772160</EmccInitialHeapSize> <!-- 160 MB: the whole game loaded takes about 140, and iPhones begrudge a page more than it uses -->
     <!-- The game needs WebGL 2; allowing 1 as well keeps the names of the features it checks for (see main.js). -->
     <EmccExtraLDFlags>-sMIN_WEBGL_VERSION=1 -sMAX_WEBGL_VERSION=2</EmccExtraLDFlags>
     <!-- Controllers: write their record the way this Raylib reads it (see gamepad.js). -->

@@ -46,5 +46,8 @@ public sealed class GameServices
     /// <summary>False only for automated debug captures, which run without window focus.</summary>
     public bool PauseOnFocusLoss { get; init; } = true;
 
+    /// <summary>The player has turned to something else, so play should pause: the window isn't in front, or on a phone another app was.</summary>
+    public bool LostFocus => PauseOnFocusLoss && (BrowserPage.Phone ? BrowserPage.WentAway : !Raylib_cs.Raylib.IsWindowFocused());
+
     public void SaveSettings() => Save.SaveSettings(Settings);
 }

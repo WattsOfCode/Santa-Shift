@@ -39,7 +39,7 @@ public sealed class NaughtyNiceListView(GameContent content)
     public void Draw(UiCanvas ui, NaughtyNiceList list, float unroll, IInputService input)
     {
         Hits.Clear();
-        ui.Fill(0, 0, UiCanvas.Width, UiCanvas.Height, Palette.WithAlpha(Palette.Ink, 165));
+        ui.Cover(Palette.WithAlpha(Palette.Ink, 165));
 
         float eased = 1 - MathF.Pow(1 - Math.Clamp(unroll, 0, 1), 3);
         float h = Math.Max(24, FullH * eased);
@@ -121,7 +121,7 @@ public sealed class NaughtyNiceListView(GameContent content)
         // Nice column, ticked off in green.
         float nx = x + 56, top = y + 100;
         ui.Text("NICE", nx, top, 20, A(Palette.Pine));
-        float rowH = Math.Min(22, 250f / Math.Max(1, nice.Count));
+        float rowH = Math.Min(22, (input.UsingTouch ? 230f : 250f) / Math.Max(1, nice.Count)); // clear of the buttons, which are taller for a finger
         for (int i = 0; i < nice.Count; i++)
         {
             float ry = top + 28 + i * rowH;
@@ -167,18 +167,18 @@ public sealed class NaughtyNiceListView(GameContent content)
         ui.Circle(wx, wy, 21, A(Palette.Shade(Palette.Berry, 0.75f)));
         ui.Circle(wx, wy, 16, A(Palette.Berry));
         ui.Text("S", wx, wy - 11, 22, A(Palette.Gold), Align.Center);
-        Button(0, $"{input.Label(InputAction.Confirm)}  Start the shift", x + 36, 184);
-        Button(2, $"{input.Label(InputAction.ToggleMode)}  Tutorial: {(TutorialOn ? "On" : "Off")}", x + 228, 138);
-        Button(1, $"{input.Label(InputAction.Back)}  Back", x + 374, 80);
+        Button(0, input.Press(InputAction.Confirm, "Start the shift"), x + 36, 184);
+        Button(2, input.Press(InputAction.ToggleMode, $"Tutorial: {(TutorialOn ? "On" : "Off")}"), x + 228, 138);
+        Button(1, input.Press(InputAction.Back, "Back"), x + 374, 80);
 
         // Ink-outlined buttons on the parchment; the one under the mouse is filled in.
         void Button(int id, string text, float bx, float bw)
         {
-            float by = y + FullH - 56, bh = 28;
+            float big = input.UsingTouch ? 10 : 0, by = y + FullH - 56 - big, bh = 28 + big; // taller for a finger
             bool hot = Hovered == id;
             ui.FillRounded(bx, by, bw, bh, A(Palette.WithAlpha(hot ? Palette.Berry : InkBrown, (byte)(hot ? 230 : 25))), 0.5f);
             ui.OutlineRounded(bx, by, bw, bh, A(Palette.WithAlpha(InkBrown, 150)), 1.5f, 0.5f);
-            ui.Text(ui.Fit(text, 14, bw - 10), bx + bw / 2, by + 6, 14, A(hot ? Palette.Snow : InkBrown), Align.Center);
+            ui.Text(ui.Fit(text, 14 + big / 5, bw - 10), bx + bw / 2, by + 6 + big * 0.4f, 14 + big / 5, A(hot ? Palette.Snow : InkBrown), Align.Center);
             if (alpha > 0.5f) Hits.Add(id, bx, by, bw, bh);
         }
     }

@@ -64,10 +64,10 @@ public sealed class TavernView
         Raylib.ClearBackground(Palette.Ink);
         Raylib.BeginMode3D(_world.Camera);
         _world.Lighting?.Use(_light);
-        if (_assets.TryGetModel("tavern_room.glb", out var room)) Raylib.DrawModel(room, Vector3.Zero, 1, Color.White);
+        if (_assets.TryGetModel("tavern_room.glb", out var room)) Direct.DrawModel(room, Vector3.Zero, 1, Color.White);
         foreach (var prop in _content.Winter.Tavern.Props)
             if (_assets.TryGetModel(AssetLibrary.PropFile(prop.Model), out var model))
-                Raylib.DrawModelEx(model, new Vector3((float)prop.X, (float)prop.Y, (float)prop.Z), Vector3.UnitY, (float)prop.Yaw, new Vector3((float)prop.Scale), Color.White);
+                Direct.DrawModelEx(model, new Vector3((float)prop.X, (float)prop.Y, (float)prop.Z), Vector3.UnitY, (float)prop.Yaw, new Vector3((float)prop.Scale), Color.White);
 
         float dt = Raylib.GetFrameTime();
         for (int i = 0; i < _patrons.Count; i++)

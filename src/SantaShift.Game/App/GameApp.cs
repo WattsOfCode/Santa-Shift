@@ -3,6 +3,7 @@ using System.Numerics;
 using Raylib_cs;
 using SantaShift.Core.Content;
 using SantaShift.Core.Persistence;
+using SantaShift.Core.Rules;
 using SantaShift.Game.Controllers;
 using SantaShift.Game.Services;
 using SantaShift.Game.Views;
@@ -49,14 +50,15 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
     /// The 3D picture's size: the game area of the window (16:9) times the player's resolution setting, within limits.
     /// With render.json > followWindow off, the fixed internalWidth x internalHeight instead (for very weak devices).
     /// </summary>
-    private static (int W, int H) TargetSize(RenderSettings render, Core.Models.Settings settings)
+    /// <param name="across">How much wider than 16:9 the picture is (1 = not at all), where it fills a phone's long screen.</param>
+    private static (int W, int H) TargetSize(RenderSettings render, Core.Models.Settings settings, float across)
     {
         if (!render.FollowWindow) return (render.InternalWidth, render.InternalHeight);
         int sw = Raylib.GetScreenWidth(), sh = Raylib.GetScreenHeight();
         if (sw <= 0 || sh <= 0) return (render.InternalWidth, render.InternalHeight); // minimised
         float scale = MathF.Min(sw / UiCanvas.Width, sh / UiCanvas.Height) * settings.RenderScale;
         int w = Math.Clamp((int)(UiCanvas.Width * scale), 480, render.MaxRenderWidth);
-        return (w, w * 9 / 16);
+        return ((int)(w * across), w * 9 / 16);
     }
 
     /// <summary>
@@ -113,6 +115,7 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
     private GraphicsQuality? graphics;
     private readonly Dictionary<string, int> visited = new(); // screens a bot has been through
     private readonly FramePacer pacer = new();
+    private readonly GraphicsEase ease = new();
 
     public void Run()
     {
@@ -122,27 +125,36 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
     }
 
     /// <summary>Opens the window and loads everything.</summary>
+    private void Start(ISaveStore? store) { foreach (var _ in Starting(store)) { } }
+
+    /// <summary>The same a step at a time, for a page that shows how far it has got. Each value is how much is done, 0 to 1.</summary>
     /// <param name="store">Where to keep saves, or null for files in the player's folder.</param>
-    public void Start(ISaveStore? store)
+    public IEnumerable<double> Starting(ISaveStore? store)
     {
         string contentDir = Path.Combine(AppContext.BaseDirectory, "Content");
         render = RenderSettings.Load(Path.Combine(contentDir, "data"));
 
-        var flags = ConfigFlags.ResizableWindow;
+        // In a browser the page says how big the canvas is (FitPage); Raylib would make it the window's size, or bigger than a small phone.
+        bool web = OperatingSystem.IsBrowser();
+        var flags = web ? 0 : ConfigFlags.ResizableWindow;
         if (render.Msaa) flags |= ConfigFlags.Msaa4xHint;
         Raylib.SetConfigFlags(flags);
         Raylib.SetTraceLogLevel(FrameProfiler.Enabled ? TraceLogLevel.Info : TraceLogLevel.Warning); // profiling: show the GPU in use
         Raylib.InitWindow(render.WindowWidth, render.WindowHeight, "Santa Shift");
-        Raylib.SetWindowMinSize(640, 360);
+        if (web) FitPage();
+        else Raylib.SetWindowMinSize(640, 360);
         SetWindowIcons(Path.Combine(contentDir, "textures"));
         if (DebugPhoto != null) { Raylib.SetWindowState(ConfigFlags.UndecoratedWindow); Raylib.SetWindowSize(1920, 1080); Raylib.SetWindowPosition(0, 0); }
         Raylib.SetExitKey(KeyboardKey.Null); // Escape pauses; it must not close the game
 
         assets = new AssetLibrary(Path.Combine(contentDir, "models"));
         lighting = new Lighting(render.Lighting, content.Lights);
-        assets.Preload(content, lighting.Apply);
+        yield return 0.15;
+        foreach (double part in assets.Preload(content, lighting.Apply)) yield return 0.15 + part * 0.3;
         ToyPictures.PaintAll(content, assets); // the toy pictures on kit crates and bin signs
+        yield return 0.5;
         audio = RaylibAudioService.Create(Path.Combine(contentDir, "audio"));
+        yield return 0.7;
 
         var files = new JsonFileStore(options.SaveFolder ?? JsonFileStore.DefaultDirectory);
         var save = new SaveData(store ?? files);
@@ -184,12 +196,14 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
         {
             var world = new WorldView(content, assets, services.World);
             var yard = new YardView(content, assets, services.World, world); // and the villagers' map of the lanes
+            yield return 0.85;
             _ = new RoomView(content, assets, services.World, yard);
             _ = new TavernView(content, assets, services.World, yard, []);
         }
 
         target = Raylib.LoadRenderTexture(render.InternalWidth, render.InternalHeight);
         Raylib.SetTextureFilter(target.Texture, TextureFilter.Bilinear);
+        yield return 0.9;
         assets.WarmUp(target);
         font = UiFont.Load(contentDir);
 
@@ -217,13 +231,17 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
             services.Settings.Fullscreen = !services.Settings.Fullscreen;
             services.SaveSettings();
         }
-        if (BrowserPage.LeftFullscreen) BrowserPage.LeftFullscreen = fullscreen = services.Settings.Fullscreen = false;
+        FitPage();
+        if (BrowserPage.FullscreenNow is { } filled) (BrowserPage.FullscreenNow, fullscreen, services.Settings.Fullscreen) = (null, filled, filled);
         if (fullscreen != services.Settings.Fullscreen) { fullscreen = ApplyFullscreen(services.Settings.Fullscreen); frameRate = int.MinValue; } // perhaps another monitor
         if (graphics != services.Settings.Graphics) lighting.SetQuality((graphics = services.Settings.Graphics).ToString()!.ToLowerInvariant());
         using (FrameProfiler.Time("switch")) services.Scenes.ApplyPendingSwitch();
         var screen = services.Scenes.Current!;
 
+        var ui = new UiCanvas(Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), font, wide: BrowserPage.Phone);
+        input.Touch?.Show(screen.Touch, GlassOf(ui));
         input.Poll();
+        content.Dialogue.Touch = UiHits.Fingers = input.UsingTouch;
         accumulator += Math.Min(Raylib.GetFrameTime(), MaxCatchUpSeconds);
         using (FrameProfiler.Time("update"))
         {
@@ -231,6 +249,7 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
             {
                 screen.FixedUpdate();
                 accumulator -= StepSeconds;
+                BrowserPage.WentAway = false; // whoever wanted to pause for that has
             }
             FrameClock.StepFraction = (float)(accumulator / StepSeconds);
             screen.FrameUpdate();
@@ -246,13 +265,13 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
         WorldEffects.ReducedMotion = services.Settings.ReducedMotion;
         // The 3D picture follows the window's size (times the resolution setting), so edges stay crisp instead of
         // being stretched up from a small picture.
-        var (tw, th) = TargetSize(render, services.Settings);
+        var (tw, th) = TargetSize(render, services.Settings, (ui.Right - ui.Left) / UiCanvas.Width);
         if (tw != target.Texture.Width || th != target.Texture.Height)
         {
             Raylib.UnloadRenderTexture(target);
             target = Raylib.LoadRenderTexture(tw, th);
             Raylib.SetTextureFilter(target.Texture, TextureFilter.Bilinear);
-            services.World.Resize(tw, th);
+            services.World.Resize(tw, th, ui.Left);
         }
         lighting.Update(Raylib.GetTime(), services.World.Camera.Position, services.World.Camera.Target, services.Settings.ReducedMotion);
         using (FrameProfiler.Time("world"))
@@ -264,13 +283,17 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
 
         Raylib.BeginDrawing();
         Raylib.ClearBackground(Color.Black);
-        var ui = new UiCanvas(Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), font);
         var source = new Rectangle(0, 0, target.Texture.Width, -target.Texture.Height); // render textures are upside down
         lighting.SetPostFrame(target.Texture.Width, target.Texture.Height, services.Settings.SmoothEdges);
         if (lighting.UsePost) Raylib.BeginShaderMode(lighting.Post); // edge smoothing, vignette and colour grade
         Raylib.DrawTexturePro(target.Texture, source, ui.ScreenArea, Vector2.Zero, 0, Color.White);
         if (lighting.UsePost) Raylib.EndShaderMode();
-        using (FrameProfiler.Time("ui")) if (DebugPhoto is not { Length: 7 }) screen.DrawUi(ui);
+        using (FrameProfiler.Time("ui"))
+            if (DebugPhoto is not { Length: 7 })
+            {
+                screen.DrawUi(ui);
+                if (input.UsingTouch && input.Touch is { } pad) TouchView.Draw(ui, pad);
+            }
         if (services.Settings.ShowFrameRate && DebugPhoto == null)
         {
             ui.FillRounded(2, 526, 52, 13, Views.Palette.WithAlpha(Views.Palette.Ink, 190), 0.4f);
@@ -286,6 +309,7 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
         if (span >= 1)
         {
             shownFps = (int)Math.Round(counted / span);
+            if (screen.Touch.Scene != TouchScene.Tap && ease.Second(shownFps, services.Settings)) services.SaveSettings(); // in play only: menus say little about it
             // Faster than the monitor means the driver ignores VSync (some are set to): keep to the monitor's rate by the clock instead.
             int hz = Raylib.GetMonitorRefreshRate(Raylib.GetCurrentMonitor());
             if (checkVsync && hz > 0 && counted / span > hz * 1.015) (cap, checkVsync) = (hz, false);
@@ -306,6 +330,21 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
             return false;
         }
         return true;
+    }
+
+    /// <summary>In a browser: keeps the canvas the size the page wants. (Emscripten changes it by itself on the way in and out of fullscreen.)</summary>
+    private static void FitPage()
+    {
+        var (w, h) = (BrowserPage.Screen.Width, BrowserPage.Screen.Height);
+        if (w > 0 && h > 0 && (w != Raylib.GetScreenWidth() || h != Raylib.GetScreenHeight())) Raylib.SetWindowSize(w, h);
+    }
+
+    /// <summary>A phone's screen in the interface's coordinates, inside its notch and rounded corners.</summary>
+    private TouchGlass GlassOf(UiCanvas ui)
+    {
+        var (g, scale) = (BrowserPage.Screen, Math.Max(0.01f, ui.Scale));
+        return new TouchGlass((g.Left - ui.Offset.X) / scale, (g.Top - ui.Offset.Y) / scale, (g.Width - g.Right - ui.Offset.X) / scale,
+            (g.Height - g.Bottom - ui.Offset.Y) / scale, Math.Max(0.1f, g.Point / scale), services.Settings.LeftHanded);
     }
 
     /// <summary>Saves progress now: a browser tab can be closed at any moment.</summary>

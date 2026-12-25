@@ -27,13 +27,22 @@ public sealed class Settings
     /// <summary>Multiplies how fast the controller's right stick turns the camera.</summary>
     public float StickSensitivity { get; set; } = 1f;
 
+    /// <summary>Multiplies how fast a drag across a phone's screen turns the camera.</summary>
+    public float TouchSensitivity { get; set; } = 1f;
+
+    /// <summary>On a phone: the stick on the right and the buttons on the left.</summary>
+    public bool LeftHanded { get; set; }
+
     /// <summary>Smooth jagged edges (FXAA) on the 3D picture.</summary>
     public bool SmoothEdges { get; set; } = true;
 
     /// <summary>The 3D picture's resolution as a share of the window's (lower it on a weak machine).</summary>
     public float RenderScale { get; set; } = 1f;
 
-    /// <summary>The camera swinging round behind the elf. "Always" helps on a trackpad, where mouse look is awkward.</summary>
+    /// <summary>
+    /// The camera swinging round behind the elf. "Always" helps on a trackpad, where mouse look is awkward. With fingers it is on or off, and
+    /// means the view turning as the elf walks to one side.
+    /// </summary>
     public CameraFollow CameraFollow { get; set; } = CameraFollow.AfterAMoment;
 
     /// <summary>
@@ -62,6 +71,12 @@ public sealed class Settings
     /// <summary>How much light and haze is worked out for every pixel; Low is for laptops without a graphics card.</summary>
     public GraphicsQuality Graphics { get; set; } = GraphicsQuality.High;
 
+    /// <summary>
+    /// The game may turn the picture down by itself when it can't keep up (see <see cref="Rules.GraphicsEase"/>). On for phones, until the
+    /// player changes the picture by hand.
+    /// </summary>
+    public bool AutoGraphics { get; set; }
+
     /// <summary>A small count of frames a second in the corner.</summary>
     public bool ShowFrameRate { get; set; }
 
@@ -74,6 +89,9 @@ public sealed class Settings
     /// <summary>The frame rate choices in Settings > Display, in order: the rates monitors are sold with, then none at all.</summary>
     public static readonly int[] FrameRates = [MatchDisplay, 30, 60, 75, 90, 100, 120, 144, 165, 180, 240, 360, Unlimited];
 
+    /// <summary>What a new player starts with on a phone: a picture it can keep up with.</summary>
+    public static Settings ForPhone() => new() { Graphics = GraphicsQuality.Medium, RenderScale = 0.7f, AutoGraphics = true };
+
     /// <summary>Fixes out-of-range values from a hand-edited or old file.</summary>
     public Settings Clamp()
     {
@@ -84,6 +102,7 @@ public sealed class Settings
         if (!Enum.IsDefined(CameraFollow)) CameraFollow = CameraFollow.AfterAMoment;
         MouseSensitivity = Math.Clamp(float.IsFinite(MouseSensitivity) ? MouseSensitivity : 1f, 0.25f, 3f);
         StickSensitivity = Math.Clamp(float.IsFinite(StickSensitivity) ? StickSensitivity : 1f, 0.25f, 3f);
+        TouchSensitivity = Math.Clamp(float.IsFinite(TouchSensitivity) ? TouchSensitivity : 1f, 0.25f, 3f);
         RenderScale = Math.Clamp(float.IsFinite(RenderScale) ? RenderScale : 1f, 0.5f, 1.5f);
         if (!FrameRates.Contains(FrameRate)) FrameRate = DefaultFrameRate;
         if (!Enum.IsDefined(Graphics)) Graphics = GraphicsQuality.High;

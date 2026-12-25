@@ -51,7 +51,7 @@ public sealed class RoomView
 
     private void Put(string model, Vector3 at, float yaw, float scale = 1, Color? tint = null)
     {
-        if (_assets.TryGetModel(model, out var m)) Raylib.DrawModelEx(m, at, Vector3.UnitY, yaw, new Vector3(scale), tint ?? Color.White);
+        if (_assets.TryGetModel(model, out var m)) Direct.DrawModelEx(m, at, Vector3.UnitY, yaw, new Vector3(scale), tint ?? Color.White);
     }
 
     /// <param name="leaveOut">A prop drawn by the caller, because it moves.</param>
@@ -87,7 +87,7 @@ public sealed class RoomView
             Rlgl.Translatef((float)horse.X, 0, (float)horse.Z);
             Rlgl.Rotatef((float)horse.Yaw, 0, 1, 0);
             Rlgl.Rotatef(ridden ? 7 * MathF.Sin(t * 3.4f) : 0, 1, 0, 0);
-            Raylib.DrawModel(rocker, Vector3.Zero, (float)horse.Scale, Color.White);
+            Direct.DrawModel(rocker, Vector3.Zero, (float)horse.Scale, Color.White);
             Rlgl.PopMatrix();
         }
 
@@ -174,7 +174,7 @@ public sealed class RoomView
             Rlgl.Translatef(at.X, at.Y, at.Z);
             Rlgl.Rotatef((float)d.Yaw + look, 0, 1, 0);
             Rlgl.Rotatef(since < 1.1 ? -6 * MathF.Sin((float)since * 8.6f) : 1.2f * MathF.Sin(t * 0.9f + i), 1, 0, 0);
-            if (_assets.TryGetModel("yard_reindeer.glb", out var deer)) Raylib.DrawModel(deer, Vector3.Zero, (float)d.Size, Palette.Hex(d.Coat));
+            if (_assets.TryGetModel("yard_reindeer.glb", out var deer)) Direct.DrawModel(deer, Vector3.Zero, (float)d.Size, Palette.Hex(d.Coat));
             Rlgl.PopMatrix();
         }
         StarLanterns(t, BarnStars, 3.05f, 0.35f);
@@ -415,7 +415,7 @@ public sealed class CookieView
 
     public void Draw(CookieGame game, float time, float since)
     {
-        void Part(Model m, Vector3 at, Vector3 scale, Color c, float turn = 0) => Raylib.DrawModelEx(m, at, Vector3.UnitY, turn, scale, c);
+        void Part(Model m, Vector3 at, Vector3 scale, Color c, float turn = 0) => Direct.DrawModelEx(m, at, Vector3.UnitY, turn, scale, c);
         // The board, dusted with flour.
         Part(_board, Table - new Vector3(0, 0.05f, 0), new Vector3(0.52f, 0.05f, 0.98f), Palette.Hex("#A8794E"));
         for (int i = 0; i < 9; i++)

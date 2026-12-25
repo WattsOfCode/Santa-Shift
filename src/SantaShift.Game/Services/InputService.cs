@@ -1,7 +1,9 @@
 using System.Numerics;
 using Raylib_cs;
 using SantaShift.Game.App;
+using SantaShift.Game.Views.UI;
 using SantaShift.Core.Models;
+using SantaShift.Core.Rules;
 
 namespace SantaShift.Game.Services;
 
@@ -26,7 +28,7 @@ public enum InputAction
 }
 
 /// <summary>
-/// Reads player input from the keyboard, mouse and one controller. Swappable.
+/// Reads player input from the keyboard, mouse, one controller and a phone's screen. Swappable.
 /// Presses are latched until a step consumes them, so a quick tap is never lost and a held key never repeats
 /// (GDD section 7); a press nobody reads within a quarter of a second is dropped, so it can't fire later somewhere else.
 /// </summary>
@@ -70,14 +72,29 @@ public interface IInputService
     /// <summary>Hides and locks the cursor for mouse look (true), or frees it for menus (false).</summary>
     void SetMouseCaptured(bool captured);
 
-    /// <summary>Where the mouse pointer is, in window pixels.</summary>
+    /// <summary>Where the mouse pointer (or the last tap) is, in window pixels.</summary>
     Vector2 Pointer() => Raylib.GetMousePosition();
+
+    /// <summary>True while the left mouse button, or the finger that tapped, is down (dragging a slider).</summary>
+    bool PointerHeld => Raylib.IsMouseButtonDown(MouseButton.Left);
 
     /// <summary>True when the controller was used last (prompts then show its buttons).</summary>
     bool UsingGamepad { get; }
 
-    /// <summary>What to press for an action on the device used last, for prompts ("E", "A", "1"...).</summary>
+    /// <summary>True when fingers on the screen were used last: things are tapped, and prompts name no keys.</summary>
+    bool UsingTouch => false;
+
+    /// <summary>The stick and buttons on a phone's screen (null where there are none).</summary>
+    TouchPad? Touch => null;
+
+    /// <summary>What to press for an action on the device used last, for prompts ("E", "A", "1"...). Nothing on a phone, except the parts' numbers.</summary>
     string Label(InputAction action);
+
+    /// <summary>A button's or hint's words with the key in front ("Enter  Next round"), or just the words on a phone, where it is tapped.</summary>
+    string Press(InputAction action, string what) => UsingTouch ? what : $"{Label(action)}  {what}";
+
+    /// <summary>A prompt with its [use] filled in; on a phone it goes, since the prompt and the use button are what is tapped.</summary>
+    string? Prompt(string? text) => UsingTouch ? text?.Replace("[use]  ", "") : text?.Replace("[use]", Label(InputAction.Interact));
 
     /// <summary>Uses these bindings from now on (after a change in Settings > Controls).</summary>
     void Apply(ControlBindings bindings);
@@ -168,7 +185,13 @@ public sealed class PlayerInputService : IInputService
     private int _capturedKey, _capturedButton;
     private double _capturedKeyAt, _capturedButtonAt;
 
-    public bool UsingGamepad { get; private set; }
+    private enum Device { Keys, Pad, Fingers }
+    private Device _device = BrowserPage.Phone ? Device.Fingers : Device.Keys;
+
+    public bool UsingGamepad => _device == Device.Pad;
+    public bool UsingTouch => _device == Device.Fingers;
+
+    public TouchPad Touch { get; } = new();
 
     public PlayerInputService(ControlBindings bindings) => Apply(bindings);
 
@@ -196,21 +219,22 @@ public sealed class PlayerInputService : IInputService
         void Latch(InputAction a) => _latched[a] = now;
 
         if (BrowserPage.MouseTaken) { BrowserPage.MouseTaken = false; if (_captured) Latch(InputAction.Pause); }
+        PollFingers(Latch);
 
         foreach (var (action, keys) in FixedKeys)
             foreach (var key in keys)
-                if (Raylib.IsKeyPressed(key)) { Latch(action); UsingGamepad = false; }
+                if (Raylib.IsKeyPressed(key)) { Latch(action); _device = Device.Keys; }
 
         foreach (var (bind, actions) in BoundActions)
             foreach (var key in _keys[bind])
-                if (Raylib.IsKeyPressed(key)) { foreach (var a in actions) Latch(a); UsingGamepad = false; }
+                if (Raylib.IsKeyPressed(key)) { foreach (var a in actions) Latch(a); _device = Device.Keys; }
         foreach (var (bind, actions) in BoundActions)
             foreach (var button in _mouse[bind])
-                if (Raylib.IsMouseButtonPressed(button)) { foreach (var a in actions) Latch(a); UsingGamepad = false; }
+                if (Raylib.IsMouseButtonPressed(button)) { foreach (var a in actions) Latch(a); _device = Device.Keys; }
 
-        if (Raylib.GetMouseDelta().LengthSquared() > 4) UsingGamepad = false;
-        if (Raylib.IsMouseButtonPressed(MouseButton.Left)) { Latch(InputAction.Click); UsingGamepad = false; }
-        if (Raylib.IsMouseButtonPressed(MouseButton.Right)) { Latch(InputAction.Back); UsingGamepad = false; } // right click backs out of menus
+        if (Raylib.GetMouseDelta().LengthSquared() > 4) _device = Device.Keys;
+        if (Raylib.IsMouseButtonPressed(MouseButton.Left)) { Latch(InputAction.Click); _device = Device.Keys; }
+        if (Raylib.IsMouseButtonPressed(MouseButton.Right)) { Latch(InputAction.Back); _device = Device.Keys; } // right click backs out of menus
 
         // The controller the player is using: the one touched last, so a device that reports nothing can't hide a working pad.
         for (int i = 0; i < MaxPads; i++) (_available[i], _active[i]) = (Raylib.IsGamepadAvailable(i), Raylib.IsGamepadAvailable(i) && Touched(i));
@@ -226,9 +250,9 @@ public sealed class PlayerInputService : IInputService
         {
             foreach (var (action, buttons) in FixedButtons)
                 foreach (var b in buttons)
-                    if (Raylib.IsGamepadButtonPressed(_pad, b)) { Latch(action); UsingGamepad = true; }
+                    if (Raylib.IsGamepadButtonPressed(_pad, b)) { Latch(action); _device = Device.Pad; }
             foreach (var (bind, actions) in BoundActions)
-                if (_buttons[bind] is { } b && Raylib.IsGamepadButtonPressed(_pad, b)) { foreach (var a in actions) Latch(a); UsingGamepad = true; }
+                if (_buttons[bind] is { } b && Raylib.IsGamepadButtonPressed(_pad, b)) { foreach (var a in actions) Latch(a); _device = Device.Pad; }
 
             int pressed = Raylib.GetGamepadButtonPressed();
             if (pressed > 0 && Raylib.IsGamepadButtonPressed(_pad, (GamepadButton)pressed)) (_capturedButton, _capturedButtonAt) = (pressed, now);
@@ -240,7 +264,7 @@ public sealed class PlayerInputService : IInputService
             if (stick.X < -0.5f && _lastStickX >= -0.5f) Latch(InputAction.MenuLeft);
             if (stick.X > 0.5f && _lastStickX <= 0.5f) Latch(InputAction.MenuRight);
             (_lastStickX, _lastStickY) = (stick.X, stick.Y);
-            if (stick.LengthSquared() > 0.1f || RightStick().LengthSquared() > 0.1f) UsingGamepad = true;
+            if (stick.LengthSquared() > 0.1f || RightStick().LengthSquared() > 0.1f) _device = Device.Pad;
         }
 
         bool first = true;
@@ -248,10 +272,62 @@ public sealed class PlayerInputService : IInputService
             if (first) { (_capturedKey, _capturedKeyAt) = (key, now); first = false; } // first key this frame; the rest is dropped
     }
 
+    private readonly HashSet<long> _landed = [];
+    private double _tappedAt = double.NegativeInfinity;
+
+    /// <summary>
+    /// Passes on what the fingers have done. A finger that came and went between two pictures is lifted in the next one instead, so a quick tap is
+    /// held for at least one, and is never missed.
+    /// </summary>
+    private void PollFingers(Action<InputAction> latch)
+    {
+        Touch.BeginFrame(Raylib.GetFrameTime());
+        if (BrowserPage.WentAway) Touch.LiftAll(); // whatever was down when another app came up
+        _landed.Clear();
+        while (BrowserPage.Fingers.TryPeek(out var finger))
+        {
+            if (finger.Move == BrowserPage.FingerMove.Up && _landed.Contains(finger.Id)) break;
+            BrowserPage.Fingers.Dequeue();
+            _device = Device.Fingers;
+            var at = UiCanvas.FromScreen(finger.At, Raylib.GetScreenWidth(), Raylib.GetScreenHeight());
+            if (finger.Move == BrowserPage.FingerMove.Down) { Touch.Down(finger.Id, at); _landed.Add(finger.Id); }
+            else if (finger.Move == BrowserPage.FingerMove.Move) Touch.Move(finger.Id, at);
+            else Touch.Up(finger.Id);
+        }
+        while (Touch.TakePress(out var button))
+            switch (button)
+            {
+                case TouchButton.Use: latch(InputAction.Interact); break;
+                case TouchButton.Stop: latch(InputAction.Back); break;
+                case TouchButton.Pause: latch(InputAction.Pause); break;
+                case >= TouchButton.Part1: latch(InputAction.Part1 + (button - TouchButton.Part1)); break;
+            }
+        if (Touch.Tapped) latch(InputAction.Click);
+        if (Touch.Tapped || Touch.Pointing) _tappedAt = Raylib.GetTime();
+    }
+
+    /// <summary>What a finger holds down, by the name of the key it stands in for.</summary>
+    private bool FingerHolds(string bind) => bind switch
+    {
+        ControlBindings.Run => Touch.Running,
+        ControlBindings.Drift => Touch.IsDown(TouchButton.Drift),
+        ControlBindings.Throw => Touch.IsDown(TouchButton.Throw),
+        _ => false,
+    };
+
+    public bool PointerHeld => UsingTouch ? Touch.Pointing : Raylib.IsMouseButtonDown(MouseButton.Left);
+
+    /// <summary>The last tap stays put for as long as its click can still be read; after that a finger points at nothing.</summary>
+    public Vector2 Pointer() =>
+        !UsingTouch ? Raylib.GetMousePosition() * (BrowserPage.Phone ? BrowserPage.Screen.Point : 1) // a mouse with a tablet: the browser counts in points
+        : Raylib.GetTime() - _tappedAt <= LatchSeconds ? UiCanvas.ToWindow(Touch.Pointer, Raylib.GetScreenWidth(), Raylib.GetScreenHeight())
+        : new Vector2(-9999, -9999);
+
     public bool IsHeld(string binding) => Held(binding);
 
     public string LabelFor(string binding)
     {
+        if (UsingTouch) return "";
         if (UsingGamepad) return InputNames.Button(_bindings.PadFor(binding));
         return InputNames.Key(Enumerable.Range(0, ControlBindings.KeySlots).Select(i => _bindings.KeyAt(binding, i)).FirstOrDefault(k => k != "") ?? "");
     }
@@ -264,7 +340,7 @@ public sealed class PlayerInputService : IInputService
         return false;
     }
 
-    private bool Held(string bind) =>
+    private bool Held(string bind) => FingerHolds(bind) ||
         _keys[bind].Any(k => InputNames.KeyDown(k)) || _mouse[bind].Any(m => Raylib.IsMouseButtonDown(m)) || (_pad >= 0 && _buttons[bind] is { } b && Raylib.IsGamepadButtonDown(_pad, b));
 
     public Vector2 Move()
@@ -279,8 +355,8 @@ public sealed class PlayerInputService : IInputService
         if (Down(ControlBindings.MoveDown)) y += 1;
         var v = new Vector2(x, y);
         if (v.LengthSquared() > 1) v = Vector2.Normalize(v);
-        var stick = LeftStick();
-        return stick.LengthSquared() > v.LengthSquared() ? stick : v;
+        if (LeftStick() is var stick && stick.LengthSquared() > v.LengthSquared()) v = stick;
+        return Touch.Stick.LengthSquared() > v.LengthSquared() ? Touch.Stick : v;
     }
 
     public bool ConsumePressed(InputAction action)
@@ -298,9 +374,25 @@ public sealed class PlayerInputService : IInputService
     /// <summary>Gives look sensitivity from the player's settings (read live, so changes apply at once).</summary>
     public void UseSettings(Settings settings) => _settings = settings;
 
+    /// <summary>A drag of one point turns the view like this many mouse pixels: a thumb's sweep across half a phone comes to about half a turn.</summary>
+    private const float TouchLookPixelsPerPoint = 3.2f;
+
+    /// <summary>
+    /// Walking to one side on a phone brings the view round that way, about 45 degrees a second at most, so one thumb is enough to get about. It
+    /// takes the place of the camera that swings in behind the elf by itself: that one turns the view after the thumb has gone, and then
+    /// everything is the other way round for the next push.
+    /// </summary>
+    private const float TouchTurnPixelsPerSecond = 300f;
+
     public Vector2 Look()
     {
-        if (!_captured) return Vector2.Zero;
+        if (UsingTouch)
+        {
+            var drag = Touch.Look * TouchLookPixelsPerPoint * (_settings?.TouchSensitivity ?? 1f);
+            if (Touch.Plan.Scene == TouchScene.Walk && _settings is not { CameraFollow: CameraFollow.Off }) drag.X += Touch.Stick.X * TouchTurnPixelsPerSecond * Raylib.GetFrameTime();
+            return drag;
+        }
+        if (!_looking) return Vector2.Zero;
         var look = Vector2.Zero;
         if (BrowserPage.MouseMoved != null) look = BrowserPage.MouseMoved() * (_settings?.MouseSensitivity ?? 1f);
         else if (_skipNextDelta) _skipNextDelta = false; // the cursor jump when locking is not a turn
@@ -313,8 +405,12 @@ public sealed class PlayerInputService : IInputService
         return look;
     }
 
+    private bool _looking;
+
     public void SetMouseCaptured(bool captured)
     {
+        _looking = captured;
+        captured &= !UsingTouch && !(BrowserPage.Phone && UsingGamepad); // no pointer to hide
         if (captured == _captured) return;
         _captured = captured;
         if (captured) { Raylib.DisableCursor(); _skipNextDelta = true; }
@@ -326,6 +422,7 @@ public sealed class PlayerInputService : IInputService
     {
         string? bind = BoundActions.FirstOrDefault(b => b.Actions.Contains(action)).Bind;
         if (action == InputAction.Confirm) bind = null; // menus show Enter / A
+        if (UsingTouch) return action is >= InputAction.Part1 and <= InputAction.Part9 ? (action - InputAction.Part1 + 1).ToString() : "";
         if (UsingGamepad)
         {
             if (bind != null) return InputNames.Button(_bindings.PadFor(bind));

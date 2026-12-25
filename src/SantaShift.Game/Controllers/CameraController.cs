@@ -101,7 +101,7 @@ public sealed class CameraController
     /// With <paramref name="work"/> set (building a toy), the camera swings in over the elf's right shoulder to watch
     /// the toy at <see cref="WorkFocus.Spot"/>; mouse look pauses, and afterwards the chase view carries on from behind the elf.
     /// </summary>
-    /// <param name="facingDegrees">The elf's facing (0 = +Z), for the auto-follow: once it has faced one way for
+    /// <param name="facingDegrees">The elf's facing (0 = +Z), or null for no auto-follow (on a phone, see PlayerInputService.Look): once it has faced one way for
     /// <see cref="ChaseCameraSettings.AutoFollowSeconds"/> with the mouse left alone, the camera eases round behind it.</param>
     public void Update(Vector2 mouseDelta, Point2 playerPosition, WorkFocus? work = null, float dt = 0, float? facingDegrees = null)
     {

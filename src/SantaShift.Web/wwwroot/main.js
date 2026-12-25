@@ -1,14 +1,19 @@
 // Starts the game in the page: fetch, wait for a click (browsers only allow sound after one), then a frame whenever the screen wants one.
 import { dotnet } from './_framework/dotnet.js';
+import { thrift } from './thrift.js';
 
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id), stage = $('stage'), canvas = $('canvas'), glass = $('glass');
+const phone = matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0; // or a tablet: made to be used with a finger
+const apple = phone && /iPhone|iPad|Macintosh/.test(navigator.userAgent); // an iPad says it is a Mac
 const say = (text, part) => { $('status').textContent = text; if (part != null) $('fill').style.width = `${Math.round(part * 100)}%`; };
-function fail(text) {
+function fail(text, why = 'Sorry, the game stopped. Your progress is saved.') {
   $('cover').hidden = false; $('bar').hidden = true; $('play').hidden = true;
-  $('status').textContent = 'Sorry, the game stopped. Reload the page to try again; your progress is saved.';
-  $('error').textContent = text; $('error').hidden = false;
-  console.error(text);
+  $('status').textContent = why;
+  $('error').textContent = text; $('error').hidden = !text;
+  $('again').hidden = false; $('again').onclick = () => location.reload(); // on itch.io a phone shows no button of its own for that
+  console.error(text || why);
 }
+class Unfit extends Error { } // this browser can't run the game: say why, without the details of a crash
 
 async function download(url, progress) {
   const answer = await fetch(url);
@@ -31,6 +36,58 @@ const listed = WebGL2RenderingContext.prototype.getSupportedExtensions;
 WebGL2RenderingContext.prototype.getSupportedExtensions = function () {
   return [...(listed.call(this) ?? []), 'OES_vertex_array_object', 'OES_texture_npot', 'OES_element_index_uint', 'ANGLE_instanced_arrays', 'WEBGL_depth_texture'];
 };
+if (phone) thrift(WebGL2RenderingContext.prototype);
+
+// The picture on the glass. The page decides how big the canvas is and tells the game, which makes its picture that size. On a phone held upright
+// the picture lies on its side, so it is right the moment the phone is turned, even when the phone's own rotation is locked.
+let game = null, running = false, turned = false, across = 0, point = 1, told = '';
+const fit = () => {
+  const box = glass.getBoundingClientRect(), style = getComputedStyle(glass);
+  const [top, right, bottom, left] = ['Top', 'Right', 'Bottom', 'Left'].map(side => parseFloat(style['padding' + side]) || 0);
+  turned = phone && box.height > box.width; across = box.width;
+  const w = turned ? box.height : box.width, h = turned ? box.width : box.height;
+  stage.style.width = w + 'px'; stage.style.height = h + 'px';
+  stage.style.transform = turned ? `translateX(${across}px) rotate(90deg)` : '';
+  point = phone ? Math.min(devicePixelRatio || 1, 2) : 1; // sharp words on a phone; three pixels to a point would cost more than it shows
+  const edges = (turned ? [top, right, bottom, left] : [left, top, right, bottom]).map(edge => edge * point);
+  const now = [Math.round(w * point), Math.round(h * point), point, ...edges];
+  if (game && w && h && now.join() !== told) { told = now.join(); game.Fit(...now); }
+};
+new ResizeObserver(fit).observe(glass); window.addEventListener('resize', fit); fit();
+// Emscripten would make the canvas the screen's size in points, not pixels, whenever the page fills the screen. It asks these whether it does.
+for (const name of ['fullscreen', 'fullScreen', 'webkitIsFullScreen', 'mozFullScreen']) Object.defineProperty(document, name, { value: false });
+
+// Fingers go straight to the game, which knows what each is for. The graphics library would misread them (see gamepad.js), and the browser would
+// scroll, zoom or select with them.
+const place = t => turned ? [t.clientY * point, (across - t.clientX) * point] : [t.clientX * point, t.clientY * point];
+for (const [name, move] of [['touchstart', 0], ['touchmove', 1], ['touchend', 2], ['touchcancel', 2]])
+  window.addEventListener(name, e => {
+    if (name === 'touchend') { wakeSound(); if (owed) fill(false); }
+    if (!running || !$('cover').hidden) return; // the page's own buttons
+    if (e.cancelable) e.preventDefault();
+    e.stopImmediatePropagation();
+    if (move === 0 && document.activeElement !== canvas) canvas.focus({ preventScroll: true });
+    for (const t of e.changedTouches) game.Finger(move, t.identifier, ...place(t));
+  }, { capture: true, passive: false });
+// Phones hold a page's sound back until a finger has been lifted, and again after a call or a look at another app.
+const wakeSound = () => { for (const d of window.miniaudio?.devices ?? []) if (d?.webaudio && d.webaudio.state !== 'running') d.webaudio.resume().catch(() => { }); };
+// The screen stays on: someone playing with a controller never touches it.
+const stayAwake = () => { if (phone) navigator.wakeLock?.request('screen').catch(() => { }); };
+
+// Filling the screen. The browser's own bars take a good part of a phone's, so there Play does it too, and keeps the picture sideways: not on an
+// iPhone, which won't, nor an iPad, which leaves again at the first swipe down. Turned off in the game's settings, it stays off.
+const root = document.documentElement, canFill = !!root.requestFullscreen && document.fullscreenEnabled !== false;
+const playFills = phone && canFill && !apple;
+let owed = false; // asked for as a finger landed, but browsers wait for it to lift
+const fill = async again => {
+  owed = false;
+  try { await root.requestFullscreen({ navigationUI: 'hide' }); if (phone) await screen.orientation?.lock?.('landscape').catch(() => { }); }
+  catch { if (again && phone) owed = true; else game?.FullscreenIs(!!document.fullscreenElement); }
+};
+document.addEventListener('fullscreenchange', () => game?.FullscreenIs(!!document.fullscreenElement));
+
+// What a page inside another page saves (on itch.io the game is one) Safari keeps only until it is closed. In a tab of its own it stays.
+if (apple && window.top !== window) { $('own').href = location.href; $('keep').hidden = false; }
 
 // The game looks at the keys and buttons once per picture, so on a slow computer a quick tap could come and go unseen. A release that comes
 // before the press has been in a picture waits for the next one.
@@ -71,18 +128,23 @@ const noticePad = pad => {
 window.addEventListener('gamepadconnected', e => { if (e.isTrusted) noticePad(e.gamepad); });
 
 try {
-  if (!document.createElement('canvas').getContext('webgl2')) throw new Error('This browser has no WebGL 2, which the game needs. Try an up-to-date Chrome, Edge or Firefox, or the download.');
-  const [content, runtime] = await Promise.all([
-    download('content.zip', part => say('Fetching the workshop…', part * 0.95)),
-    dotnet.withModuleConfig({ canvas: $('canvas') }).create(),
+  if (!document.createElement('canvas').getContext('webgl2')) throw new Unfit(`This browser has no WebGL 2, which the game needs. Try an up-to-date Chrome, Edge or Firefox${phone ? '' : ', or the download'}.`);
+  // .NET needs two later parts of WebAssembly, sums done four at a time and exceptions: these are the smallest programs that use them.
+  const sums = [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11];
+  const exceptions = [0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 8, 1, 6, 0, 6, 64, 25, 11, 11];
+  if (![sums, exceptions].every(bytes => WebAssembly.validate(new Uint8Array(bytes))))
+    throw new Unfit('This browser is too old for the game. An iPhone or iPad needs iOS 16.4 or newer; anything else an up-to-date Chrome, Edge or Firefox.');
+  const fetching = phone ? 'Fetching the workshop (26 MB the first time)…' : 'Fetching the workshop…';
+  let [content, runtime] = await Promise.all([
+    download('content.zip', part => say(fetching, part * 0.95)),
+    dotnet.withModuleConfig({ canvas }).create(),
   ]);
-  runtime.Module.canvas = $('canvas');
+  runtime.Module.canvas = canvas;
   runtime.setModuleImports('store', {
     load: name => { try { return localStorage.getItem('santashift.' + name); } catch { return null; } },
     save: (name, text) => { try { localStorage.setItem('santashift.' + name, text); return true; } catch { return false; } },
   });
-  const canvas = $('canvas');
-  let running = false, wanted = false, held = false; // does the game want the mouse to itself, and does it have it
+  let wanted = false, held = false; // does the game want the mouse to itself, and does it have it
   let moved = [0, 0], at = 0.5, last = 0, hinting = 0, refused = false;
   const lock = async () => {
     try { await canvas.requestPointerLock(); }
@@ -105,13 +167,15 @@ try {
     },
     movedX: () => { const x = moved[0] + edge(); moved[0] = 0; return x; },
     movedY: () => { const y = moved[1]; moved[1] = 0; return y; },
-    fullscreen: on => { if (on && !running) game.LeftFullscreen(); // saved from last time, but a page shouldn't jump to fullscreen by itself
-      else if (on) document.documentElement.requestFullscreen?.().catch(() => { }); else if (document.fullscreenElement) document.exitFullscreen(); },
+    fullscreen: on => {
+      if (on && !running) { game.FullscreenIs(!!document.fullscreenElement); return; } // saved from last time, but a page shouldn't jump to fullscreen by itself
+      try { localStorage.setItem('santashift.fill', on ? 'yes' : 'no'); } catch { }
+      if (on) fill(true); else if (document.fullscreenElement) document.exitFullscreen();
+    },
   });
-  const game = (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).SantaShift.Web.WebProgram;
+  game = (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).SantaShift.Web.WebProgram;
   canvas.addEventListener('mousedown', () => { canvas.focus(); if (wanted && !document.pointerLockElement) lock(); });
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { held = wanted; refused = false; $('hint').hidden = true; } else if (held && wanted) setTimeout(() => { if (held && wanted && !document.pointerLockElement) { held = false; game.MouseTaken(); } }, 120); });
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) game.LeftFullscreen(); });
   const args = [...new URLSearchParams(location.search)].flatMap(([k, v]) => k.startsWith('--') ? (v ? [k, v] : [k]) : []);
 
   say('Ready when you are.', 1);
@@ -119,17 +183,25 @@ try {
   const padInfo = text => { $('padinfo').textContent = text; $('padinfo').hidden = false; };
   if (padsBlocked) padInfo('This page isn\'t allowed to read controllers here, so please play with the keyboard and mouse, or try the download.');
   // A controller can't press Play: browsers only allow sound after a click or a key. Say that it was seen, so nobody waits for it.
-  const seen = () => { if (pads().some(p => p.buttons.some(b => b.pressed))) padInfo('Controller ready. Click Play (or press Enter) to start: the browser only allows sound after a click or a key.'); else if (!$('play').hidden) requestAnimationFrame(seen); };
+  const seen = () => { if (pads().some(p => p.buttons.some(b => b.pressed))) padInfo(phone ? 'Controller ready. Tap Play to start: the browser only allows sound after a tap.' : 'Controller ready. Click Play (or press Enter) to start: the browser only allows sound after a click or a key.'); else if (!$('play').hidden) requestAnimationFrame(seen); };
   if (!padsBlocked) requestAnimationFrame(seen);
   if (!window.testing) await new Promise(go => $('play').addEventListener('click', go, { once: true }));
-  $('play').hidden = true; say('Lighting the fire…');
-  await new Promise(go => setTimeout(go, 50)); // let that show: the next step takes a moment
-
-  const trouble = game.Load(content, args);
-  if (trouble) throw new Error(trouble);
-  $('cover').hidden = true; $('canvas').focus();
+  if (playFills && (() => { try { return localStorage.getItem('santashift.fill') !== 'no'; } catch { return true; } })()) fill(false);
+  $('play').hidden = true; $('padinfo').hidden = true; $('bar').hidden = false;
+  fit();
+  game.Load(content, args, phone, canFill); content = null; // it is the game's now
+  for (let step = '0'; step !== 'done'; step = game.LoadMore()) {
+    if (!(step >= 0)) throw new Error(step); // not how far it has got, so what went wrong
+    say('Lighting the fire…', +step);
+    await new Promise(go => setTimeout(go, 20)); // let that show: each step takes a moment
+  }
+  $('cover').hidden = true; canvas.focus();
   for (const pad of pads()) try { window.dispatchEvent(new GamepadEvent('gamepadconnected', { gamepad: pad })); } catch (e) { console.warn('Could not pass on a controller:', e?.message); }
+  let lost = false;
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; fail('', 'The picture was lost: that happens when a phone runs short of memory. Your progress is saved.'); });
+  stayAwake();
   const turn = () => {
+    if (lost) return;
     const end = game.Frame();
     running = true; pictures++;
     if (end) { if (end !== 'done') fail(end); return; }
@@ -138,5 +210,6 @@ try {
   };
   requestAnimationFrame(turn);
   const save = () => { try { game.SaveNow(); } catch { } };
-  window.addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
-} catch (e) { fail(String(e?.stack ?? e)); }
+  window.addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); game.WentAway(); } else stayAwake(); });
+} catch (e) { if (e instanceof Unfit) fail('', e.message); else fail(String(e?.stack ?? e)); }

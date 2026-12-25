@@ -12,7 +12,7 @@ namespace SantaShift.Game.Views.UI;
 public sealed class AssemblyPanelView
 {
     public const float Width = 440;
-    private const float Top = 66, RecipeRow = 24;
+    private const float RecipeRow = 24;
 
     /// <summary>Draws the panel with its bottom edge at <paramref name="bottom"/>.</summary>
     public void Draw(UiCanvas ui, Simulation sim, IInputService input, float x, float bottom)
@@ -21,8 +21,9 @@ public sealed class AssemblyPanelView
         var toy = sim.Content.FindToy(game.ToyId);
         var d = sim.Content.Dialogue;
         var a = sim.Tuning.Assembly;
-        bool show = sim.ShowRecipes;
-        float height = Top + game.Recipes.Count * RecipeRow + 4;
+        bool show = sim.ShowRecipes, touch = input.UsingTouch;
+        float top = touch ? 34 : 66; // on a phone the parts are big buttons beside the panel, not cards in it
+        float height = top + game.Recipes.Count * RecipeRow + 4;
         float y = bottom - height;
 
         // In the round the bench changes (variants arrive, or the combinations stop being listed), a gold tag says so.
@@ -60,6 +61,15 @@ public sealed class AssemblyPanelView
             // A part that can go on (again) stays bright; one that is on and not needed again turns green.
             bool usable = game.Recipes.Any(r => game.Fits(r) && r.Order[game.Placed] == part);
             bool done = !usable && game.PlacedParts.Contains(part);
+            if (touch)
+            {
+                foreach (var spot in input.Touch!.Spots)
+                    if (spot.Button == TouchButton.Part1 + i)
+                        TouchView.PartButton(ui, spot, input.Label(InputAction.Part1 + i), sim.PartName(game.ToyId, part),
+                            done ? Palette.WithAlpha(Palette.Pine, 215) : usable || !show ? Palette.WithAlpha(Palette.Snow, 240) : Palette.WithAlpha(Palette.Shade(Palette.Snow, 0.62f), 225),
+                            done ? Palette.Shade(Palette.Snow, 0.85f) : Palette.Ink, Palette.WithAlpha(Palette.Gold, usable && show ? (byte)255 : (byte)90), input.Touch.IsDown(spot.Button));
+                continue;
+            }
             float cx = x + 12 + c * (cardW + gap);
             var card = done ? Palette.WithAlpha(Palette.Pine, 160) : usable || !show ? Palette.Snow : Palette.Shade(Palette.Snow, 0.72f);
             ui.FillRounded(cx, cy, cardW, cardH, card, 0.25f);
@@ -73,7 +83,7 @@ public sealed class AssemblyPanelView
         }
 
         // The combinations: name, then the keys in turn (or "From memory!" once they are no longer listed).
-        float ry = y + Top;
+        float ry = y + top;
         foreach (var recipe in game.Recipes)
         {
             bool wanted = game.LetterWaiting && game.StoredId(recipe) == game.Wanted && game.Recipes.Count > 1;

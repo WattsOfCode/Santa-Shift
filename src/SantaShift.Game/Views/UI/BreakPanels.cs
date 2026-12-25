@@ -21,7 +21,7 @@ public sealed class BreakPanels(GameContent content, IInputService input)
     private void Frame(UiCanvas ui, float x, float y, float w, float h, string title, bool closeHot, PlayerProgress? tokens, bool dim = true)
     {
         Hits.Clear();
-        if (dim) ui.Fill(0, 0, UiCanvas.Width, UiCanvas.Height, Palette.WithAlpha(Palette.Ink, 150));
+        if (dim) ui.Cover(Palette.WithAlpha(Palette.Ink, 150));
         ui.FillRounded(x + 4, y + 7, w, h, Palette.WithAlpha(Color.Black, 90), 0.05f);
         ui.FillRounded(x, y, w, h, Panel, 0.05f);
         ui.OutlineRounded(x, y, w, h, Palette.WithAlpha(Palette.Gold, 170), 2, 0.05f);
@@ -40,9 +40,23 @@ public sealed class BreakPanels(GameContent content, IInputService input)
         SledView.TokenIcon(ui, right - w - 15, cy, 11);
     }
 
-    private void Hint(UiCanvas ui, float cx, float y, string select, string back = "Back") =>
+    /// <summary>The line of keys along the bottom of a panel. On a phone it is a button instead, for whatever is picked out.</summary>
+    private void Hint(UiCanvas ui, float cx, float y, string select, string back = "Back")
+    {
+        if (input.UsingTouch) { ActButton(ui, cx, y - 14, select, true); return; }
         ui.Text($"{(input.UsingGamepad ? "D-pad" : "Arrows or mouse")}  Choose      {input.Label(InputAction.Confirm)}  {select}      {input.Label(InputAction.Back)}  {back}",
             cx, y, 14, Palette.Ice, Align.Center);
+    }
+
+    /// <summary>For a finger: takes, buys or orders what is picked out (a first tap on a thing only shows it).</summary>
+    private void ActButton(UiCanvas ui, float cx, float y, string text, bool can)
+    {
+        const float h = 38;
+        float w = Math.Max(190, ui.MeasureText(text, 19) + 44);
+        ui.FillRounded(cx - w / 2, y, w, h, can ? Palette.Gold : Palette.WithAlpha(Palette.Snow, 30), 0.45f);
+        ui.Text(text, cx, y + 9, 19, can ? Palette.Ink : Palette.Shade(Palette.Snow, 0.6f), Align.Center);
+        if (can) Hits.Add(ActionHit, cx - w / 2, y, w, h);
+    }
 
     // ================================================================ advent calendar
 
@@ -113,7 +127,7 @@ public sealed class BreakPanels(GameContent content, IInputService input)
 
         int ready24 = doors.Count(p.AdventReady);
         ui.Text(ready24 > 0 ? $"{ready24} ready to open!" : "Goals count on every shift and every break.", x + w / 2, y + h - 60, 17, ready24 > 0 ? Palette.Gold : Palette.Shade(Palette.Snow, 0.75f), Align.Center);
-        Hint(ui, x + w / 2, y + h - 30, "Open it");
+        if (!input.UsingTouch) Hint(ui, x + w / 2, y + h - 30, "Open it"); // the open door has its own button
     }
 
     private static void Star(UiCanvas ui, float cx, float cy, float r, Color c)
@@ -175,13 +189,25 @@ public sealed class BreakPanels(GameContent content, IInputService input)
             Hits.Add(i, cx, cy, cw, ch);
         }
         var pick = Shelves[Math.Clamp(selected, 0, Shelves.Count - 1)];
-        ui.Text(ui.Fit(pick.Description, 16, w - 40), x + w / 2, y + h - 58, 16, Palette.Snow, Align.Center);
+        ui.Text(ui.Fit(pick.Description, 16, w - 40), x + w / 2, y + h - (input.UsingTouch ? 67 : 58), 16, Palette.Snow, Align.Center);
+        if (input.UsingTouch)
+        {
+            bool have = p.Owns(pick.Id), can = have ? pick.Slot != ShopSlot.Village : p.CanBuy(pick, content.Winter.Shop);
+            ActButton(ui, x + w / 2, y + h - 44, have ? pick.Slot == ShopSlot.Village ? d.Message("shop_built") : d.Message(p.Wearing(pick) ? "shop_take_off" : "shop_wear") : d.Message("shop_buy", pick.Price), can);
+            TryingOn(ui, p, pick);
+            return;
+        }
         string tabs = input.UsingGamepad ? $"{input.Label(InputAction.TabPrev)} / {input.Label(InputAction.TabNext)}" : "Tab";
         string use = p.Owns(pick.Id) ? pick.Slot == ShopSlot.Village ? "" : $"{input.Label(InputAction.Confirm)}  Put on / take off      " : $"{input.Label(InputAction.Confirm)}  Buy      ";
         ui.Text($"{tabs}  Next shelf      {use}{input.Label(InputAction.Back)}  Back", x + w / 2, y + h - 29, 14, Palette.Ice, Align.Center);
+        TryingOn(ui, p, pick);
+    }
+
+    private void TryingOn(UiCanvas ui, PlayerProgress p, ShopItem pick)
+    {
         if (pick.Slot is ShopSlot.Village or ShopSlot.Sled || p.Owns(pick.Id)) return;
         ui.FillRounded(700, 478, 186, 28, Palette.WithAlpha(Palette.Ink, 190), 0.5f);
-        ui.Text(d.Message("shop_trying"), 793, 484, 15, Palette.Gold, Align.Center);
+        ui.Text(content.Dialogue.Message("shop_trying"), 793, 484, 15, Palette.Gold, Align.Center);
     }
 
     private static void Icon(UiCanvas ui, ShopItem item, float cx, float cy, bool faint)
@@ -343,8 +369,8 @@ public sealed class BreakPanels(GameContent content, IInputService input)
             Hits.Add(i, cx, cy, cw, ch);
         }
         string text = selected < drinks.Count ? drinks[Math.Max(0, selected)].Description : dared ? d.Message("drink_dare_on") : d.Message("drink_dare_text");
-        ui.Text(ui.Fit(text, 16, w - 40), x + w / 2, y + 190, 16, Palette.Snow, Align.Center);
-        Hint(ui, x + w / 2, y + h - 28, "Order");
+        ui.Text(ui.Fit(text, 16, w - 40), x + w / 2, y + (input.UsingTouch ? 184 : 190), 16, Palette.Snow, Align.Center);
+        Hint(ui, x + w / 2, y + h - 28, input.UsingTouch && selected >= drinks.Count ? dared ? "Call it off" : "Dare" : "Order");
     }
 
     // ================================================================ something to read
@@ -354,7 +380,7 @@ public sealed class BreakPanels(GameContent content, IInputService input)
     {
         const float w = 440, h = 250, x = 480 - w / 2, y = 140;
         Hits.Clear();
-        ui.Fill(0, 0, UiCanvas.Width, UiCanvas.Height, Palette.WithAlpha(Palette.Ink, 120));
+        ui.Cover(Palette.WithAlpha(Palette.Ink, 120));
         ui.FillRounded(x + 5, y + 8, w, h, Palette.WithAlpha(Color.Black, 100), 0.04f);
         ui.FillRounded(x, y, w, h, Paper, 0.04f);
         ui.Circle(480, y + 4, 9, Palette.Berry); // the pin
@@ -364,7 +390,8 @@ public sealed class BreakPanels(GameContent content, IInputService input)
         float ty = y + 62 + Math.Max(0, 4 - lines.Count) * 14;
         foreach (var line in lines) { ui.Text(line, 480, ty, 22, Palette.Ink, Align.Center); ty += 28; }
         SettingsView.CloseButton(ui, Hits, x + w - 38, y + 10, closeHot, CloseHit);
-        string nav = pages > 1 ? $"<  {page + 1} of {pages}  >" : $"{input.Label(InputAction.Interact)}  Put it back";
+        string nav = pages > 1 ? input.UsingTouch ? $"{page + 1} of {pages}     tap to {(page < pages - 1 ? "turn over" : "put it back")}" : $"<  {page + 1} of {pages}  >"
+            : input.Press(InputAction.Interact, input.UsingTouch ? "Tap to put it back" : "Put it back");
         ui.Text(nav, 480, y + h - 30, 15, Palette.Shade(Palette.Ink, 1.8f), Align.Center);
         Hits.Add(ActionHit, x, y + 50, w, h - 50);
     }
@@ -377,7 +404,7 @@ public sealed class BreakPanels(GameContent content, IInputService input)
     {
         const float w = 420, h = 330, x = 480 - w / 2, y = 90;
         Hits.Clear();
-        ui.Fill(0, 0, UiCanvas.Width, UiCanvas.Height, Palette.WithAlpha(Palette.Ink, 110));
+        ui.Cover(Palette.WithAlpha(Palette.Ink, 110));
         ui.FillRounded(x, y, w, h, Palette.WithAlpha(Panel, 245), 0.06f);
         ui.OutlineRounded(x, y, w, h, Palette.WithAlpha(Palette.Gold, 170), 2, 0.06f);
         ui.Text(r.Title, 480, y + 14, 26, Palette.Gold, Align.Center);
@@ -415,6 +442,14 @@ public sealed class BreakPanels(GameContent content, IInputService input)
     /// <summary>The job in hand, along the bottom: what to press, the oven's dial, or the icing card.</summary>
     public void DrawBaking(UiCanvas ui, SantaShift.Core.Rules.CookieGame g, string title, string hint, string? praise, Func<int, string> key)
     {
+        if (input is { UsingTouch: true, Touch: { } pad } && g.Phase == SantaShift.Core.Rules.CookiePhase.Ice)
+            foreach (var spot in pad.Spots)
+                if (spot.Button >= SantaShift.Core.Rules.TouchButton.Part1)
+                {
+                    int n = spot.Button - SantaShift.Core.Rules.TouchButton.Part1;
+                    var (name, colour) = CookieView.Icing[n];
+                    TouchView.PartButton(ui, spot, key(n), name, Palette.WithAlpha(colour, 240), n >= 2 ? Palette.Ink : Palette.Snow, Palette.WithAlpha(Palette.Snow, 200), pad.IsDown(spot.Button));
+                }
         const float x = 210, y = 392, w = 540, h = 132;
         ui.FillRounded(x, y, w, h, Palette.WithAlpha(Panel, 235), 0.12f);
         ui.OutlineRounded(x, y, w, h, Palette.WithAlpha(Palette.Gold, 160), 2, 0.12f);
@@ -468,7 +503,7 @@ public sealed class BreakPanels(GameContent content, IInputService input)
     public void DrawPause(UiCanvas ui, IReadOnlyList<string> items, int selected)
     {
         Hits.Clear();
-        ui.Fill(0, 0, UiCanvas.Width, UiCanvas.Height, Palette.WithAlpha(Palette.Ink, 190));
+        ui.Cover(Palette.WithAlpha(Palette.Ink, 190));
         ui.Text("ON A BREAK", 480, 110, 42, Palette.Snow, Align.Center);
         for (int i = 0; i < items.Count; i++)
         {

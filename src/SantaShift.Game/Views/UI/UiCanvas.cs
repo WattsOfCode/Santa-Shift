@@ -17,10 +17,22 @@ public sealed class UiCanvas
     public Vector2 Offset { get; }
     public Font Font { get; }
 
-    public UiCanvas(int screenWidth, int screenHeight, Font font)
+    /// <summary>
+    /// The left and right edges of the picture: 0 and 960, or beyond them on a phone, whose screen is wider than 16:9 and is filled all the way.
+    /// The interface itself stays between 0 and 960.
+    /// </summary>
+    public float Left { get; }
+    public float Right => Width - Left;
+
+    /// <summary>The widest a picture gets for its height, however long the phone.</summary>
+    private const float WidestAspect = 2.6f;
+
+    /// <param name="wide">Fill a screen wider than 16:9 instead of leaving its sides black.</param>
+    public UiCanvas(int screenWidth, int screenHeight, Font font, bool wide = false)
     {
         Scale = MathF.Min(screenWidth / Width, screenHeight / Height);
         Offset = new Vector2((screenWidth - Width * Scale) / 2, (screenHeight - Height * Scale) / 2);
+        Left = wide && Scale > 0 ? -MathF.Min(Offset.X / Scale, (Height * WidestAspect - Width) / 2) : 0;
         Font = font;
     }
 
@@ -42,13 +54,26 @@ public sealed class UiCanvas
         return (screen - offset) / scale;
     }
 
+    /// <summary>The other way round: logical UI coordinates in window pixels.</summary>
+    public static Vector2 ToWindow(Vector2 at, int screenWidth, int screenHeight)
+    {
+        float scale = MathF.Min(screenWidth / Width, screenHeight / Height);
+        return at * scale + new Vector2((screenWidth - Width * scale) / 2, (screenHeight - Height * scale) / 2);
+    }
+
     /// <summary>The area of the real window the game picture occupies (letterboxed).</summary>
-    public Rectangle ScreenArea => new(Offset.X, Offset.Y, Width * Scale, Height * Scale);
+    public Rectangle ScreenArea => new(Offset.X + Left * Scale, Offset.Y, (Right - Left) * Scale, Height * Scale);
 
     public Rectangle ToScreen(float x, float y, float w, float h) =>
         new(Offset.X + x * Scale, Offset.Y + y * Scale, w * Scale, h * Scale);
 
     public void Fill(float x, float y, float w, float h, Color c) => Raylib.DrawRectangleRec(ToScreen(x, y, w, h), c);
+
+    /// <summary>Covers the whole picture (dimming it behind a menu), out to its edges on a wide phone.</summary>
+    public void Cover(Color c) => Fill(Left, 0, Right - Left, Height, c);
+
+    /// <summary>A strip right across the picture.</summary>
+    public void Band(float y, float h, Color c) => Fill(Left, y, Right - Left, h, c);
 
     /// <summary>A box that changes smoothly from one colour at its left edge to another at its right.</summary>
     public void FillAcross(float x, float y, float w, float h, Color left, Color right) => Raylib.DrawRectangleGradientEx(ToScreen(x, y, w, h), left, left, right, right);
@@ -61,6 +86,9 @@ public sealed class UiCanvas
 
     public void Circle(float x, float y, float r, Color c) =>
         Raylib.DrawCircleV(new Vector2(Offset.X + x * Scale, Offset.Y + y * Scale), r * Scale, c);
+
+    public void Ring(float x, float y, float r, float thickness, Color c) =>
+        Raylib.DrawRing(new Vector2(Offset.X + x * Scale, Offset.Y + y * Scale), (r - thickness) * Scale, r * Scale, 0, 360, 48, c);
 
     public void Line(float x1, float y1, float x2, float y2, float thickness, Color c) =>
         Raylib.DrawLineEx(new Vector2(Offset.X + x1 * Scale, Offset.Y + y1 * Scale),

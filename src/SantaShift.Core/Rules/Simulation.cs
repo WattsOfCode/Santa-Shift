@@ -77,7 +77,7 @@ public sealed class Simulation
         cmd = Settle(cmd);
 
         _motion.Move(State, cmd.MoveX, cmd.MoveY);
-        _crafting.Update(State, cmd.IsMoving, cmd.PartKey, _pending);
+        _crafting.Update(State, cmd.IsMoving || cmd.Cancel, cmd.PartKey, _pending);
         _cart.Update(State, cmd.MoveX, cmd.MoveY, cmd.Cancel, cmd.PartKey, _pending);
         // "Ribbon applied" lasts while the elf stays at the ribbon station with that toy; coming back later says it already has one.
         if (State.FreshRibbonRevision is { } fresh && (State.CarriedItem?.Revision != fresh || SelectedStation()?.Type != StationType.Ribbon))

@@ -26,8 +26,12 @@ public sealed class WorldSpace
     public int TargetWidth { get; private set; }
     public int TargetHeight { get; private set; }
 
+    // The 3D picture's left edge and width in logical UI coordinates.
+    private float _left, _span = 960;
+
     /// <summary>The 3D picture changed size (it follows the window).</summary>
-    public void Resize(int width, int height) => (TargetWidth, TargetHeight) = (width, height);
+    /// <param name="left">Its left edge in logical UI coordinates: 0, or less where it fills a phone's wider screen.</param>
+    public void Resize(int width, int height, float left = 0) => (TargetWidth, TargetHeight, _left, _span) = (width, height, left, 960 - 2 * left);
 
     public WorldSpace(RenderSettings render, Tuning tuning)
     {
@@ -67,6 +71,6 @@ public sealed class WorldSpace
     public Vector2 ToUi(Vector3 world)
     {
         var s = Raylib.GetWorldToScreenEx(world, Camera, TargetWidth, TargetHeight);
-        return new Vector2(s.X * 960f / TargetWidth, s.Y * 540f / TargetHeight);
+        return new Vector2(_left + s.X * _span / TargetWidth, s.Y * 540f / TargetHeight);
     }
 }

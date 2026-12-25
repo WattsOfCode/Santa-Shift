@@ -37,7 +37,7 @@ public sealed class PerkPickView
         bool headStart, int nextQuota, IInputService input, double time, bool still, string? assemblyWarning = null,
         Func<Perk, string?>? detail = null)
     {
-        ui.Fill(0, 0, UiCanvas.Width, UiCanvas.Height, Palette.WithAlpha(Palette.Ink, 200));
+        ui.Cover(Palette.WithAlpha(Palette.Ink, 200));
         Festive.Snowfall(ui, time, 50, moving: !still);
         string title = d.Message(headStart ? "head_start" : "perk_title");
         float half = ui.MeasureText(title, 34) / 2;
@@ -73,8 +73,8 @@ public sealed class PerkPickView
             480, assemblyWarning != null ? 440 : 432, 15, Palette.Ice, Align.Center);
 
         string arrows = input.UsingGamepad ? "D-pad" : "Arrows / mouse";
-        ui.Text($"{arrows}  Choose      {input.Label(InputAction.Confirm)}  Take it",
-            480, 500, 15, Palette.Shade(Palette.Snow, 0.7f), Align.Center);
+        ui.Text(input.UsingTouch ? "Tap a card to take it" : $"{arrows}  Choose      {input.Label(InputAction.Confirm)}  Take it",
+            480, 500, input.UsingTouch ? 18 : 15, Palette.Shade(Palette.Snow, 0.7f), Align.Center);
     }
 
     private static void Wrap(UiCanvas ui, string text, float cx, float y, float width, float size, Color c)

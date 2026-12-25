@@ -1,3 +1,4 @@
+using SantaShift.Core.Rules;
 using SantaShift.Game.Views.UI;
 
 namespace SantaShift.Game.App;
@@ -29,6 +30,9 @@ public interface IScreen
 
     /// <summary>How loud the fireplace crackle is on this screen, 0..1 (only the workshop has one).</summary>
     float FireVolume => 0f;
+
+    /// <summary>On a phone: the stick and buttons this screen wants on the glass now. None by default, where a tap is a click.</summary>
+    TouchPlan Touch => new(TouchScene.Tap);
 
     void Exit() { }
 }

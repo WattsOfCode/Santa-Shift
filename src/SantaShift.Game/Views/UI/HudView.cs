@@ -57,6 +57,7 @@ public sealed class HudView(GameContent content, IInputService input)
         int whole = (int)Math.Ceiling(secondsLeft);
         ui.FillRounded(10, 8, 150, 72, Palette.WithAlpha(Palette.Ink, 215), 0.2f);
         ui.Text($"ROUND {state.Round}", 20, 13, 14, Palette.Ice);
+        if (input.UsingTouch) TouchView.PauseSign(ui, 138, 14, 15); // a tap on the clock pauses
         ui.Text($"{whole / 60}:{whole % 60:00}", 85, 32, 34, secondsLeft <= 30 ? Palette.Berry : Palette.Snow, Align.Center);
 
         // The Christmas Spirit wreath in the top-right corner; the letters fill the space between it and the clock.
@@ -86,7 +87,7 @@ public sealed class HudView(GameContent content, IInputService input)
         _santa.Draw(ui, sim, feedback, 10, 84, UiCanvas.Width - 20, 26);
 
         // Bottom band
-        ui.Fill(0, 486, UiCanvas.Width, 54, Palette.WithAlpha(Palette.Ink, 170));
+        ui.Band(486, 54, Palette.WithAlpha(Palette.Ink, 170));
 
         var item = state.CarriedItem;
         if (state.Cart.Pushing)
@@ -113,7 +114,7 @@ public sealed class HudView(GameContent content, IInputService input)
             ui.Text(ui.Fit(sim.ItemName(item), 20, 180), 50, 509, 20, item == null ? Palette.Shade(Palette.Snow, 0.7f) : Palette.Snow);
         }
 
-        _prompt.Draw(ui, sim.Prompt()?.Replace("[use]", input.Label(InputAction.Interact)), feedback, UiCanvas.Width / 2, 497);
+        _prompt.Draw(ui, input.Prompt(sim.Prompt()), feedback, UiCanvas.Width / 2, 497);
 
         ui.Text($"{earlierRoundsScore + state.Score}", UiCanvas.Width - 16, 490, 24, Palette.Gold, Align.Right);
         ui.Text($"{state.Delivered}/{sim.Quota} delivered", UiCanvas.Width - 16, 516, 16,
@@ -164,18 +165,19 @@ public sealed class HudView(GameContent content, IInputService input)
         if (!cart.PickOpen) return;
         var d = content.Dialogue;
         int slots = sim.Tuning.Cart.Capacity;
-        const float w = 440, h = 112, x = (UiCanvas.Width - w) / 2, y = 486 - h - 8, gap = 8;
+        float big = input.UsingTouch ? 12 : 0; // taller for a finger
+        float w = 440, h = 112 + big * 2, x = (UiCanvas.Width - w) / 2, y = 486 - h - 8, gap = 8;
         ui.FillRounded(x, y, w, h, Palette.WithAlpha(Palette.Ink, 225), 0.15f);
         ui.Text($"{d.Message("cart_title")}  {cart.Items.Count}/{slots}", x + 12, y + 7, 14, Palette.Ice);
 
-        float cw = (w - 24 - gap * (slots - 1)) / slots, ch = 40, cy = y + 28;
+        float cw = (w - 24 - gap * (slots - 1)) / slots, ch = 40 + big, cy = y + 28;
         for (int i = 0; i < slots; i++)
         {
             float cx = x + 12 + i * (cw + gap);
             if (i >= cart.Items.Count)
             {
                 ui.OutlineRounded(cx, cy, cw, ch, Palette.WithAlpha(Palette.Snow, 60), 1.5f, 0.25f);
-                ui.Text("empty", cx + cw / 2, cy + 11, 15, Palette.Shade(Palette.Snow, 0.5f), Align.Center);
+                ui.Text("empty", cx + cw / 2, cy + ch / 2 - 9, 15, Palette.Shade(Palette.Snow, 0.5f), Align.Center);
                 continue;
             }
             var item = cart.Items[i];
@@ -183,9 +185,12 @@ public sealed class HudView(GameContent content, IInputService input)
             ui.FillRounded(cx, cy, cw, ch, hot ? Palette.Gold : Palette.Snow, 0.25f);
             Hits.Add(CartSlotHit + i, cx, cy, cw, ch);
             string key = input.Label(InputAction.Part1 + i);
-            float kw = Math.Max(24, ui.MeasureText(key, 18) + 10);
-            ui.FillRounded(cx + 4, cy + 4, kw, ch - 8, Palette.Ink, 0.3f);
-            ui.Text(key, cx + 4 + kw / 2, cy + 9, 18, Palette.Gold, Align.Center);
+            float kw = input.UsingTouch ? 0 : Math.Max(24, ui.MeasureText(key, 18) + 10);
+            if (kw > 0)
+            {
+                ui.FillRounded(cx + 4, cy + 4, kw, ch - 8, Palette.Ink, 0.3f);
+                ui.Text(key, cx + 4 + kw / 2, cy + 9, 18, Palette.Gold, Align.Center);
+            }
             var toy = content.FindToy(item.ToyId);
             ToyIcon.Draw(ui, item.ToyId, cx + kw + 20, cy + ch / 2, 22, toy != null ? Palette.Hex(toy.Color) : Palette.Wood);
             string name = toy?.NameOf(item.Variant) ?? item.ToyId;
@@ -195,14 +200,14 @@ public sealed class HudView(GameContent content, IInputService input)
                 var r = sim.Tuning.FindRibbon(item.RibbonColor);
                 ui.FillRounded(cx + cw - 14, cy + 6, 8, ch - 12, r != null ? Palette.Hex(r.Color) : Palette.Gold, 0.4f);
             }
-            ui.Text(ui.Fit(name, 15, cw - (tx - cx) - 16), tx, cy + 12, 15, Palette.Ink);
+            ui.Text(ui.Fit(name, 15, cw - (tx - cx) - 16), tx, cy + ch / 2 - 8, 15, Palette.Ink);
         }
 
         bool pushHot = CartHovered == CartPushHit;
         float by = cy + ch + 8;
-        ui.FillRounded(x + 12, by, w - 24, 26, pushHot ? Palette.Gold : Palette.WithAlpha(Palette.Snow, 35), 0.4f);
-        Hits.Add(CartPushHit, x + 12, by, w - 24, 26);
-        ui.Text($"{input.Label(InputAction.Interact)}  {d.Message("cart_push_button")}", x + w / 2, by + 4, 16,
+        ui.FillRounded(x + 12, by, w - 24, 26 + big, pushHot ? Palette.Gold : Palette.WithAlpha(Palette.Snow, 35), 0.4f);
+        Hits.Add(CartPushHit, x + 12, by, w - 24, 26 + big);
+        ui.Text(input.Press(InputAction.Interact, d.Message("cart_push_button")), x + w / 2, by + 4 + big / 2, 16,
             pushHot ? Palette.Ink : Palette.Snow, Align.Center);
     }
 
@@ -250,18 +255,19 @@ public sealed class HudView(GameContent content, IInputService input)
     /// </summary>
     private void DrawQuestionButtons(UiCanvas ui, bool punch)
     {
+        float big = input.UsingTouch ? 1.35f : 1; // for a finger
         var d = content.Dialogue;
         string[] labels = punch
             ? [d.Message("button_punch_out"), d.Message("button_keep_working")]
             : [d.Message("button_recycle"), d.Message("button_keep_it")];
-        const float w = 170, h = 36, gap = 14, y = 486 - h - 10;
+        float w = 170 * big, h = 36 * big, gap = 14 * big, y = 486 - h - 10;
         for (int i = 0; i < 2; i++)
         {
             float x = UiCanvas.Width / 2f + (i == 0 ? -gap / 2 - w : gap / 2);
             bool hot = ConfirmHovered == i;
             ui.FillRounded(x, y, w, h, hot ? Palette.Gold : Palette.WithAlpha(Palette.Ink, 225), 0.45f);
             ui.OutlineRounded(x, y, w, h, Palette.WithAlpha(i == 0 ? Palette.Gold : Palette.Snow, 150), 1.5f, 0.45f);
-            ui.Text(labels[i], x + w / 2, y + 8, 18, hot ? Palette.Ink : i == 0 ? Palette.Gold : Palette.Snow, Align.Center);
+            ui.Text(labels[i], x + w / 2, y + 8 * big, 18 * big, hot ? Palette.Ink : i == 0 ? Palette.Gold : Palette.Snow, Align.Center);
             Hits.Add(i, x, y, w, h);
         }
     }
@@ -274,6 +280,16 @@ public sealed class HudView(GameContent content, IInputService input)
     {
         if (!TutorialGuide.Active(sim) || sim.State.IsWorking) return;
         var d = content.Dialogue;
+        if (input.UsingTouch) // under the guide's hint instead: that corner has the stick in it
+        {
+            var (stick, other) = input.Touch?.Glass.LeftHanded == true ? ("Right thumb", "Left thumb") : ("Left thumb", "Right thumb");
+            string walk = d.Message("guide_move", stick, other), pause = d.Message("guide_keys");
+            float tw = MathF.Max(ui.MeasureText(walk, 16), ui.MeasureText(pause, 16)) + 24;
+            ui.FillRounded(10, 150, tw, 50, Palette.WithAlpha(Palette.Ink, 215), 0.25f);
+            ui.Text(walk, 22, 156, 16, Palette.Snow);
+            ui.Text(pause, 22, 177, 16, Palette.Ice);
+            return;
+        }
         string K(string bind) => InputNames.Key(Enumerable.Range(0, ControlBindings.KeySlots).Select(i => c.KeyAt(bind, i))
             .FirstOrDefault(k => k != "") ?? "");
         string move = input.UsingGamepad ? "Left stick"

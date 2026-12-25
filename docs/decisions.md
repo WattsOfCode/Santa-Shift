@@ -675,3 +675,35 @@ Format (GDD section 28): date, decision, reason, affected systems, validation, s
 - **Checked** in Edge with a stand-in controller: the title menu, opening the village, walking there, and Switch button names. A real controller
   hasn't been tried yet, nor has a silent device beside the player's own (choosing between two is unit-tested).
 - **Look again** when Raylib-cs or .NET's Emscripten is updated: once both agree, drop the file and its line in the project.
+
+## 2026-12-24: Phones and tablets: played with two thumbs
+- **Reason:** user request: the browser version should be playable on a phone, by touch alone. Before this the picture ran off a phone's screen
+  and tapping did nothing.
+- **Thumbs:** one lands anywhere on the left and has the stick (past its ring the elf runs, on breaks), the other drags to look round and has the
+  USE button. Each screen says what it wants on the glass (`IScreen.Touch`); `Core/Rules/TouchPad` works out which finger does what and
+  `TouchLayout` where the buttons go, in points, so they are thumb-sized on every phone and clear of notches. At the bench and when icing there
+  is a big button for each part or colour, two for each thumb; a STOP button does what walking off does with keys (`PlayerCommand.Cancel` now
+  stops work too). While cutting and baking, a tap anywhere counts. The top left corner pauses, and the prompt itself can be tapped.
+  Settings > Controls has the look speed and a left-handed layout instead of keys. A controller still works, and hides all this.
+- **Camera:** with fingers it never swings in behind the elf by itself. Pulling back a step and letting go turned the view right round, so the
+  next push went the wrong way. Instead the view turns gently as the elf walks to one side (Settings > Game turns that off).
+- **Menus:** a tap is a click, and one just beside a button counts. Small things are drawn larger, no hint names a key, and in the shop, at the bar
+  and on the advent calendar a first tap only shows a thing. Messages about keys have a second version in dialogue.json (`..._touch`).
+- **Picture:** it fills a phone's long screen (the interface keeps to the middle 960 x 540), at up to two pixels a point. The page, not Raylib,
+  says how big the canvas is; held upright the picture lies on its side, so a phone with its rotation locked works too. Play also fills the
+  screen on Android.
+- **Speed:** phones start on Medium at 70% resolution, and `GraphicsEase` turns that down if the phone can't keep up (and back if it was no use).
+  `thrift.js` leaves out the two thirds of the graphics calls that change nothing, and `Services/Direct` draws models without going through
+  Raylib-cs, which isn't compiled ahead in a browser. Slowed down four times, about a mid-range phone, the village went from 34 to 44 pictures a
+  second and the workshop from 37 to 45. The skinned shader has room for 32 bones instead of 64: many Android phones can't fit more.
+- **Loading** goes in steps with a bar, about ten seconds on such a phone. The game takes 160 MB instead of 256, and the model files are thrown
+  away once loaded, because iPhones give a page little memory.
+- **An old fault, found on the way:** a frame longer than a sixtieth of a second runs two steps, and when a shift ended in the first of them its
+  end was handled twice: a failed shift crashed the game ("The run is already over"), a passed one counted its score, toys and cart part twice.
+  Every slow machine had this, the downloads too. A screen that has handed over now gets no more steps (`SceneManager.Switching`).
+- **iPhones:** Safari can't fill the screen, and it forgets what a page inside another page saved (itch.io's) once it is closed. The start screen
+  offers to open the game in its own tab, where progress stays.
+- **Validation:** 361 tests pass, among them where the buttons go on eight kinds of screen. Played with scripted fingers in Edge set up as four
+  phones and tablets and as a phone held upright, and in WebKit (Safari's engine) set up as an iPhone held both ways. The computer version and the
+  Windows game look as before. Not yet tried on a real phone, and filling the screen on Android couldn't be tried in a hidden browser.
+- **Supersedes:** "You'll need a computer with a keyboard and mouse, or a controller" on the itch.io page.

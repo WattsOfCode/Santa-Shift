@@ -2,26 +2,37 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Phones: fill the screen, corners and all, and don't zoom in on a double tap. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1426">
   <title>The Santa Shift</title>
   <style>
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #0e1426; color: #f2f6fa; font: 17px/1.5 system-ui, sans-serif; }
-    canvas { position: absolute; inset: 0; display: block; outline: none; }
-    #cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: #0e1426; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #0e1426; color: #f2f6fa; font: 17px/1.5 system-ui, sans-serif; overscroll-behavior: none; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+    #stage { position: fixed; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; background: #000; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+    /* Never seen: it is as big as the screen, less whatever a notch or rounded corners take, for main.js to measure. */
+    #glass { position: fixed; inset: 0; box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); visibility: hidden; pointer-events: none; }
+    #cover { position: fixed; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: #0e1426; overflow: auto; }
     h1 { margin: 0; color: #e8bb57; font-size: 40px; line-height: 1.2; }
     p { margin: 0; max-width: 46ch; }
-    #bar { width: min(420px, 80vw); height: 14px; border-radius: 7px; background: #24313d; overflow: hidden; }
+    #bar { width: min(420px, 80vw); height: 14px; border-radius: 7px; background: #24313d; overflow: hidden; flex: none; }
     #fill { width: 0; height: 100%; border-radius: 7px; background: #c8323a; }
-    button { font: inherit; font-size: 20px; font-weight: 600; padding: 10px 34px; border: 0; border-radius: 10px; background: #c8323a; color: #fff; cursor: pointer; }
+    button { font: inherit; font-size: 20px; font-weight: 600; padding: 10px 34px; border: 0; border-radius: 10px; background: #c8323a; color: #fff; cursor: pointer; touch-action: manipulation; }
     button:focus-visible { outline: 3px solid #e8bb57; outline-offset: 3px; }
-    pre { max-width: 90vw; max-height: 40vh; overflow: auto; text-align: left; font-size: 13px; }
+    pre { max-width: 90vw; max-height: 40vh; overflow: auto; text-align: left; font-size: 13px; white-space: pre-wrap; }
     #pad { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); max-width: min(640px, 90vw); padding: 8px 18px; border-radius: 10px; background: #0e1426e6; text-align: center; pointer-events: none; z-index: 1; }
     #hint { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); padding: 8px 18px; border-radius: 10px; background: #0e1426d9; pointer-events: none; }
+    #turn { display: none; color: #8ec9cf; }
+    #keep { font-size: 15px; color: #b9c4d0; }
+    a { color: #e8bb57; }
+    @media (pointer: coarse) { button { font-size: 24px; padding: 14px 52px; } }
+    @media (pointer: coarse) and (orientation: portrait) { #turn { display: block; } }
     [hidden] { display: none !important; }
   </style>
 </head>
 <body>
-  <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+  <div id="glass"></div>
+  <div id="stage"><canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas></div>
   <div id="hint" role="status" hidden>Click the game to look around with the mouse</div>
   <div id="pad" role="status" hidden></div>
   <div id="cover">
@@ -29,7 +40,10 @@
     <p id="status" role="status">Fetching the workshop…</p>
     <div id="bar"><div id="fill"></div></div>
     <button id="play" hidden>Play</button>
+    <button id="again" hidden>Try again</button>
+    <p id="turn">The game lies on its side: turn your phone to play.</p>
     <p id="padinfo" role="status" hidden></p>
+    <p id="keep" hidden>Safari forgets the progress you make here once it is closed. <a id="own" target="_blank" rel="noopener">Open the game in its own tab</a> to keep it.</p>
     <pre id="error" hidden></pre>
   </div>
   <script type="module" src="main.js"></script>

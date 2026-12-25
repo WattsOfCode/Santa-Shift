@@ -67,7 +67,7 @@ public sealed class SledView(IAssetLibrary assets, WorldSpace world, YardView ya
         Rlgl.Rotatef(yaw + _spin, 0, 1, 0);
         Rlgl.Rotatef(pitch, 1, 0, 0);
         Rlgl.Rotatef(lean * 24, 0, 0, 1);
-        if (assets.TryGetModel("yard_sled.glb", out var sled)) Raylib.DrawModel(sled, Vector3.Zero, 1, sledColour ?? new Color(196, 142, 92, 255));
+        if (assets.TryGetModel("yard_sled.glb", out var sled)) Direct.DrawModel(sled, Vector3.Zero, 1, sledColour ?? new Color(196, 142, 92, 255));
         var figure = yard.PlayerFigure;
         figure.InHand = null;
         bool wave = run.InAir || run.DazedLeft > 0;
@@ -93,7 +93,7 @@ public sealed class SledView(IAssetLibrary assets, WorldSpace world, YardView ya
         {
             if (Math.Abs(s - run.S) > 90 || !assets.TryGetModel(name, out var model)) return;
             var p = run.Course.Place(s, x, h);
-            Raylib.DrawModelEx(model, new Vector3((float)p.X, (float)p.Y, (float)p.Z), Vector3.UnitY, yaw, new Vector3(scale), Color.White);
+            Direct.DrawModelEx(model, new Vector3((float)p.X, (float)p.Y, (float)p.Z), Vector3.UnitY, yaw, new Vector3(scale), Color.White);
         }
         for (int i = 0; i < d.Tokens.Count; i++)
             if (!run.TokensTaken.Contains(i)) Put("yard_token.glb", d.Tokens[i].S, d.Tokens[i].X, d.Tokens[i].H + 0.08 * Math.Sin(time * 3 + i), turn + i * 40, 1.5f);

@@ -124,8 +124,8 @@ public sealed class WorldView
         if (_content.Props.FirstOrDefault(p => p.Model == "prop_double_door") is not { } door) return;
         if (!_assets.TryGetModel(AssetLibrary.DoorLeafModel, out var leaf)) return;
         float open = DoorsOpen * 105;
-        Raylib.DrawModelEx(leaf, OnDoor(door, -1.3f, 0, -0.05f), Vector3.UnitY, (float)door.Yaw + open, Vector3.One, Color.White);
-        Raylib.DrawModelEx(leaf, OnDoor(door, 1.3f, 0, -0.05f), Vector3.UnitY, (float)door.Yaw + 180 - open, Vector3.One, Color.White);
+        Direct.DrawModelEx(leaf, OnDoor(door, -1.3f, 0, -0.05f), Vector3.UnitY, (float)door.Yaw + open, Vector3.One, Color.White);
+        Direct.DrawModelEx(leaf, OnDoor(door, 1.3f, 0, -0.05f), Vector3.UnitY, (float)door.Yaw + 180 - open, Vector3.One, Color.White);
     }
 
     /// <summary>The inside of the workshop as seen from the yard through the open doors.</summary>
@@ -290,7 +290,7 @@ public sealed class WorldView
         for (int i = 0; i < cart.Parts && i < AssetLibrary.CartModels.Length; i++)
         {
             if (_assets.TryGetModel(AssetLibrary.CartModels[i], out var model))
-                Raylib.DrawModelEx(model, p, Vector3.UnitY, yaw, Vector3.One, Color.White);
+                Direct.DrawModelEx(model, p, Vector3.UnitY, yaw, Vector3.One, Color.White);
             else DrawGreyBoxCartPart(i, p, yaw);
         }
         if (highlight) // a gold ring on the floor, like a selected station's outline
@@ -422,6 +422,9 @@ public sealed class WorldView
         }
     }
 
+    /// <summary>Where the ribbons' names were drawn last, for a finger to tap.</summary>
+    public UiHits SpoolLabels { get; } = new();
+
     /// <summary>The spool under the mouse while choosing a ribbon (-1 for none); set by the workshop controller.</summary>
     public int HoveredSpool { get; set; } = -1;
 
@@ -468,13 +471,14 @@ public sealed class WorldView
     /// </summary>
     public void DrawSpoolLabels(UiCanvas ui, Station s, Func<int, string> keyFor)
     {
-        const float size = 18, h = 28, gap = 8;
+        float size = UiHits.Fingers ? 24 : 18, h = size + 10 + (UiHits.Fingers ? 8 : 0), gap = UiHits.Fingers ? 14 : 8;
+        SpoolLabels.Clear();
         var colours = _content.Tuning.RibbonColors;
         var labels = new List<(int Index, Vector2 At, float KeyW, float W)>();
         for (int i = 0; i < colours.Length; i++)
         {
             if (SpoolOnScreen(s, i) is not { } at) continue;
-            float kw = Math.Max(24, ui.MeasureText(keyFor(i), size) + 12);
+            float kw = UiHits.Fingers ? 0 : Math.Max(24, ui.MeasureText(keyFor(i), size) + 12); // a finger needs no key
             labels.Add((i, at, kw, 4 + kw + 8 + 10 + 6 + ui.MeasureText(colours[i].Name, size) + 12));
         }
         if (labels.Count == 0) return;
@@ -499,10 +503,14 @@ public sealed class WorldView
             float left = lefts[k] + shift, y = rowY - (hot ? 6 : 0);
             ui.Line(left + w / 2, y + h, at.X, at.Y - 8, 2, Palette.WithAlpha(hot ? Palette.Gold : Palette.Snow, 170));
             ui.FillRounded(left, y, w, h, hot ? Palette.Gold : Palette.WithAlpha(Palette.Ink, 230), 0.5f);
-            ui.FillRounded(left + 4, y + 3, kw, h - 6, hot ? Palette.Ink : Palette.Gold, 0.4f);
-            ui.Text(keyFor(i), left + 4 + kw / 2, y + 5, size, hot ? Palette.Gold : Palette.Ink, Align.Center);
+            SpoolLabels.Add(i, left, y, w, h);
+            if (kw > 0)
+            {
+                ui.FillRounded(left + 4, y + 3, kw, h - 6, hot ? Palette.Ink : Palette.Gold, 0.4f);
+                ui.Text(keyFor(i), left + 4 + kw / 2, y + 5, size, hot ? Palette.Gold : Palette.Ink, Align.Center);
+            }
             ui.FillRounded(left + 4 + kw + 8, y + 7, 10, h - 14, Palette.Hex(colours[i].Color), 0.5f);
-            ui.Text(colours[i].Name, left + 4 + kw + 8 + 10 + 6, y + 5, size, hot ? Palette.Ink : Palette.Snow);
+            ui.Text(colours[i].Name, left + 4 + kw + 8 + 10 + 6, y + (h - size) / 2, size, hot ? Palette.Ink : Palette.Snow);
         }
     }
 
@@ -591,7 +599,7 @@ public sealed class WorldView
                 using (App.FrameProfiler.Time("prop anim"))
                     SkeletonPoser.Pose(model, anims[0], (float)(time * 60 % (anims[0].KeyFrameCount - 1)));
             float s = (float)prop.Scale;
-            Raylib.DrawModelEx(model, _world.ToWorld(prop.Position) + new Vector3(0, (float)prop.Height, 0), Vector3.UnitY, (float)prop.Yaw, new Vector3(s), Color.White);
+            Direct.DrawModelEx(model, _world.ToWorld(prop.Position) + new Vector3(0, (float)prop.Height, 0), Vector3.UnitY, (float)prop.Yaw, new Vector3(s), Color.White);
         }
     }
 
@@ -643,7 +651,7 @@ public sealed class WorldView
         using (App.FrameProfiler.Time("props")) DrawProps();
         if (_assets.TryGetModel(AssetLibrary.RoomModel, out var room))
         {
-            using (App.FrameProfiler.Time("room")) Raylib.DrawModel(room, Vector3.Zero, 1f, Color.White);
+            using (App.FrameProfiler.Time("room")) Direct.DrawModel(room, Vector3.Zero, 1f, Color.White);
             return;
         }
 

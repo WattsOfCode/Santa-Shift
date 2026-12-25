@@ -145,7 +145,7 @@ public sealed class TitleController(GameServices s) : IScreen
     public void DrawUi(UiCanvas ui)
     {
         var mode = s.Settings.PreferredMode;
-        if (_cut > 0) ui.Fill(-200, 0, UiCanvas.Width + 400, UiCanvas.Height, Palette.WithAlpha(Palette.Ink, (byte)(255 * Math.Clamp(_cut, 0, 1))));
+        if (_cut > 0) ui.Fill(ui.Left - 200, 0, ui.Right - ui.Left + 400, UiCanvas.Height, Palette.WithAlpha(Palette.Ink, (byte)(255 * Math.Clamp(_cut, 0, 1))));
         _menu.DrawTitle(ui, mode, new MenuView.TitleFacts(s.Best.For(mode), s.Best.RoundFor(mode), s.Progress.Tokens, _doorsReady), Raylib.GetTime(), s.Settings.ReducedMotion, (int)_selected, s.Input);
         _settings.Draw(ui);
         _unlocks.Draw(ui);

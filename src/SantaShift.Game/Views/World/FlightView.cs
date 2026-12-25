@@ -82,7 +82,7 @@ public sealed class FlightView(GameContent content, IAssetLibrary assets, WorldS
             Rlgl.Translatef(at.X, at.Y, at.Z);
             Rlgl.Rotatef(yaw - bank * 0.6f, 0, 1, 0);
             Rlgl.Rotatef(climb + (still ? 0 : 5 * MathF.Cos(t * 13 + i * 2.2f)), 1, 0, 0);
-            if (assets.TryGetModel("yard_reindeer.glb", out var deer)) Raylib.DrawModel(deer, Vector3.Zero, (float)team[i].Size, Palette.Hex(team[i].Coat));
+            if (assets.TryGetModel("yard_reindeer.glb", out var deer)) Direct.DrawModel(deer, Vector3.Zero, (float)team[i].Size, Palette.Hex(team[i].Coat));
             Rlgl.PopMatrix();
         }
 
@@ -94,7 +94,7 @@ public sealed class FlightView(GameContent content, IAssetLibrary assets, WorldS
         Rlgl.Rotatef(sy - bank * 0.8f, 0, 1, 0);
         Rlgl.Rotatef(sc, 1, 0, 0);
         Rlgl.Rotatef(bank, 0, 0, 1);
-        if (assets.TryGetModel("yard_sleigh.glb", out var sleigh)) Raylib.DrawModel(sleigh, Vector3.Zero, 1, Color.White);
+        if (assets.TryGetModel("yard_sleigh.glb", out var sleigh)) Direct.DrawModel(sleigh, Vector3.Zero, 1, Color.White);
         yard.PlayerFigure.InHand = null;
         yard.PlayerFigure.Draw(new Vector3(0, 0.62f, 0.12f), 0, new ElfPose(false, ElfActivity.Sitting, 0, Cheering: _cheer > time), Raylib.GetFrameTime());
         Rlgl.PopMatrix();

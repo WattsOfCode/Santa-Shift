@@ -217,7 +217,7 @@ public sealed class YardView
 
     private void Ball(Vector3 foot, float radius)
     {
-        if (_assets.TryGetModel("yard_snowball.glb", out var ball)) Raylib.DrawModelEx(ball, foot, Vector3.UnitY, foot.X * 57, new Vector3(radius * 2), Color.White);
+        if (_assets.TryGetModel("yard_snowball.glb", out var ball)) Direct.DrawModelEx(ball, foot, Vector3.UnitY, foot.X * 57, new Vector3(radius * 2), Color.White);
         else Raylib.DrawSphere(foot + new Vector3(0, radius, 0), radius, Palette.Snow);
     }
 
@@ -238,10 +238,10 @@ public sealed class YardView
             }
             float head = y - (float)SnowmanBuilder.TierRadius[2] * 0.62f;
             var at = foot + new Vector3(0, head, 0);
-            if (_assets.TryGetModel("yard_snowman_face.glb", out var face)) Raylib.DrawModelEx(face, at, Vector3.UnitY, yaw, new Vector3(1.08f), Color.White);
-            if (_assets.TryGetModel(hats[man.Hat], out var hat)) Raylib.DrawModelEx(hat, at + new Vector3(0, 0.2f, 0), Vector3.UnitY, yaw, Vector3.One, Color.White);
+            if (_assets.TryGetModel("yard_snowman_face.glb", out var face)) Direct.DrawModelEx(face, at, Vector3.UnitY, yaw, new Vector3(1.08f), Color.White);
+            if (_assets.TryGetModel(hats[man.Hat], out var hat)) Direct.DrawModelEx(hat, at + new Vector3(0, 0.2f, 0), Vector3.UnitY, yaw, Vector3.One, Color.White);
             if (_assets.TryGetModel(AssetLibrary.ScarfModel, out var scarf) && man.Scarf != "")
-                Raylib.DrawModelEx(scarf, at - new Vector3(0, 0.2f + 0.635f * 1.9f, 0), Vector3.UnitY, yaw, new Vector3(1.9f), Palette.Hex(man.Scarf));
+                Direct.DrawModelEx(scarf, at - new Vector3(0, 0.2f + 0.635f * 1.9f, 0), Vector3.UnitY, yaw, new Vector3(1.9f), Palette.Hex(man.Scarf));
         }
         // The one being built, and the ball being rolled.
         if (snow.Base is { } b)
@@ -261,7 +261,7 @@ public sealed class YardView
             Rlgl.PushMatrix();
             Rlgl.Translatef(snow.Ball.X, radius * 0.92f, snow.Ball.Z);
             Rlgl.Rotatef((float)(snow.Builder.Rolled / Math.Max(0.1, radius) * 57.3), snow.Ball.Y == 0 ? 1 : 0.7f, 0, 0.7f);
-            Raylib.DrawModelEx(rolling, new Vector3(0, -radius, 0), Vector3.UnitY, 0, new Vector3(radius * 2), Color.White);
+            Direct.DrawModelEx(rolling, new Vector3(0, -radius, 0), Vector3.UnitY, 0, new Vector3(radius * 2), Color.White);
             Rlgl.PopMatrix();
         }
     }
@@ -288,7 +288,7 @@ public sealed class YardView
         float breath = 1 + 0.014f * MathF.Sin(t * 1.4f);
         Raylib.DrawCylinder(at + new Vector3(0, 0.02f, 0), 0.95f, 0.95f, 0.01f, 18, Palette.Shadow);
         if (_assets.TryGetModel("yeti.glb", out var yeti))
-            Raylib.DrawModelEx(yeti, at + new Vector3(0, YetiTalking ? 0.02f * MathF.Abs(MathF.Sin(t * 7)) : 0, 0), Vector3.UnitY, _yetiYaw + 1.5f * MathF.Sin(t * 0.8f), new Vector3(breath, 2 - breath, breath), Color.White);
+            Direct.DrawModelEx(yeti, at + new Vector3(0, YetiTalking ? 0.02f * MathF.Abs(MathF.Sin(t * 7)) : 0, 0), Vector3.UnitY, _yetiYaw + 1.5f * MathF.Sin(t * 0.8f), new Vector3(breath, 2 - breath, breath), Color.White);
         int toys = Math.Min(den.ToySpots.Count, den.ToysAtFirst + progress.Count("botched"));
         string[] kinds = ["toy_bear_botched.glb", "toy_train_botched.glb", "toy_robot_botched.glb", "toy_boat_botched.glb"];
         for (int i = 0; i < toys; i++)
@@ -296,7 +296,7 @@ public sealed class YardView
             var s = den.ToySpots[i];
             float hop = MathF.Max(0, MathF.Sin(t * 1.3f + i * 2.1f) - 0.93f) * 1.3f; // now and then one of them seems to move
             if (_assets.TryGetModel(kinds[i % kinds.Length], out var toy))
-                Raylib.DrawModelEx(toy, new Vector3((float)s[0], 0.02f + hop, (float)s[1]), Vector3.UnitY, (float)s[2], new Vector3(1.05f), Color.White);
+                Direct.DrawModelEx(toy, new Vector3((float)s[0], 0.02f + hop, (float)s[1]), Vector3.UnitY, (float)s[2], new Vector3(1.05f), Color.White);
         }
     }
 
@@ -347,7 +347,7 @@ public sealed class YardView
         Rlgl.Translatef(at.X, at.Y, at.Z);
         Rlgl.Rotatef(yaw, 0, 1, 0);
         Rlgl.Rotatef((float)(-86 * down), 1, 0, 0); // a hit knocks it flat on its back
-        Raylib.DrawModel(model, Vector3.Zero, 1.1f, Color.White);
+        Direct.DrawModel(model, Vector3.Zero, 1.1f, Color.White);
         Rlgl.PopMatrix();
     }
 

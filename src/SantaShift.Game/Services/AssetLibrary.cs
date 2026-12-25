@@ -87,8 +87,8 @@ public sealed class AssetLibrary : IAssetLibrary
         return false;
     }
 
-    /// <summary>Loads every model the content mentions, once, at startup (no loading during play).</summary>
-    public unsafe void Preload(GameContent content, Action<Model>? prepare = null)
+    /// <summary>Loads every model the content mentions, once, at startup (no loading during play). Each value is how much is done, 0 to 1.</summary>
+    public IEnumerable<double> Preload(GameContent content, Action<Model>? prepare = null)
     {
         _prepare = prepare;
         var names = new HashSet<string> { ElfModel, KitModel, RibbonModel, RoomModel, HammerModel, CoalModel, ShovelModel, SupplyCrateModel, SpoolModel, GuideArrowModel };
@@ -109,34 +109,38 @@ public sealed class AssetLibrary : IAssetLibrary
         names.UnionWith(content.Winter.Shop.SelectMany(i => i.Pieces).Select(p => PropFile(p.Model)));
         foreach (var prop in content.Winter.Yard.Props.Concat(content.Winter.Tavern.Props).Concat(content.Winter.North.Santa.Props).Concat(content.Winter.North.Quarters.Props)) names.Add(PropFile(prop.Model));
 
+        int done = 0;
         foreach (var name in names)
         {
-            string path = Path.Combine(_modelDirectory, name);
-            if (!File.Exists(path)) continue;
-            var model = Raylib.LoadModel(path);
-            if (model.MeshCount > 0)
-            {
-                // The elf's hat is recoloured in play (see ElfFigure.SetHat), so its red keeps a mesh of its own.
-                model = MeshMerger.Merge(model, name == ElfModel ? c => Math.Abs(c.R - 186) + Math.Abs(c.G - 45) + Math.Abs(c.B - 51) < 40 : null);
-                prepare?.Invoke(model);
-                _models[name] = model;
-            }
-            else { Raylib.UnloadModel(model); continue; }
-
-            if (model.Skeleton.BoneCount == 0) continue;
-            int count = 0;
-            var anims = Raylib.LoadModelAnimations(path, ref count);
-            if (anims == null || count == 0) continue;
-            var list = new ModelAnimation[count];
-            for (int i = 0; i < count; i++)
-            {
-                list[i] = anims[i];
-#if DEBUG
-                Console.WriteLine($"[anim] {name}: {list[i].NameToString()}, {list[i].KeyFrameCount} key frames, {list[i].BoneCount} bones");
-#endif
-            }
-            _animations[name] = ((nint)anims, list);
+            Load(name, prepare);
+            if (++done % 16 == 0) yield return done / (double)names.Count;
         }
+    }
+
+    private unsafe void Load(string name, Action<Model>? prepare)
+    {
+        string path = Path.Combine(_modelDirectory, name);
+        if (!File.Exists(path)) return;
+        var model = Raylib.LoadModel(path);
+        if (model.MeshCount == 0) { Raylib.UnloadModel(model); return; }
+        // The elf's hat is recoloured in play (see ElfFigure.SetHat), so its red keeps a mesh of its own.
+        model = MeshMerger.Merge(model, name == ElfModel ? c => Math.Abs(c.R - 186) + Math.Abs(c.G - 45) + Math.Abs(c.B - 51) < 40 : null);
+        prepare?.Invoke(model);
+        _models[name] = model;
+
+        if (model.Skeleton.BoneCount == 0) return;
+        int count = 0;
+        var anims = Raylib.LoadModelAnimations(path, ref count);
+        if (anims == null || count == 0) return;
+        var list = new ModelAnimation[count];
+        for (int i = 0; i < count; i++)
+        {
+            list[i] = anims[i];
+#if DEBUG
+            Console.WriteLine($"[anim] {name}: {list[i].NameToString()}, {list[i].KeyFrameCount} key frames, {list[i].BoneCount} bones");
+#endif
+        }
+        _animations[name] = ((nint)anims, list);
     }
 
     /// <summary>
@@ -147,7 +151,7 @@ public sealed class AssetLibrary : IAssetLibrary
     {
         Raylib.BeginTextureMode(target);
         Raylib.BeginMode3D(new Camera3D { Position = new(0, 2, 12), Target = Vector3.Zero, Up = Vector3.UnitY, FovY = 60, Projection = CameraProjection.Perspective });
-        foreach (var model in _models.Values) Raylib.DrawModel(model, Vector3.Zero, 1, Color.White);
+        foreach (var model in _models.Values) Direct.DrawModel(model, Vector3.Zero, 1, Color.White);
         Raylib.EndMode3D();
         Raylib.EndTextureMode();
     }

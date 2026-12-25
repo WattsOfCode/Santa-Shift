@@ -50,7 +50,7 @@ public sealed class GuideArrowView(GameContent content, IAssetLibrary assets, Wo
             float fade = Math.Clamp((d - ClearOfElf) / 0.5f, 0, 1) * Math.Clamp((length - d) / 0.6f, 0, 1);
             var tint = new Color((byte)255, (byte)255, (byte)255, (byte)(Opacity * fade));
             float yaw = MathF.Atan2(dir.X, dir.Z) * 180f / MathF.PI;
-            if (hasModel) Raylib.DrawModelEx(arrow, p + new Vector3(0, 0.012f, 0), Vector3.UnitY, yaw, new Vector3(Size, 1, Size), tint);
+            if (hasModel) Direct.DrawModelEx(arrow, p + new Vector3(0, 0.012f, 0), Vector3.UnitY, yaw, new Vector3(Size, 1, Size), tint);
             else DrawFlatChevron(p, dir, tint);
         }
 

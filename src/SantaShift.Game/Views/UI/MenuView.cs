@@ -18,9 +18,10 @@ public sealed class MenuView
     public void DrawTitle(UiCanvas ui, GameMode mode, TitleFacts facts, double time, bool reducedMotion, int selected, IInputService input)
     {
         // Dark behind the words, clearing towards the village.
+        ui.Fill(ui.Left, 0, -ui.Left, UiCanvas.Height, Palette.WithAlpha(TitleNight, 235));
         ui.FillAcross(0, 0, 330, UiCanvas.Height, Palette.WithAlpha(TitleNight, 235), Palette.WithAlpha(TitleNight, 195));
         ui.FillAcross(330, 0, 290, UiCanvas.Height, Palette.WithAlpha(TitleNight, 195), Palette.WithAlpha(TitleNight, 0));
-        ui.Fill(0, 508, UiCanvas.Width, 32, Palette.WithAlpha(TitleNight, 150));
+        if (!input.UsingTouch) ui.Fill(0, 508, UiCanvas.Width, 32, Palette.WithAlpha(TitleNight, 150)); // the line of keys, which a phone has no use for
         DrawTitleBaubles(ui, time, reducedMotion);
 
         SnowCapped(ui, "The", TitleX + 2, 40, 30, 1.5f);
@@ -47,7 +48,7 @@ public sealed class MenuView
                 ui.FillRounded(r.X, r.Y, r.Width, r.Height, Palette.WithAlpha(Palette.Gold, 48), 0.4f);
                 ui.FillRounded(r.X, r.Y + 5, 4, r.Height - 10, Palette.Gold, 1);
             }
-            ui.Text(labels[i], r.X + 18, r.Y + 7, 20, on ? Palette.Gold : Palette.Snow);
+            ui.Text(labels[i], r.X + 18, r.Y + r.Height / 2 - 10, 20, on ? Palette.Gold : Palette.Snow);
             if (i != 1) continue;
             // The mode is a switch between two words.
             string[] modes = ["Standard", "Relaxed"];
@@ -56,7 +57,7 @@ public sealed class MenuView
                 bool chosen = (mode == GameMode.Relaxed) == (k == 1);
                 float x = r.X + 104 + k * 96;
                 ui.FillRounded(x, r.Y + 4, 92, r.Height - 8, chosen ? Palette.Pine : Palette.WithAlpha(Palette.Snow, 22), 0.5f);
-                ui.Text(modes[k], x + 46, r.Y + 8, 17, chosen ? Palette.Snow : Palette.Shade(Palette.Snow, 0.7f), Align.Center);
+                ui.Text(modes[k], x + 46, r.Y + r.Height / 2 - 9, 17, chosen ? Palette.Snow : Palette.Shade(Palette.Snow, 0.7f), Align.Center);
             }
         }
         string about = selected switch
@@ -68,9 +69,10 @@ public sealed class MenuView
             5 => "The toys will still be here tomorrow.",
             _ => "Finish your shift while your boss keeps shifting the rules.",
         };
-        ui.Text(about, TitleX + 2, TitleItem(labels.Length - 1).Y + 44, 15, Palette.Ice);
+        ui.Text(about, TitleX + 2, TitleItem(labels.Length - 1).Y + TitleItem(1).Height + 10, 15, Palette.Ice);
 
         DrawTitleFacts(ui, mode, facts);
+        if (input.UsingTouch) return;
         string arrowsHint = input.UsingGamepad ? "D-pad" : "Arrows or mouse";
         string selectHint = input.UsingGamepad ? input.Label(InputAction.Confirm) : $"{input.Label(InputAction.Confirm)} or click";
         ui.Text($"{arrowsHint}  Choose      {selectHint}  Select{(OperatingSystem.IsBrowser() ? "" : $"      {input.Label(InputAction.Back)}  Quit")}", TitleX + 2, 516, 14, Palette.Shade(Palette.Snow, 0.75f));
@@ -81,7 +83,11 @@ public sealed class MenuView
     private const int TitleItemCount = 6;
 
     /// <summary>Where a title menu item is drawn (logical 960 x 540 coordinates).</summary>
-    private static Rectangle TitleItem(int i) => i == 0 ? new(TitleX, TitleItemsTop, 310, 52) : new(TitleX, TitleItemsTop + 64 + (i - 1) * 38, 310, 34);
+    private static Rectangle TitleItem(int i)
+    {
+        float pitch = UiHits.Fingers ? 47 : 38; // further apart for a finger
+        return i == 0 ? new(TitleX, TitleItemsTop, 310, 52) : new(TitleX, TitleItemsTop + 64 + (i - 1) * pitch, 310, pitch - 4);
+    }
 
     /// <summary>Which title menu item is under <paramref name="p"/>, or -1.</summary>
     public static int TitleItemAt(Vector2 p)
@@ -137,7 +143,7 @@ public sealed class MenuView
     public void DrawPause(UiCanvas ui, int selected, ControlBindings c, IInputService input)
     {
         Hits.Clear();
-        ui.Fill(0, 0, UiCanvas.Width, UiCanvas.Height, Palette.WithAlpha(Palette.Ink, 205));
+        ui.Cover(Palette.WithAlpha(Palette.Ink, 205));
         ui.Text("PAUSED", 250, 92, 48, Palette.Snow, Align.Center);
         string[] items = ["Resume", "Restart shift", "Settings", "Quit to title"];
         float y = 170;
@@ -146,12 +152,12 @@ public sealed class MenuView
             MenuItemAt(ui, 250, items[i], y, i == selected);
             Hits.Add(i, 250 - PauseItemWidth / 2, y, PauseItemWidth, PauseItemHeight);
         }
+        // Controls card
+        const float px = 470, py = 70, pw = 450, ph = 380;
+        if (input.UsingTouch) { DrawTouchCard(ui, px, py, pw, ph); return; }
         string arrowsHint = input.UsingGamepad ? "D-pad" : "Arrows or mouse";
         ui.Text($"{arrowsHint}  Choose     {input.Label(InputAction.Confirm)}  Select     {input.Label(InputAction.Pause)}  Resume",
             250, 400, 14, Palette.Shade(Palette.Snow, 0.65f), Align.Center);
-
-        // Controls card
-        const float px = 470, py = 70, pw = 450, ph = 380;
         ui.FillRounded(px, py, pw, ph, Palette.Hex("#1B232D"), 0.06f);
         ui.OutlineRounded(px, py, pw, ph, Palette.WithAlpha(Palette.Gold, 150), 2, 0.06f);
         Festive.HollySprig(ui, px + pw - 24, py + 22, -1f, 1f, 0.6f);
@@ -185,6 +191,29 @@ public sealed class MenuView
         ui.Text("Change any of these in Settings > Controls.", px + pw / 2, ry + 28, 14, Palette.Shade(Palette.Snow, 0.65f), Align.Center);
     }
 
+    /// <summary>The controls card on a phone: what each thumb does.</summary>
+    private static void DrawTouchCard(UiCanvas ui, float px, float py, float pw, float ph)
+    {
+        ui.FillRounded(px, py, pw, ph, Palette.Hex("#1B232D"), 0.06f);
+        ui.OutlineRounded(px, py, pw, ph, Palette.WithAlpha(Palette.Gold, 150), 2, 0.06f);
+        Festive.HollySprig(ui, px + pw - 24, py + 22, -1f, 1f, 0.6f);
+        ui.Text("CONTROLS", px + 24, py + 16, 24, Palette.Gold);
+        (string What, string How)[] rows =
+        [
+            ("Walk", "The stick"), ("Run (on breaks)", "Push the stick past its ring"), ("Look around", "Drag anywhere else"), ("Use / pick up", "USE, or tap the prompt"),
+            ("Build a toy", "Tap its parts in order"), ("Pause", "Tap the clock"),
+        ];
+        float y = py + 66;
+        foreach (var (what, how) in rows)
+        {
+            ui.Line(px + 20, y - 8, px + pw - 20, y - 8, 1, Palette.WithAlpha(Palette.Snow, 25));
+            ui.Text(what, px + 24, y + 4, 18, Palette.Snow);
+            ui.Text(how, px + pw - 24, y + 4, 18, Palette.Gold, Align.Right);
+            y += 45;
+        }
+        ui.Text("Left-handed? Settings > Controls swaps the sides.", px + pw / 2, y + 6, 16, Palette.Ice, Align.Center);
+    }
+
     private static void MenuItemAt(UiCanvas ui, float cx, string text, float y, bool selected)
     {
         const float w = PauseItemWidth, h = PauseItemHeight;
@@ -205,10 +234,10 @@ public sealed class MenuView
     public void DrawConfirm(UiCanvas ui, string question, IInputService input, int hovered = -1)
     {
         Hits.Clear();
-        ui.Fill(0, 0, UiCanvas.Width, UiCanvas.Height, Palette.WithAlpha(Palette.Ink, 220));
+        ui.Cover(Palette.WithAlpha(Palette.Ink, 220));
         ui.Text(question, 480, 210, 28, Palette.Snow, Align.Center);
         const float w = 170, h = 44, y = 262;
-        string[] labels = [$"{input.Label(InputAction.Confirm)}  Yes", $"{input.Label(InputAction.Back)}  No"];
+        string[] labels = [input.Press(InputAction.Confirm, "Yes"), input.Press(InputAction.Back, "No")];
         for (int i = 0; i < 2; i++)
         {
             float x = i == 0 ? 480 - 12 - w : 480 + 12;

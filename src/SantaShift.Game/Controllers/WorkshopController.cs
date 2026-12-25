@@ -88,6 +88,19 @@ public sealed class WorkshopController : IScreen
     /// <summary>Debug builds only (--skip S): fast-forward the shift S seconds with no input, for screenshots.</summary>
     public static double DebugSkip;
 
+    /// <summary>What a thumb can do now: walk about, work at a station, or answer a question with a tap.</summary>
+    public TouchPlan Touch
+    {
+        get
+        {
+            var st = _sim.State;
+            if ((_pause.Blocking && _pause.State != PauseState.Ready) || st.PunchPromptOpen || st.RecyclePromptOpen) return new(TouchScene.Tap);
+            if (st.Assembly is { } build) return new(TouchScene.Work, Parts: build.Keys.Select(part => part == "" ? "" : _sim.PartName(build.ToyId, part)).ToList());
+            if (st.RibbonPick != null || st.Cart.PickOpen) return new(TouchScene.Work);
+            return new(TouchScene.Walk, Lit: _sim.Prompt()?.Contains("[use]") == true);
+        }
+    }
+
     /// <summary>The upbeat toy factory jingle while the shift runs.</summary>
     public string? Music => MusicIds.Workshop;
 
@@ -273,8 +286,9 @@ public sealed class WorkshopController : IScreen
     {
         if (RibbonPickStation is not { } station || _s.Input.UsingGamepad) return -1;
         var pointer = UiCanvas.FromScreen(_s.Input.Pointer(), Raylib.GetScreenWidth(), Raylib.GetScreenHeight());
+        if (_s.Input.UsingTouch && _world.SpoolLabels.At(pointer) is >= 0 and var label) return label; // a finger may go for the name instead
         int best = -1;
-        float bestDistance = 46; // UI pixels
+        float bestDistance = _s.Input.UsingTouch ? 70 : 46; // UI pixels
         for (int i = 0; i < _s.Content.Tuning.RibbonColors.Length; i++)
         {
             if (_world.SpoolOnScreen(station, i) is not { } at) continue;
@@ -291,7 +305,7 @@ public sealed class WorkshopController : IScreen
         var bench = _s.Content.Stations.FirstOrDefault(st => st.Id == game.StationId);
         if (bench == null) return null;
         var pointer = UiCanvas.FromScreen(_s.Input.Pointer(), Raylib.GetScreenWidth(), Raylib.GetScreenHeight());
-        return _world.PieceAt(bench, game, pointer);
+        return _world.PieceAt(bench, game, pointer, _s.Input.UsingTouch ? 62 : 48);
     }
 
     /// <summary>While building, shovelling or tying a ribbon: the floor direction towards that station, so the elf faces it.</summary>
@@ -322,14 +336,15 @@ public sealed class WorkshopController : IScreen
         _lastFacing = _player.FacingDegrees;
 
         // Losing window focus pauses the shift (GDD section 11).
-        if (_s.PauseOnFocusLoss && !Raylib.IsWindowFocused()) _pause.Pause();
+        if (_s.LostFocus) _pause.Pause();
 
         if (_pause.Update()) return;
 
         bool cancel = false;
         // Esc is both Pause and Back: with the recycle prompt open it only closes the prompt.
         bool back = _s.Input.ConsumePressed(InputAction.Back), pause = _s.Input.ConsumePressed(InputAction.Pause);
-        if ((_sim.State.RecyclePromptOpen || _sim.State.PunchPromptOpen || _sim.State.Cart.PickOpen) && back) cancel = true;
+        // On a phone "back" is the stop button: with no keys to let go of, that is how work at a station is left.
+        if ((_sim.State.RecyclePromptOpen || _sim.State.PunchPromptOpen || _sim.State.Cart.PickOpen || (_s.Input.UsingTouch && _sim.State.IsWorking)) && back) cancel = true;
         else if (pause) { _pause.Pause(); return; }
 
         var floorMove = _camera.ToFloorDirection(Wobbly(_s.Input.Move()));
@@ -345,6 +360,7 @@ public sealed class WorkshopController : IScreen
         int partKey = _s.Input.ConsumePartKey();
         _mouse.Update();
         bool click = _mouse.Clicked;
+        if (click && _s.Input.UsingTouch) (_world.HoveredSpool, _world.HoveredPiece) = (SpoolUnderPointer(), PieceUnderPointer()); // a finger never hovered first
         // The punch-clock and recycle questions have buttons: clicking one answers it like the keys would.
         bool asking = _sim.State.PunchPromptOpen || _sim.State.RecyclePromptOpen;
         _hud.ConfirmHovered = asking ? _hud.Hits.At(_mouse.At) : -1;
@@ -403,7 +419,7 @@ public sealed class WorkshopController : IScreen
         _s.Input.SetMouseCaptured(playing && !picking && !asking && Raylib.IsWindowFocused());
         _camera.Follow = _s.Settings.CameraFollow;
         _camera.Update(_pause.Blocking || picking || asking ? System.Numerics.Vector2.Zero : _s.Input.Look(), DrawnPosition,
-            CurrentWork(), Raylib.GetFrameTime(), DrawnFacing);
+            CurrentWork(), Raylib.GetFrameTime(), _s.Input.UsingTouch ? null : DrawnFacing);
         _world.PlayerAt = DrawnPosition;
         _world.DoorsLit = _sim.State.Delivered >= _sim.Quota;
         if (!_pause.Blocking) WorldView.Weather.FollowShift(_sim, Raylib.GetFrameTime());

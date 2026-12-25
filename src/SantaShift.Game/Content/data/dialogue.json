@@ -1,7 +1,8 @@
 // All player-facing text (GDD section 15).
 // cues: Santa's flavour line plus the plain mechanical text shown with it.
 // messages: functional text. {0}, {1} are filled in by the game (toy name, points...). [use] becomes the key or
-// controller button the player has bound to "use" (E by default).
+// controller button the player has bound to "use" (E by default); on a phone it goes, since the prompt itself is tapped.
+// A key with "_touch" on the end is what the same message says on a phone or tablet, where nobody presses keys.
 {
   "cues": {
     "intro":          { "santa": "Welcome aboard. We are one big festive family. Your break is next year.", "text": "Collect a train kit." },
@@ -42,7 +43,9 @@
     "prompt_ship": "[use]  Ship {0}",
     "prompt_recycle": "[use]  Recycle {0}",
     "prompt_recycle_confirm": "Recycle the {0}?  [use] Confirm  /  move to cancel",
+    "prompt_recycle_confirm_touch": "Recycle the {0}?",
     "working_assemble": "Press the parts' keys or click them, in order  /  move to stop",
+    "working_assemble_touch": "Tap the parts in order",
     "prompt_scrap_botched": "[use]  Scrap {0}",
     "working_ribbon": "Tying a ribbon on the {0}...",
 
@@ -73,6 +76,7 @@
     "naughty_order": "{0} is NAUGHTY: ship them coal from the fireplace",
 
     "picking_ribbon": "Pick a ribbon: click a spool or press its key  /  move to cancel",
+    "picking_ribbon_touch": "Tap the ribbon you want",
     "wrong_ribbon_colour": "{0} wants a {1} ribbon",
     "wrong_variant": "{0} asked for a {1}",
     "ribbon_colour": "{0} ribbon",
@@ -94,15 +98,20 @@
     "guide_restock": "Restock the empty kit bin",
     "guide_wait": "Wait for the next letter...",
     "guide_move": "Move  {0}      Look  {1}",
+    "guide_move_touch": "{0}: walk     {1}: look round",
     "guide_keys": "Change any control in Settings > Controls ({0} to pause)",
+    "guide_keys_touch": "Tap the clock to pause",
     "guide_touchpad": "On a touchpad? {0} and {1} turn the view while you walk",
     "guide_done": "Guide complete! You know the whole job now.",
 
     "prompt_punch_out": "[use]  Punch out early (quota met)",
     "prompt_punch_out_short": "[use]  Punch out early ({0} of {1} delivered)",
     "prompt_punch_confirm": "Punch out and end the shift?  [use] Confirm  /  move to cancel",
+    "prompt_punch_confirm_touch": "Punch out and end the shift?",
     "prompt_punch_confirm_short": "Only {0} of {1}: punching out ends the run!  [use] Confirm  /  move to cancel",
+    "prompt_punch_confirm_short_touch": "Only {0} of {1}: punching out ends the run!",
     "punch_prompt": "Punch your card again to clock off",
+    "punch_prompt_touch": "Clocking off early?",
     "button_punch_out": "Punch out",
     "button_keep_working": "Keep working",
     "button_recycle": "Recycle it",
@@ -135,6 +144,7 @@
     "prompt_cart_push": "[use]  Push the toy cart",
     "prompt_cart_let_go": "[use]  Let go of the cart ({0}/{1} toys)",
     "cart_pick": "Take a toy: press its key or click it  /  [use] push the cart  /  move to close",
+    "cart_pick_touch": "Tap a toy to take it",
     "cart_toys_only": "Only finished toys go in the cart",
     "toy_not_yet": "{0} kits arrive in round {1}",
     "bin_from_round": "from round {0}",
@@ -194,10 +204,12 @@
     "snow_stack": "[use]  Stack it up",
     "snow_done": "Meet {0}! They'll be here on your next break",
     "sled_hint": "{0} / {1} steer    {2} tuck    {3} drift    {4} spin in the air",
+    "sled_hint_touch": "Stick: steer, push up to go faster     DRIFT: hold it in the bends     SPIN: in the air",
     "sled_done_title": "FINISH!",
     "sled_again": "Ride again",
     "sled_back": "Back to the yard",
     "range_hint": "Aim with the mouse or stick    Hold {0} to aim, let go to throw    {1} to leave",
+    "range_hint_touch": "Drag to aim     Hold THROW to look closer, let go to throw     Tap the clock to leave",
     "range_done_title": "TIME!",
     "drink_title": "WHAT'LL IT BE?",
     "drink_dare": "One for the road",
@@ -210,10 +222,13 @@
     "yeti_found": "You found Mumbleflake! He'd like it kept quiet",
     "cookie_cut": "CUT",
     "cookie_cut_hint": "Press {0} as the cutter crosses the mark",
+    "cookie_cut_hint_touch": "Tap as the cutter crosses the mark",
     "cookie_bake": "BAKE",
     "cookie_bake_hint": "Press {0} when they're golden",
+    "cookie_bake_hint_touch": "Tap when they're golden",
     "cookie_ice": "ICE",
     "cookie_ice_hint": "Pipe the colours on the card, in order:  {0}  {1}  {2}  {3}",
+    "cookie_ice_hint_touch": "Tap the colours on the card, in order",
     "cookie_done_title": "FRESH FROM THE OVEN!",
     "cookie_again": "Bake again",
     "cookie_back": "All done",
@@ -222,6 +237,7 @@
     "ride_locked": "The team flies once you've met all nine ({0} of 9)",
     "ride_ready": "[use]  Fly with the team!",
     "ride_hint": "{0}  lean the sleigh    catch the stars",
+    "ride_hint_touch": "Lean the sleigh with the stick and catch the stars",
     "ride_done_title": "WHAT A FLIGHT!",
     "ride_again": "Fly again",
     "present_ready": "[use]  Open the present with your name on it",

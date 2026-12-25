@@ -67,7 +67,7 @@ public sealed class NpcCrew(IAssetLibrary assets, NpcRounds rounds)
             }
             figure.Draw(at, yaw, new ElfPose(npc.Walking, activity, _swings.GetValueOrDefault(npc), Carrying: npc.Loaded, Gesture: gesture), dt);
             if (npc.Loaded && figure.TryHoldPoint(at, yaw, out var hand) && assets.TryGetModel(Parcels[(npc.Spec.Id.Length + npc.Spec.Hat.Length) % Parcels.Length], out var parcel))
-                Raylib.DrawModelEx(parcel, hand, Vector3.UnitY, yaw, new Vector3(0.75f * size), Color.White);
+                Direct.DrawModelEx(parcel, hand, Vector3.UnitY, yaw, new Vector3(0.75f * size), Color.White);
         }
     }
 

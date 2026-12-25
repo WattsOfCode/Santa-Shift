@@ -23,6 +23,10 @@ Built in C# with .NET 10 and [Raylib-cs](https://github.com/ChrisDill/Raylib-cs)
 | F | X | On the sled: drift (hold while steering), or brake |
 | Left click / V | RB | At the snowball range: hold to aim, let go to throw |
 
+On a phone or tablet: your left thumb has a stick to walk (push it past its ring to run on breaks), your right thumb drags to look round and
+has the USE button, and everything else is tapped: menus, toy parts, ribbons, the prompt at the bottom, and the clock to pause. Settings >
+Controls swaps the sides for the left-handed.
+
 Every key and button above (except pause and the menu keys) can be changed in **Settings > Controls**, from the
 title screen or the pause menu; prompts show whatever you bound. Settings also has volumes (master, music, effects,
 mute), reduced motion and look speed for the mouse and the stick. The pause menu lists your current controls.
@@ -122,6 +126,9 @@ to a GitHub release or the jam page.
 game: `src/SantaShift.Web` compiles the desktop project's own source files to WebAssembly and draws with WebGL 2. It needs the `wasm-tools`
 workload (`dotnet workload install wasm-tools`), so it isn't part of the solution. Saves live in the browser, separate from the desktop
 game's. No Quit, no frame rate setting, and the shift's tune isn't muffled outside; everything else is the same.
+
+It also plays on phones and tablets (iOS 16.4 or newer, or an up-to-date Android browser). `Core/Rules/TouchPad.cs` decides what each finger
+does, a screen asks for its buttons with `IScreen.Touch`, and a message in dialogue.json can have a `_touch` version for players with no keys.
 
 ## Build and run
 
