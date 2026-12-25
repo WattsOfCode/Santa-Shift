@@ -227,7 +227,7 @@ public sealed class GameApp(GameContent content, LaunchOptions options)
         accumulator += Math.Min(Raylib.GetFrameTime(), MaxCatchUpSeconds);
         using (FrameProfiler.Time("update"))
         {
-            while (accumulator >= StepSeconds)
+            while (accumulator >= StepSeconds && !services.Scenes.Switching)
             {
                 screen.FixedUpdate();
                 accumulator -= StepSeconds;
